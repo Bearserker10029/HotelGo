@@ -2,4 +2,13 @@
 <resources>
 
     <style name="Theme.HotelGo" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.HotelGo.Client" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/hg_gold_dark</item>
+        <item name="colorPrimaryDark">@color/hg_gold_dark</item>
+        <item name="colorAccent">@color/hg_gold</item>
+        <item name="android:windowBackground">@color/hg_bg</item>
+        <item name="android:statusBarColor">@color/hg_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>
