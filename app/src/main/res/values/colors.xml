@@ -7,4 +7,29 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- HotelGo palette (mockups) -->
+    <color name="hg_bg">#F6F2E9</color>
+    <color name="hg_ink">#1C1B1A</color>
+    <color name="hg_gold_dark">#A9791F</color>
+    <color name="hg_gold">#C99A2E</color>
+    <color name="hg_gold_light">#E0A93E</color>
+    <color name="hg_green">#3E9B6B</color>
+    <color name="hg_orange">#CC7A29</color>
+    <color name="hg_gray">#8A857C</color>
+    <color name="hg_gray_nav">#6E6A61</color>
+    <color name="hg_red">#C0392B</color>
+    <color name="hg_border">#E8E2D4</color>
+    <color name="hg_divider">#EFE9DC</color>
+    <color name="hg_blue">#2F6FB2</color>
+    <color name="hg_cream_chip">#EFEBE2</color>
+    <color name="hg_icon_bg">#F5EBD7</color>
+    <color name="hg_avatar_bg">#F1E7D2</color>
+    <color name="hg_badge_blue_bg">#E4EFFA</color>
+    <color name="hg_badge_green_bg">#E3F2E9</color>
+    <color name="hg_badge_red_bg">#FAE8E3</color>
+    <color name="hg_badge_gold_bg">#F7EDD8</color>
+    <color name="hg_ring_track">#EFE2C4</color>
+    <color name="hg_bar_default">#B5771C</color>
+    <color name="hg_bar_today">#D9A441</color>
 </resources>
