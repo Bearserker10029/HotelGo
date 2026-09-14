@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Vista 1: Dashboard -->
+    <item
+        android:id="@+id/superadminDashboardFragment"
+        android:icon="@drawable/ic_home"
+        android:title="Sistema" />
+
+    <!-- Vista 2: Gestión de hoteles -->
+    <item
+        android:id="@+id/superadminHotelsFragment"
+        android:icon="@drawable/ic_hotel"
+        android:title="Hoteles" />
+
+    <!-- Vista 3: Gestión de usuarios -->
+    <item
+        android:id="@+id/superadminUsersFragment"
+        android:icon="@drawable/ic_person"
+        android:title="Usuarios" />
+
+    <!-- Vista 4: Logs de eventos -->
+    <item
+        android:id="@+id/superadminLogsFragment"
+        android:icon="@drawable/ic_list"
+        android:title="Logs" />
+
+</menu>

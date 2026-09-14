@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph_superadmin"
+    app:startDestination="@id/superadminDashboardFragment">
+
+    <fragment
+        android:id="@+id/superadminDashboardFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminDashboardFragment"
+        android:label="Sistema"
+        tools:layout="@layout/superadmin_dashboard" />
+
+    <fragment
+        android:id="@+id/superadminHotelsFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminHotelsFragment"
+        android:label="Hoteles"
+        tools:layout="@layout/superadmin_hotels">
+
+        <action
+            android:id="@+id/action_hotels_to_addHotel"
+            app:destination="@id/superadminAddHotelFragment" />
+
+        <action
+            android:id="@+id/action_hotels_to_hotelDetails"
+            app:destination="@id/superadminHotelDetailsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminUsersFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminUsersFragment"
+        android:label="Usuarios"
+        tools:layout="@layout/superadmin_users">
+
+        <action
+            android:id="@+id/action_users_to_userDetails"
+            app:destination="@id/superadminUserDetailsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminLogsFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminLogsFragment"
+        android:label="Logs"
+        tools:layout="@layout/superadmin_logs">
+
+        <action
+            android:id="@+id/action_logs_to_logDetails"
+            app:destination="@id/superadminLogDetailsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminAddHotelFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminAddHotelFragment"
+        android:label="Nuevo Hotel"
+        tools:layout="@layout/superadmin_add_hotel" />
+
+    <fragment
+        android:id="@+id/superadminHotelDetailsFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminHotelDetailsFragment"
+        android:label="Detalles del Hotel"
+        tools:layout="@layout/superadmin_hotel_details" />
+
+    <fragment
+        android:id="@+id/superadminUserDetailsFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment"
+        android:label="Perfil de Usuario"
+        tools:layout="@layout/superadmin_user_details" />
+
+    <fragment
+        android:id="@+id/superadminLogDetailsFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminLogDetailsFragment"
+        android:label="Detalle del Evento"
+        tools:layout="@layout/superadmin_log_details" />
+
+</navigation>
