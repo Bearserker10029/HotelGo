@@ -31,12 +31,15 @@
 
             <!-- Selector de rango de fechas -->
             <LinearLayout
+                android:id="@+id/btnDateRange"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginStart="20dp"
                 android:layout_marginEnd="20dp"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/bg_bar"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="16dp"
@@ -50,6 +53,7 @@
                     android:tint="@color/hg_gold_dark" />
 
                 <TextView
+                    android:id="@+id/tvDateRange"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
@@ -77,6 +81,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tabAll"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_tab_active"
@@ -89,30 +94,39 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tabPending"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginStart="14dp"
                     android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:text="Pendientes"
                     android:textColor="@color/hg_gold_dark"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tabConfirmed"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginStart="14dp"
                     android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:text="Confirmadas"
                     android:textColor="@color/hg_green"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tabCancelled"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginStart="14dp"
                     android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:text="Canceladas"
                     android:textColor="@color/hg_red"
                     android:textSize="14sp"
@@ -143,6 +157,7 @@
 
             <!-- Reserva: Rodrigo Huamán -->
             <LinearLayout
+                android:id="@+id/cardBooking1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
@@ -150,7 +165,8 @@
                 android:layout_marginTop="16dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:tag="confirmed">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -206,6 +222,7 @@
                     android:background="@color/hg_divider" />
 
                 <LinearLayout
+                    android:id="@+id/actionRow1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
@@ -252,6 +269,7 @@
 
             <!-- Reserva: María Gutiérrez -->
             <LinearLayout
+                android:id="@+id/cardBooking2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
@@ -259,7 +277,8 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:tag="pending">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -315,6 +334,7 @@
                     android:background="@color/hg_divider" />
 
                 <LinearLayout
+                    android:id="@+id/actionRow2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
@@ -361,6 +381,7 @@
 
             <!-- Reserva: Luis Paredes -->
             <LinearLayout
+                android:id="@+id/cardBooking3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
@@ -368,7 +389,8 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:tag="cancelled">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -424,6 +446,7 @@
                     android:background="@color/hg_divider" />
 
                 <LinearLayout
+                    android:id="@+id/actionRow3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
