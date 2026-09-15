@@ -93,6 +93,7 @@
 
             <!-- Personal Info -->
             <LinearLayout
+                android:id="@+id/menuPersonalInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
@@ -122,6 +123,7 @@
 
             <!-- Vehicle Info -->
             <LinearLayout
+                android:id="@+id/menuVehicle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
@@ -151,6 +153,7 @@
             
             <!-- Settings -->
             <LinearLayout
+                android:id="@+id/menuSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"

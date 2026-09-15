@@ -9,7 +9,12 @@
         android:id="@+id/driverHomeFragment"
         android:name="com.example.hotelgo.driver.fragments.HomeFragment"
         android:label="Viajes"
-        tools:layout="@layout/driver_home" />
+        tools:layout="@layout/driver_home">
+
+        <action
+            android:id="@+id/action_driverHomeFragment_to_driverActiveTripFragment"
+            app:destination="@id/driverActiveTripFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/driverActiveTripFragment"

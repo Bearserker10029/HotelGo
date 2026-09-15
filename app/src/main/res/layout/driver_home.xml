@@ -56,12 +56,14 @@
         app:layout_constraintTop_toBottomOf="@id/tvSubtitle">
 
         <View
+            android:id="@+id/dotOnlineStatus"
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:background="@drawable/bg_dot_green"
             android:layout_marginEnd="12dp" />
 
         <TextView
+            android:id="@+id/tvOnlineStatus"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -95,13 +97,19 @@
             android:paddingBottom="80dp">
 
             <!-- Trip Card 1 -->
-            <include layout="@layout/item_trip_available_mock" />
+            <include
+                android:id="@+id/includeTrip1"
+                layout="@layout/item_trip_available_mock" />
 
             <!-- Trip Card 2 -->
-            <include layout="@layout/item_trip_available_mock" />
+            <include
+                android:id="@+id/includeTrip2"
+                layout="@layout/item_trip_available_mock" />
 
             <!-- Trip Card 3 -->
-            <include layout="@layout/item_trip_available_mock" />
+            <include
+                android:id="@+id/includeTrip3"
+                layout="@layout/item_trip_available_mock" />
 
         </LinearLayout>
     </ScrollView>
