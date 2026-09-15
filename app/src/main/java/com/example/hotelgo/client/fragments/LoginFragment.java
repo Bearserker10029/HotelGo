@@ -49,4 +49,5 @@ public class LoginFragment extends Fragment {
         view.findViewById(R.id.tvRegister).setOnClickListener(comingSoon);
         view.findViewById(R.id.btnGoogle).setOnClickListener(comingSoon);
     }
+     
 }

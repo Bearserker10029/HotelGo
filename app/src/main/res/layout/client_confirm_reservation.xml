@@ -68,8 +68,10 @@
                         android:layout_width="56dp"
                         android:layout_height="56dp"
                         android:background="@drawable/bg_photo_rounded_sm"
+                        android:clipToOutline="true"
                         android:contentDescription="Kuntur Wasi Boutique"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/hotel_kuntur_wasi" />
 
                     <LinearLayout
                         android:layout_width="0dp"

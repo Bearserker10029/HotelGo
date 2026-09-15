@@ -52,4 +52,5 @@ public class SuperadminAddHotelFragment extends Fragment {
             Navigation.findNavController(v).navigateUp();
         });
     }
+
 }

@@ -19,6 +19,7 @@ import java.util.Set;
  * nav_graph_client.xml, plus a BottomNavigationView that is only shown on
  * the four tab-root destinations (Home, Buscar, Reservas, Perfil).
  */
+
 public class ClientActivity extends AppCompatActivity {
 
     private static final Set<Integer> TAB_ROOT_DESTINATIONS = new HashSet<>();
@@ -47,4 +48,5 @@ public class ClientActivity extends AppCompatActivity {
             bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
         });
     }
+
 }

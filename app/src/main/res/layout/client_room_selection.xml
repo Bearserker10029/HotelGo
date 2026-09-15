@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -89,12 +90,13 @@
                 android:background="@drawable/bg_card"
                 android:orientation="vertical">
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="match_parent"
                     android:layout_height="160dp"
-                    android:background="@drawable/bg_photo_top_rounded"
                     android:contentDescription="Habitación Doble Superior"
-                    android:scaleType="centerCrop" />
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/room_doble_superior"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.HotelGo.TopRoundedPhoto" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -224,12 +226,13 @@
                 android:background="@drawable/bg_card"
                 android:orientation="vertical">
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="match_parent"
                     android:layout_height="160dp"
-                    android:background="@drawable/bg_photo_top_rounded"
                     android:contentDescription="Suite Imperial"
-                    android:scaleType="centerCrop" />
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/room_suite_imperial"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.HotelGo.TopRoundedPhoto" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -365,12 +368,13 @@
                 android:background="@drawable/bg_card"
                 android:orientation="vertical">
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:layout_width="match_parent"
                     android:layout_height="160dp"
-                    android:background="@drawable/bg_photo_top_rounded"
                     android:contentDescription="Habitación Simple"
-                    android:scaleType="centerCrop" />
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/room_simple"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.HotelGo.TopRoundedPhoto" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

@@ -333,8 +333,10 @@
                         android:layout_width="56dp"
                         android:layout_height="56dp"
                         android:background="@drawable/bg_avatar_photo"
+                        android:clipToOutline="true"
                         android:contentDescription="Carlos Quispe"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/avatar_driver_carlos" />
 
                     <LinearLayout
                         android:layout_width="0dp"

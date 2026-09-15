@@ -104,4 +104,5 @@ public class ActiveTripFragment extends Fragment {
             startActivity(new Intent(Intent.ACTION_VIEW, webUri));
         }
     }
+
 }

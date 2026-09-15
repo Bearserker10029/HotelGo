@@ -196,8 +196,10 @@
                         android:layout_width="92dp"
                         android:layout_height="92dp"
                         android:background="@drawable/bg_photo_rounded_sm"
+                        android:clipToOutline="true"
                         android:contentDescription="Kuntur Wasi Boutique"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/hotel_kuntur_wasi" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -311,8 +313,10 @@
                         android:layout_width="92dp"
                         android:layout_height="92dp"
                         android:background="@drawable/bg_photo_rounded_sm"
+                        android:clipToOutline="true"
                         android:contentDescription="Palacio del Inka"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/hotel_palacio_inka" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -426,8 +430,10 @@
                         android:layout_width="92dp"
                         android:layout_height="92dp"
                         android:background="@drawable/bg_photo_rounded_sm"
+                        android:clipToOutline="true"
                         android:contentDescription="Hotel y Mirador Los Apus"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/hotel_mirador_apus" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -540,8 +546,10 @@
                         android:layout_width="92dp"
                         android:layout_height="92dp"
                         android:background="@drawable/bg_photo_rounded_sm"
+                        android:clipToOutline="true"
                         android:contentDescription="Tierra Viva Cusco Centro"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/hotel_tierra_viva" />
 
                     <LinearLayout
                         android:layout_width="0dp"
