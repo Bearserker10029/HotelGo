@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/driverHomeFragment"
+        android:icon="@drawable/ic_taxi"
+        android:title="Viajes" />
+    <item
+        android:id="@+id/driverActiveTripFragment"
+        android:icon="@drawable/ic_location"
+        android:title="En curso" />
+    <item
+        android:id="@+id/driverHistoryFragment"
+        android:icon="@drawable/ic_list"
+        android:title="Historial" />
+    <item
+        android:id="@+id/driverProfileFragment"
+        android:icon="@drawable/ic_person"
+        android:title="Perfil" />
+</menu>

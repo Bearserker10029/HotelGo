@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/adminDashboardFragment"
+        android:icon="@drawable/ic_home"
+        android:title="Dashboard" />
+    <item
+        android:id="@+id/adminBookingsFragment"
+        android:icon="@drawable/ic_calendar"
+        android:title="Reservas" />
+    <item
+        android:id="@+id/adminCheckinFragment"
+        android:icon="@drawable/ic_check_circle"
+        android:title="Check-in" />
+    <item
+        android:id="@+id/adminRoomsFragment"
+        android:icon="@drawable/ic_bed"
+        android:title="Cuartos" />
+</menu>

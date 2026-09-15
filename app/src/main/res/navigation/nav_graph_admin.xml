@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph_admin"
+    app:startDestination="@id/adminDashboardFragment">
+
+    <fragment
+        android:id="@+id/adminDashboardFragment"
+        android:name="com.example.hotelgo.admin.fragments.DashboardFragment"
+        android:label="Dashboard"
+        tools:layout="@layout/admin_dashboard" />
+
+    <fragment
+        android:id="@+id/adminBookingsFragment"
+        android:name="com.example.hotelgo.admin.fragments.BookingsFragment"
+        android:label="Reservas"
+        tools:layout="@layout/admin_bookings" />
+
+    <fragment
+        android:id="@+id/adminCheckinFragment"
+        android:name="com.example.hotelgo.admin.fragments.CheckinFragment"
+        android:label="Check-in"
+        tools:layout="@layout/admin_chekin" />
+
+    <fragment
+        android:id="@+id/adminRoomsFragment"
+        android:name="com.example.hotelgo.admin.fragments.RoomsFragment"
+        android:label="Cuartos"
+        tools:layout="@layout/admin_rooms" />
+
+</navigation>

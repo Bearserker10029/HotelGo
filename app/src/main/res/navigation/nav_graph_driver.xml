@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph_driver"
+    app:startDestination="@id/driverHomeFragment">
+
+    <fragment
+        android:id="@+id/driverHomeFragment"
+        android:name="com.example.hotelgo.driver.fragments.HomeFragment"
+        android:label="Viajes"
+        tools:layout="@layout/driver_home" />
+
+    <fragment
+        android:id="@+id/driverActiveTripFragment"
+        android:name="com.example.hotelgo.driver.fragments.ActiveTripFragment"
+        android:label="En curso"
+        tools:layout="@layout/driver_active_trip" />
+
+    <fragment
+        android:id="@+id/driverHistoryFragment"
+        android:name="com.example.hotelgo.driver.fragments.HistoryFragment"
+        android:label="Historial"
+        tools:layout="@layout/driver_history" />
+
+    <fragment
+        android:id="@+id/driverProfileFragment"
+        android:name="com.example.hotelgo.driver.fragments.ProfileFragment"
+        android:label="Perfil"
+        tools:layout="@layout/driver_profile" />
+
+</navigation>
