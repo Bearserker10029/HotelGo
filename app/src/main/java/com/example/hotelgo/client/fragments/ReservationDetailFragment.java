@@ -19,17 +19,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.ExtraServiceAdapter;
-import com.example.hotelgo.client.adapters.InfoRowAdapter;
-import com.example.hotelgo.client.data.ExtraServiceRepository;
-import com.example.hotelgo.client.data.HotelRepository;
-import com.example.hotelgo.client.data.ReservationRepository;
-import com.example.hotelgo.client.data.RoomRepository;
-import com.example.hotelgo.client.model.ExtraService;
-import com.example.hotelgo.client.model.Hotel;
-import com.example.hotelgo.client.model.InfoRow;
-import com.example.hotelgo.client.model.Reservation;
-import com.example.hotelgo.client.model.Room;
+import com.example.hotelgo.adapter.ExtraServiceAdapter;
+import com.example.hotelgo.adapter.InfoRowAdapter;
+import com.example.hotelgo.data.ExtraServiceRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.model.ExtraService;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.InfoRow;
+import com.example.hotelgo.model.Reservation;
+import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,11 +96,11 @@ public class ReservationDetailFragment extends Fragment {
         TextView title = view.findViewById(R.id.tvBannerTitle);
         int color;
         switch (reservation.getStatus()) {
-            case PENDING:
+            case Reservation.PENDING:
                 title.setText("Tu reserva está pendiente de confirmación");
                 color = R.color.hg_orange;
                 break;
-            case COMPLETED:
+            case Reservation.COMPLETED:
                 title.setText("Estadía completada");
                 color = R.color.hg_blue;
                 break;

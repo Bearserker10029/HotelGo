@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -15,26 +16,43 @@ import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder> {
+public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final int TYPE_ADMIN = 0;
+    private static final int TYPE_CLIENT = 1;
 
     public interface OnRoomClickListener {
         void onRoomClick(Room room);
     }
 
-    private final List<Room> listaOriginal;
+    private List<Room> listaOriginal;
     private List<Room> listaFiltrada;
     private final Context context;
     private final OnRoomClickListener listener;
+    private final boolean isClient;
 
+    // Admin constructor
     public RoomAdapter(List<Room> lista, Context context, OnRoomClickListener listener) {
         this.listaOriginal = lista;
         this.listaFiltrada = new ArrayList<>(lista);
         this.context = context;
         this.listener = listener;
+        this.isClient = false;
+    }
+
+    // Client constructor
+    public RoomAdapter(List<Room> rooms, OnRoomClickListener listener) {
+        this.listaOriginal = rooms;
+        this.listaFiltrada = new ArrayList<>(rooms);
+        this.context = null; // Context will be retrieved from parent in onCreateViewHolder
+        this.listener = listener;
+        this.isClient = true;
     }
 
     public void filtrar(String estado) {
+        if (isClient) return;
         listaFiltrada = new ArrayList<>();
         for (Room r : listaOriginal) {
             if (estado.equals("all") || r.getEstado().equals(estado)) {
@@ -44,34 +62,49 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         notifyDataSetChanged();
     }
 
-    public class RoomViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNumero, tvTipo, tvPrecio, tvEstado;
+    /** Reemplaza la lista mostrada (usado con ViewModel + LiveData). */
+    public void setItems(List<Room> nuevos) {
+        this.listaOriginal = nuevos == null ? new ArrayList<>() : nuevos;
+        this.listaFiltrada = new ArrayList<>(this.listaOriginal);
+        notifyDataSetChanged();
+    }
 
-        public RoomViewHolder(@NonNull View itemView) {
-            super(itemView);
-            tvNumero = itemView.findViewById(R.id.tvRoomNumero);
-            tvTipo = itemView.findViewById(R.id.tvRoomTipo);
-            tvPrecio = itemView.findViewById(R.id.tvRoomPrecio);
-            tvEstado = itemView.findViewById(R.id.tvRoomEstado);
-        }
+    @Override
+    public int getItemViewType(int position) {
+        return isClient ? TYPE_CLIENT : TYPE_ADMIN;
     }
 
     @NonNull
     @Override
-    public RoomViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_room, parent, false);
-        return new RoomViewHolder(view);
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        if (viewType == TYPE_CLIENT) {
+            View view = inflater.inflate(R.layout.item_room_client, parent, false);
+            return new RoomClientViewHolder(view);
+        } else {
+            View view = inflater.inflate(R.layout.item_room, parent, false);
+            return new RoomAdminViewHolder(view);
+        }
     }
 
     @Override
-    public void onBindViewHolder(@NonNull RoomViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Room room = listaFiltrada.get(position);
-        holder.tvNumero.setText(room.getNumero());
-        holder.tvTipo.setText(room.getTipo());
-        holder.tvPrecio.setText(room.getPrecio());
-        holder.tvEstado.setText(estadoLabel(room.getEstado()));
-        int color = estadoColor(room.getEstado());
-        holder.tvEstado.setTextColor(ContextCompat.getColor(context, color));
+        if (holder instanceof RoomAdminViewHolder) {
+            RoomAdminViewHolder adminHolder = (RoomAdminViewHolder) holder;
+            adminHolder.tvNumero.setText(room.getNumero());
+            adminHolder.tvTipo.setText(room.getTipo());
+            adminHolder.tvPrecio.setText(room.getPrecio());
+            adminHolder.tvEstado.setText(estadoLabel(room.getEstado()));
+            int color = estadoColor(room.getEstado());
+            adminHolder.tvEstado.setTextColor(ContextCompat.getColor(adminHolder.itemView.getContext(), color));
+        } else if (holder instanceof RoomClientViewHolder) {
+            RoomClientViewHolder clientHolder = (RoomClientViewHolder) holder;
+            clientHolder.photo.setImageResource(room.getImageRes());
+            clientHolder.name.setText(room.getName());
+            clientHolder.price.setText(String.format(Locale.US, "S/ %,.2f", room.getPricePerNight()));
+            clientHolder.info.setText(room.getBeds() + " • " + (room.getGuests() == 1 ? "1 Adulto" : room.getGuests() + " Adultos"));
+        }
         holder.itemView.setOnClickListener(v -> listener.onRoomClick(room));
     }
 
@@ -95,4 +128,29 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
 
     @Override
     public int getItemCount() { return listaFiltrada.size(); }
+
+    static class RoomAdminViewHolder extends RecyclerView.ViewHolder {
+        TextView tvNumero, tvTipo, tvPrecio, tvEstado;
+
+        public RoomAdminViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvNumero = itemView.findViewById(R.id.tvRoomNumero);
+            tvTipo = itemView.findViewById(R.id.tvRoomTipo);
+            tvPrecio = itemView.findViewById(R.id.tvRoomPrecio);
+            tvEstado = itemView.findViewById(R.id.tvRoomEstado);
+        }
+    }
+
+    static class RoomClientViewHolder extends RecyclerView.ViewHolder {
+        ImageView photo;
+        TextView name, price, info;
+
+        RoomClientViewHolder(@NonNull View itemView) {
+            super(itemView);
+            photo = itemView.findViewById(R.id.imgRoomClient);
+            name = itemView.findViewById(R.id.tvRoomNameClient);
+            price = itemView.findViewById(R.id.tvRoomPriceClient);
+            info = itemView.findViewById(R.id.tvRoomInfoClient);
+        }
+    }
 }

@@ -24,7 +24,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
         void onCallClick(Booking booking);
     }
 
-    private final List<Booking> listaOriginal;
+    private List<Booking> listaOriginal;
     private List<Booking> listaFiltrada;
     private final Context context;
     private final OnBookingClickListener listener;
@@ -43,6 +43,13 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
                 listaFiltrada.add(b);
             }
         }
+        notifyDataSetChanged();
+    }
+
+    /** Reemplaza la lista mostrada (usado con ViewModel + LiveData). */
+    public void setItems(List<Booking> nuevos) {
+        this.listaOriginal = nuevos == null ? new ArrayList<>() : nuevos;
+        this.listaFiltrada = new ArrayList<>(this.listaOriginal);
         notifyDataSetChanged();
     }
 

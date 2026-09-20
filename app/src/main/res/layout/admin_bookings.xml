@@ -130,6 +130,7 @@
 
         <!-- Buscador -->
         <EditText
+            android:id="@+id/etSearchBooking"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginStart="20dp"

@@ -16,9 +16,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.ChatAdapter;
-import com.example.hotelgo.client.data.ChatRepository;
-import com.example.hotelgo.client.model.ChatMessage;
+import com.example.hotelgo.adapter.ChatAdapter;
+import com.example.hotelgo.data.ChatRepository;
+import com.example.hotelgo.model.ChatMessage;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;

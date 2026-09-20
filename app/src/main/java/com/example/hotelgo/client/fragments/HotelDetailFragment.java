@@ -17,13 +17,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.AmenityAdapter;
-import com.example.hotelgo.client.adapters.RoomPreviewAdapter;
-import com.example.hotelgo.client.data.AmenityRepository;
-import com.example.hotelgo.client.data.HotelRepository;
-import com.example.hotelgo.client.data.RoomRepository;
-import com.example.hotelgo.client.model.Amenity;
-import com.example.hotelgo.client.model.Hotel;
+import com.example.hotelgo.adapter.AmenityAdapter;
+import com.example.hotelgo.adapter.RoomPreviewAdapter;
+import com.example.hotelgo.data.AmenityRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.model.Amenity;
+import com.example.hotelgo.model.Hotel;
 
 import java.util.List;
 import java.util.Locale;

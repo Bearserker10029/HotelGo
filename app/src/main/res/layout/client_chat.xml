@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -23,7 +24,7 @@
             android:layout_height="24dp"
             android:contentDescription="Volver"
             android:src="@drawable/ic_arrow_left"
-            android:tint="@color/hg_ink" />
+            app:tint="@color/hg_ink" />
 
         <FrameLayout
             android:layout_width="40dp"
@@ -37,7 +38,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Kuntur Wasi Boutique"
                 android:src="@drawable/ic_hotel"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </FrameLayout>
 
         <LinearLayout
@@ -85,7 +86,7 @@
             android:layout_height="22dp"
             android:contentDescription="Llamar al hotel"
             android:src="@drawable/ic_phone"
-            android:tint="@color/hg_gold_dark" />
+            app:tint="@color/hg_gold_dark" />
     </LinearLayout>
 
     <!-- Mensajes -->
@@ -123,7 +124,7 @@
             android:layout_height="22dp"
             android:contentDescription="Adjuntar"
             android:src="@drawable/ic_paperclip"
-            android:tint="@color/hg_gold_dark" />
+            app:tint="@color/hg_gold_dark" />
 
         <LinearLayout
             android:layout_width="0dp"

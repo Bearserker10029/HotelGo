@@ -17,8 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.ReservationAdapter;
-import com.example.hotelgo.client.data.ReservationRepository;
+import com.example.hotelgo.adapter.ReservationAdapter;
+import com.example.hotelgo.data.ReservationRepository;
 
 public class ReservationsFragment extends Fragment {
 

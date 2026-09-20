@@ -13,8 +13,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.HotelAdapter;
-import com.example.hotelgo.client.data.HotelRepository;
+import com.example.hotelgo.adapter.HotelAdapter;
+import com.example.hotelgo.data.HotelRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class HomeFragment extends Fragment {

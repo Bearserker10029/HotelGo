@@ -9,13 +9,37 @@
         android:id="@+id/adminDashboardFragment"
         android:name="com.example.hotelgo.admin.fragments.DashboardFragment"
         android:label="Dashboard"
-        tools:layout="@layout/admin_dashboard" />
+        tools:layout="@layout/admin_dashboard" >
+        <action
+            android:id="@+id/action_adminDashboardFragment_to_adminProfileFragment"
+            app:destination="@id/adminProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminProfileFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminProfileFragment"
+        android:label="Perfil"
+        tools:layout="@layout/admin_profile" />
 
     <fragment
         android:id="@+id/adminBookingsFragment"
         android:name="com.example.hotelgo.admin.fragments.BookingsFragment"
         android:label="Reservas"
-        tools:layout="@layout/admin_bookings" />
+        tools:layout="@layout/admin_bookings" >
+        <action
+            android:id="@+id/action_adminBookingsFragment_to_adminReservationDetailFragment"
+            app:destination="@id/adminReservationDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminReservationDetailFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminReservationDetailFragment"
+        android:label="Detalle de Reserva"
+        tools:layout="@layout/admin_reservation_detail" >
+        <argument
+            android:name="bookingId"
+            app:argType="integer" />
+    </fragment>
 
     <fragment
         android:id="@+id/adminCheckinFragment"

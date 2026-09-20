@@ -14,8 +14,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.RoomAdapter;
-import com.example.hotelgo.client.data.RoomRepository;
+import com.example.hotelgo.adapter.RoomAdapter;
+import com.example.hotelgo.data.RoomRepository;
 
 public class RoomSelectionFragment extends Fragment {
 

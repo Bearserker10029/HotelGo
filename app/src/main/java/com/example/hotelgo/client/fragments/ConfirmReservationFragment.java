@@ -16,14 +16,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.PaymentMethodAdapter;
-import com.example.hotelgo.client.adapters.PriceLineAdapter;
-import com.example.hotelgo.client.data.HotelRepository;
-import com.example.hotelgo.client.data.PaymentRepository;
-import com.example.hotelgo.client.data.RoomRepository;
-import com.example.hotelgo.client.model.Hotel;
-import com.example.hotelgo.client.model.PriceLine;
-import com.example.hotelgo.client.model.Room;
+import com.example.hotelgo.adapter.PaymentMethodAdapter;
+import com.example.hotelgo.adapter.PriceLineAdapter;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.PaymentRepository;
+import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.PriceLine;
+import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
 import java.util.List;

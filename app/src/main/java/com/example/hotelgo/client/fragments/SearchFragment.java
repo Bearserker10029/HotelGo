@@ -14,9 +14,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.client.adapters.HotelAdapter;
-import com.example.hotelgo.client.data.HotelRepository;
-import com.example.hotelgo.client.model.Hotel;
+import com.example.hotelgo.adapter.HotelAdapter;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.model.Hotel;
 
 import java.util.List;
 

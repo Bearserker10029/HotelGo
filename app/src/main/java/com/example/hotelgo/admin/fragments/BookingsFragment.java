@@ -2,30 +2,34 @@ package com.example.hotelgo.admin.fragments;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.BookingAdapter;
+import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
 import com.example.hotelgo.model.Booking;
 
-import java.util.Arrays;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Locale;
 
 public class BookingsFragment extends Fragment {
 
+    private AdminBookingsViewModel viewModel;
     private BookingAdapter adapter;
 
     public BookingsFragment() {}
@@ -40,41 +44,51 @@ public class BookingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        List<Booking> bookings = Arrays.asList(
-                new Booking("Rodrigo Huamán", "Doble Superior", "Oct 15", "Oct 18", "confirmed"),
-                new Booking("María Gutiérrez", "Suite Imperial", "Oct 22", "Oct 25", "pending"),
-                new Booking("Luis Paredes", "Simple", "Oct 16", "Oct 19", "cancelled"),
-                new Booking("Ana Torres", "Deluxe Vista", "Nov 01", "Nov 04", "confirmed"),
-                new Booking("Carlos Flores", "Doble Superior", "Nov 10", "Nov 13", "pending")
-        );
+        viewModel = new ViewModelProvider(this).get(AdminBookingsViewModel.class);
 
         RecyclerView rvBookings = view.findViewById(R.id.rvBookings);
         rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new BookingAdapter(bookings, requireContext(), new BookingAdapter.OnBookingClickListener() {
-            @Override
-            public void onBookingClick(Booking booking) {
-                new AlertDialog.Builder(requireContext())
-                        .setTitle(booking.getHuesped())
-                        .setMessage(booking.getHabitacion() + "\n"
-                                + booking.getFechaCheckin() + " → " + booking.getFechaCheckout()
-                                + "\n\nAquí se mostrará el detalle completo de la reserva (pago, huéspedes, notas).")
-                        .setPositiveButton("Cerrar", null)
-                        .show();
-            }
+        adapter = new BookingAdapter(java.util.Collections.emptyList(), requireContext(),
+                new BookingAdapter.OnBookingClickListener() {
+                    @Override
+                    public void onBookingClick(Booking booking) {
+                        Bundle args = new Bundle();
+                        args.putInt(AdminReservationDetailFragment.ARG_BOOKING_ID, booking.getId());
+                        Navigation.findNavController(view).navigate(R.id.action_adminBookingsFragment_to_adminReservationDetailFragment, args);
+                    }
 
-            @Override
-            public void onCallClick(Booking booking) {
-                Toast.makeText(requireContext(), "Llamando a " + booking.getHuesped() + "…", Toast.LENGTH_SHORT).show();
-            }
-        });
+                    @Override
+                    public void onCallClick(Booking booking) {
+                        Toast.makeText(requireContext(), "Llamando a " + booking.getHuesped() + "…", Toast.LENGTH_SHORT).show();
+                    }
+                });
         rvBookings.setAdapter(adapter);
 
-        view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); adapter.filtrar("all"); });
-        view.findViewById(R.id.tabPending).setOnClickListener(v -> { selectTab(view, R.id.tabPending); adapter.filtrar("pending"); });
-        view.findViewById(R.id.tabConfirmed).setOnClickListener(v -> { selectTab(view, R.id.tabConfirmed); adapter.filtrar("confirmed"); });
-        view.findViewById(R.id.tabCancelled).setOnClickListener(v -> { selectTab(view, R.id.tabCancelled); adapter.filtrar("cancelled"); });
+        // LiveData: lista filtrada (estado + búsqueda) calculada en el ViewModel
+        viewModel.getVisibles().observe(getViewLifecycleOwner(),
+                lista -> adapter.setItems(lista));
+
+        view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); viewModel.setEstado("all"); });
+        view.findViewById(R.id.tabPending).setOnClickListener(v -> { selectTab(view, R.id.tabPending); viewModel.setEstado("pending"); });
+        view.findViewById(R.id.tabConfirmed).setOnClickListener(v -> { selectTab(view, R.id.tabConfirmed); viewModel.setEstado("confirmed"); });
+        view.findViewById(R.id.tabCancelled).setOnClickListener(v -> { selectTab(view, R.id.tabCancelled); viewModel.setEstado("cancelled"); });
 
         view.findViewById(R.id.btnDateRange).setOnClickListener(v -> showDateRangePicker(view));
+
+        // Buscador en vivo (id agregado al XML: etSearchBooking)
+        EditText etSearch = view.findViewById(R.id.etSearchBooking);
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                viewModel.setQuery(s == null ? "" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
     }
 
     private void selectTab(View root, int selectedId) {
