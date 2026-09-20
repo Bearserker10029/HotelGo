@@ -9,8 +9,15 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.SuperadminHotelAdapter;
+import com.example.hotelgo.model.SuperadminHotel;
+
+import java.util.Arrays;
+import java.util.List;
 
 public class SuperadminHotelsFragment extends Fragment {
 
@@ -25,18 +32,21 @@ public class SuperadminHotelsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Navegación hacia la pantalla de Agregar Hotel
         view.findViewById(R.id.fabAddHotel).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_hotels_to_addHotel));
 
-        // Evento para abrir los detalles del hotel
-        View.OnClickListener openHotelDetails = v ->
-                Navigation.findNavController(v).navigate(R.id.action_hotels_to_hotelDetails);
+        List<SuperadminHotel> hoteles = Arrays.asList(
+                new SuperadminHotel("Kuntur Wasi Boutique", "Cusco", "Boutique", "active", "S/ 45,200"),
+                new SuperadminHotel("Casa Andina Select", "Miraflores", "Select", "active", "S/ 128,500"),
+                new SuperadminHotel("Hotel Colca Lodge", "Arequipa", "Resort", "pending", "S/ 0"),
+                new SuperadminHotel("Máncora Beach House", "Máncora", "Playa", "active", "S/ 67,300"),
+                new SuperadminHotel("Palacio Inka", "Cusco", "Lujo", "active", "S/ 215,800"),
+                new SuperadminHotel("Tierra Viva Piura", "Piura", "Estándar", "suspended", "S/ 12,100")
+        );
 
-        // Se asigna el evento a las tarjetas estáticas actuales
-        view.findViewById(R.id.cardHotelKuntur).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelCasaAndina).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelColca).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelMancora).setOnClickListener(openHotelDetails);
+        RecyclerView rvHotels = view.findViewById(R.id.rvHotels);
+        rvHotels.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvHotels.setAdapter(new SuperadminHotelAdapter(hoteles, requireContext(), hotel ->
+                Navigation.findNavController(view).navigate(R.id.action_hotels_to_hotelDetails)));
     }
 }

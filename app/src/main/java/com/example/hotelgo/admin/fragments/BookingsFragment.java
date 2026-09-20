@@ -10,30 +10,24 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.BookingAdapter;
+import com.example.hotelgo.model.Booking;
 
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Los 4 tabs de estado filtran las 3 reservas mock comparando contra el
- * android:tag ("confirmed" | "pending" | "cancelled") de cada tarjeta.
- */
 public class BookingsFragment extends Fragment {
 
-    private List<TextView> tabs;
-    private List<View> bookingCards;
-    private String activeFilter = "all";
+    private BookingAdapter adapter;
 
-    public BookingsFragment() {
-        // Required empty public constructor
-    }
+    public BookingsFragment() {}
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -45,59 +39,33 @@ public class BookingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        TextView tabAll = view.findViewById(R.id.tabAll);
-        TextView tabPending = view.findViewById(R.id.tabPending);
-        TextView tabConfirmed = view.findViewById(R.id.tabConfirmed);
-        TextView tabCancelled = view.findViewById(R.id.tabCancelled);
-        tabs = Arrays.asList(tabAll, tabPending, tabConfirmed, tabCancelled);
+        List<Booking> bookings = Arrays.asList(
+                new Booking("Rodrigo Huamán", "Doble Superior", "Oct 15", "Oct 18", "confirmed"),
+                new Booking("María Gutiérrez", "Suite Imperial", "Oct 22", "Oct 25", "pending"),
+                new Booking("Luis Paredes", "Simple", "Oct 16", "Oct 19", "cancelled"),
+                new Booking("Ana Torres", "Deluxe Vista", "Nov 01", "Nov 04", "confirmed"),
+                new Booking("Carlos Flores", "Doble Superior", "Nov 10", "Nov 13", "pending")
+        );
 
-        bookingCards = Arrays.asList(
-                view.findViewById(R.id.cardBooking1),
-                view.findViewById(R.id.cardBooking2),
-                view.findViewById(R.id.cardBooking3));
+        RecyclerView rvBookings = view.findViewById(R.id.rvBookings);
+        rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new BookingAdapter(bookings, requireContext(), booking ->
+                Toast.makeText(requireContext(), "Reserva: " + booking.getHuesped(), Toast.LENGTH_SHORT).show());
+        rvBookings.setAdapter(adapter);
 
-        tabAll.setOnClickListener(v -> selectTab(tabAll, "all"));
-        tabPending.setOnClickListener(v -> selectTab(tabPending, "pending"));
-        tabConfirmed.setOnClickListener(v -> selectTab(tabConfirmed, "confirmed"));
-        tabCancelled.setOnClickListener(v -> selectTab(tabCancelled, "cancelled"));
-
-        setupActionRow(view.findViewById(R.id.actionRow1), bookingCards.get(0));
-        setupActionRow(view.findViewById(R.id.actionRow2), bookingCards.get(1));
-        setupActionRow(view.findViewById(R.id.actionRow3), bookingCards.get(2));
+        view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); adapter.filtrar("all"); });
+        view.findViewById(R.id.tabPending).setOnClickListener(v -> { selectTab(view, R.id.tabPending); adapter.filtrar("pending"); });
+        view.findViewById(R.id.tabConfirmed).setOnClickListener(v -> { selectTab(view, R.id.tabConfirmed); adapter.filtrar("confirmed"); });
+        view.findViewById(R.id.tabCancelled).setOnClickListener(v -> { selectTab(view, R.id.tabCancelled); adapter.filtrar("cancelled"); });
 
         view.findViewById(R.id.btnDateRange).setOnClickListener(v -> showDateRangePicker(view));
     }
 
-    private void selectTab(TextView selectedTab, String filter) {
-        activeFilter = filter;
-        for (TextView tab : tabs) {
-            boolean isSelected = tab == selectedTab;
-            tab.setBackgroundResource(isSelected ? R.drawable.bg_tab_active : 0);
+    private void selectTab(View root, int selectedId) {
+        int[] tabIds = {R.id.tabAll, R.id.tabPending, R.id.tabConfirmed, R.id.tabCancelled};
+        for (int id : tabIds) {
+            root.findViewById(id).setBackgroundResource(id == selectedId ? R.drawable.bg_tab_active : 0);
         }
-        applyFilter();
-    }
-
-    private void applyFilter() {
-        for (View card : bookingCards) {
-            boolean matches = activeFilter.equals("all") || activeFilter.equals(card.getTag());
-            card.setVisibility(matches ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    private void setupActionRow(View actionRow, View card) {
-        ViewGroup row = (ViewGroup) actionRow;
-        TextView btnCall = (TextView) row.getChildAt(1);
-        TextView btnDetails = (TextView) row.getChildAt(3);
-        TextView guestName = (TextView) ((ViewGroup) ((ViewGroup) card).getChildAt(0)).getChildAt(0);
-
-        btnCall.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Llamando a " + guestName.getText() + "…", Toast.LENGTH_SHORT).show());
-
-        btnDetails.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
-                .setTitle(guestName.getText())
-                .setMessage("Aquí se mostrará el detalle completo de la reserva (pago, huéspedes, notas).")
-                .setPositiveButton("Cerrar", null)
-                .show());
     }
 
     private void showDateRangePicker(View view) {

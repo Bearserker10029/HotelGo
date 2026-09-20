@@ -11,29 +11,23 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.RoomAdapter;
+import com.example.hotelgo.model.Room;
 
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Los 4 chips (Todas/Disponibles/Ocupadas/Mantenimiento) filtran de verdad
- * las 4 tarjetas mock, comparando el filtro elegido contra el
- * android:tag ("available" | "occupied" | "maintenance") de cada tarjeta.
- */
 public class RoomsFragment extends Fragment {
 
-    private List<View> chips;
-    private List<View> roomCards;
-    private String activeFilter = "all";
+    private RoomAdapter adapter;
 
-    public RoomsFragment() {
-        // Required empty public constructor
-    }
+    public RoomsFragment() {}
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -45,26 +39,25 @@ public class RoomsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        View chipAll = view.findViewById(R.id.chipAll);
-        View chipAvailable = view.findViewById(R.id.chipAvailable);
-        View chipOccupied = view.findViewById(R.id.chipOccupied);
-        View chipMaintenance = view.findViewById(R.id.chipMaintenance);
-        chips = Arrays.asList(chipAll, chipAvailable, chipOccupied, chipMaintenance);
+        List<Room> rooms = Arrays.asList(
+                new Room("Hab. 101", "Doble Superior", "S/ 280", "available"),
+                new Room("Hab. 102", "Doble Superior", "S/ 280", "occupied"),
+                new Room("Hab. 201", "Suite Imperial", "S/ 450", "available"),
+                new Room("Hab. 203", "Simple", "S/ 150", "maintenance"),
+                new Room("Hab. 301", "Deluxe Vista", "S/ 380", "available"),
+                new Room("Hab. 305", "Suite Junior", "S/ 350", "occupied")
+        );
 
-        roomCards = Arrays.asList(
-                view.findViewById(R.id.cardRoom101),
-                view.findViewById(R.id.cardRoom102),
-                view.findViewById(R.id.cardRoom201),
-                view.findViewById(R.id.cardRoom203));
+        RecyclerView rvRooms = view.findViewById(R.id.rvRooms);
+        rvRooms.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new RoomAdapter(rooms, requireContext(), room ->
+                Toast.makeText(requireContext(), "Habitación: " + room.getNumero(), Toast.LENGTH_SHORT).show());
+        rvRooms.setAdapter(adapter);
 
-        chipAll.setOnClickListener(v -> selectFilter(chipAll, "all"));
-        chipAvailable.setOnClickListener(v -> selectFilter(chipAvailable, "available"));
-        chipOccupied.setOnClickListener(v -> selectFilter(chipOccupied, "occupied"));
-        chipMaintenance.setOnClickListener(v -> selectFilter(chipMaintenance, "maintenance"));
-
-        for (View card : roomCards) {
-            card.setOnClickListener(this::showRoomDetails);
-        }
+        view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); adapter.filtrar("all"); });
+        view.findViewById(R.id.chipAvailable).setOnClickListener(v -> { selectChip(view, R.id.chipAvailable); adapter.filtrar("available"); });
+        view.findViewById(R.id.chipOccupied).setOnClickListener(v -> { selectChip(view, R.id.chipOccupied); adapter.filtrar("occupied"); });
+        view.findViewById(R.id.chipMaintenance).setOnClickListener(v -> { selectChip(view, R.id.chipMaintenance); adapter.filtrar("maintenance"); });
 
         EditText etSearch = view.findViewById(R.id.etSearchRoom);
         etSearch.setOnEditorActionListener((v, actionId, event) -> {
@@ -76,30 +69,14 @@ public class RoomsFragment extends Fragment {
         });
     }
 
-    private void selectFilter(View selectedChip, String filter) {
-        activeFilter = filter;
-        for (View chip : chips) {
-            boolean isSelected = chip == selectedChip;
+    private void selectChip(View root, int selectedId) {
+        int[] chipIds = {R.id.chipAll, R.id.chipAvailable, R.id.chipOccupied, R.id.chipMaintenance};
+        for (int id : chipIds) {
+            TextView chip = root.findViewById(id);
+            boolean isSelected = id == selectedId;
             chip.setBackgroundResource(isSelected ? R.drawable.bg_chip_active : R.drawable.bg_chip_inactive);
-            ((TextView) chip).setTextColor(ContextCompat.getColor(requireContext(),
+            chip.setTextColor(ContextCompat.getColor(requireContext(),
                     isSelected ? R.color.hg_ink : R.color.hg_gold_dark));
         }
-        applyFilter();
-    }
-
-    private void applyFilter() {
-        for (View card : roomCards) {
-            boolean matches = activeFilter.equals("all") || activeFilter.equals(card.getTag());
-            card.setVisibility(matches ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    private void showRoomDetails(View card) {
-        TextView title = (TextView) ((ViewGroup) ((ViewGroup) card).getChildAt(1)).getChildAt(0);
-        new AlertDialog.Builder(requireContext())
-                .setTitle(title.getText())
-                .setMessage("Aquí se mostrará el detalle completo de la habitación (historial, tarifa, notas de mantenimiento).")
-                .setPositiveButton("Cerrar", null)
-                .show();
     }
 }

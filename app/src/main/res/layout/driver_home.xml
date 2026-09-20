@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -81,37 +80,15 @@
             app:trackTint="@color/hg_green" />
     </LinearLayout>
 
-    <!-- Scrollable Trips List (Simulated) -->
-    <ScrollView
+    <!-- RecyclerView: viajes disponibles -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvTrips"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
-        android:scrollbars="none"
+        android:paddingBottom="80dp"
+        android:clipToPadding="false"
         app:layout_constraintTop_toBottomOf="@id/cardOnlineStatus"
-        app:layout_constraintBottom_toBottomOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="80dp">
-
-            <!-- Trip Card 1 -->
-            <include
-                android:id="@+id/includeTrip1"
-                layout="@layout/item_trip_available_mock" />
-
-            <!-- Trip Card 2 -->
-            <include
-                android:id="@+id/includeTrip2"
-                layout="@layout/item_trip_available_mock" />
-
-            <!-- Trip Card 3 -->
-            <include
-                android:id="@+id/includeTrip3"
-                layout="@layout/item_trip_available_mock" />
-
-        </LinearLayout>
-    </ScrollView>
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

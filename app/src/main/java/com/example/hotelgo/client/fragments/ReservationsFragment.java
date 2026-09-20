@@ -10,11 +10,18 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
-import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.ReservationAdapter;
+import com.example.hotelgo.model.Reservation;
+
+import java.util.Arrays;
+import java.util.List;
 
 public class ReservationsFragment extends Fragment {
 
@@ -37,11 +44,16 @@ public class ReservationsFragment extends Fragment {
         tabUpcoming.setOnClickListener(v -> selectTab(tabUpcoming, tabPast));
         tabPast.setOnClickListener(v -> selectTab(tabPast, tabUpcoming));
 
-        View.OnClickListener openReservationDetail = v ->
-                Navigation.findNavController(v).navigate(R.id.action_reservationsFragment_to_reservationDetailFragment);
-        view.findViewById(R.id.cardReservation1).setOnClickListener(openReservationDetail);
-        view.findViewById(R.id.cardReservation2).setOnClickListener(openReservationDetail);
-        view.findViewById(R.id.cardReservation3).setOnClickListener(openReservationDetail);
+        List<Reservation> reservas = Arrays.asList(
+                new Reservation("Kuntur Wasi Boutique", "Doble Superior", "15 Oct", "18 Oct", "confirmed", "S/ 840"),
+                new Reservation("Casa Andina Select", "Suite Imperial", "02 Nov", "05 Nov", "pending", "S/ 585"),
+                new Reservation("Máncora Beach House", "Cabaña Playa", "10 Ago", "14 Ago", "completed", "S/ 1,280")
+        );
+
+        RecyclerView rvReservations = view.findViewById(R.id.rvReservations);
+        rvReservations.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvReservations.setAdapter(new ReservationAdapter(reservas, requireContext(), reservation ->
+                Navigation.findNavController(view).navigate(R.id.action_reservationsFragment_to_reservationDetailFragment)));
     }
 
     private void selectTab(TextView selected, TextView other) {
