@@ -20,6 +20,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
 
     public interface OnBookingClickListener {
         void onBookingClick(Booking booking);
+
+        void onCallClick(Booking booking);
     }
 
     private final List<Booking> listaOriginal;
@@ -46,6 +48,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
 
     public class BookingViewHolder extends RecyclerView.ViewHolder {
         TextView tvHuesped, tvHabitacion, tvFechas, tvEstado;
+        View btnCall, btnDetails;
 
         public BookingViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -53,6 +56,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
             tvHabitacion = itemView.findViewById(R.id.tvBookingHabitacion);
             tvFechas = itemView.findViewById(R.id.tvBookingFechas);
             tvEstado = itemView.findViewById(R.id.tvBookingEstado);
+            btnCall = itemView.findViewById(R.id.btnBookingCall);
+            btnDetails = itemView.findViewById(R.id.btnBookingDetails);
         }
     }
 
@@ -72,6 +77,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
         holder.tvEstado.setText(estadoLabel(b.getEstado()));
         holder.tvEstado.setTextColor(ContextCompat.getColor(context, estadoColor(b.getEstado())));
         holder.itemView.setOnClickListener(v -> listener.onBookingClick(b));
+        holder.btnDetails.setOnClickListener(v -> listener.onBookingClick(b));
+        holder.btnCall.setOnClickListener(v -> listener.onCallClick(b));
     }
 
     private String estadoLabel(String estado) {

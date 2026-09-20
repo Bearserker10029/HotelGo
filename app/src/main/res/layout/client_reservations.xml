@@ -38,6 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:id="@+id/tvReservationsCount"
                     android:text="3 reservas en total"
                     android:textColor="@color/hg_gray"
                     android:textSize="13sp" />

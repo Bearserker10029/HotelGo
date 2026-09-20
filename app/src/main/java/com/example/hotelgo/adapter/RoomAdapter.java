@@ -66,7 +66,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
     @Override
     public void onBindViewHolder(@NonNull RoomViewHolder holder, int position) {
         Room room = listaFiltrada.get(position);
-        holder.tvNumero.setText("Hab. " + room.getNumero());
+        holder.tvNumero.setText(room.getNumero());
         holder.tvTipo.setText(room.getTipo());
         holder.tvPrecio.setText(room.getPrecio());
         holder.tvEstado.setText(estadoLabel(room.getEstado()));

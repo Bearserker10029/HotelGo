@@ -37,6 +37,7 @@
 
     <!-- Banner de confirmación -->
     <LinearLayout
+        android:id="@+id/bannerStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/hg_green"
@@ -64,6 +65,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/tvBannerTitle"
                 android:text="¡Tu estadía está confirmada!"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
@@ -73,6 +75,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:id="@+id/tvConfirmationCode"
                 android:text="Código de confirmación: HG-2025-0847"
                 android:textColor="#E3F2E9"
                 android:textSize="12sp" />
@@ -105,6 +108,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:id="@+id/tvResHotelName"
                     android:text="Kuntur Wasi Boutique"
                     android:textColor="@color/hg_ink"
                     android:textSize="17sp"
@@ -135,6 +139,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:id="@+id/tvCheckInDate"
                             android:text="Mié, 15 Oct 2025"
                             android:textColor="@color/hg_ink"
                             android:textSize="14sp"
@@ -176,6 +181,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:id="@+id/tvCheckOutDate"
                             android:text="Sáb, 18 Oct 2025"
                             android:textColor="@color/hg_ink"
                             android:textSize="14sp"
@@ -197,51 +203,12 @@
                     android:layout_marginTop="16dp"
                     android:background="@color/hg_divider" />
 
-                <LinearLayout
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvInfoRows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:contentDescription="Habitación"
-                        android:src="@drawable/ic_bed"
-                        android:tint="@color/hg_gold_dark" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Habitación Doble Superior • 1 Cama King"
-                        android:textColor="@color/hg_gray"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:contentDescription="Huéspedes"
-                        android:src="@drawable/ic_person"
-                        android:tint="@color/hg_gold_dark" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="2 Adultos"
-                        android:textColor="@color/hg_gray"
-                        android:textSize="13sp" />
-                </LinearLayout>
+                    android:layout_marginTop="10dp"
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Mapa: abre Google Maps al tocar -->
@@ -287,6 +254,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
+                        android:id="@+id/tvMapHotel"
                         android:text="Kuntur Wasi"
                         android:textColor="@color/hg_ink"
                         android:textSize="12sp"
@@ -304,63 +272,12 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
-                android:id="@+id/btnRequestTaxi"
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvServices"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bg_icon_square">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Taxi"
-                        android:src="@drawable/ic_taxi"
-                        android:tint="@color/hg_gold_dark" />
-                </FrameLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="¿Necesitas transporte?"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Solicita un taxi seguro desde el aeropuerto"
-                        android:textColor="@color/hg_gray"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:contentDescription="Ir"
-                    android:src="@drawable/ic_arrow_right"
-                    android:tint="@color/hg_gold_dark" />
-            </LinearLayout>
+                android:nestedScrollingEnabled="false" />
 
             <TextView
                 android:id="@+id/btnContactHotel"

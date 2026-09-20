@@ -38,6 +38,9 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
             tvPasajero = itemView.findViewById(R.id.tvPassengerName);
             tvRef = itemView.findViewById(R.id.tvRef);
             tvPrecio = itemView.findViewById(R.id.tvPrice);
+            tvOrigen = itemView.findViewById(R.id.tvOrigin);
+            tvDestino = itemView.findViewById(R.id.tvDestination);
+            tvDistancia = itemView.findViewById(R.id.tvDistanceTime);
             btnAceptar = itemView.findViewById(R.id.btnAcceptTrip);
         }
     }
@@ -55,6 +58,9 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
         holder.tvPasajero.setText(trip.getPasajero());
         holder.tvRef.setText("Ref: " + trip.getRef());
         holder.tvPrecio.setText(trip.getPrecio());
+        holder.tvOrigen.setText(trip.getOrigen());
+        holder.tvDestino.setText(trip.getDestino());
+        holder.tvDistancia.setText(trip.getDistancia() + "   •   ~" + trip.getTiempo());
         holder.btnAceptar.setOnClickListener(v -> listener.onAccept(trip));
     }
 

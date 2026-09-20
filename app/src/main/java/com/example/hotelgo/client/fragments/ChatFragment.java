@@ -6,18 +6,19 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.client.adapters.ChatAdapter;
+import com.example.hotelgo.client.data.ChatRepository;
+import com.example.hotelgo.client.model.ChatMessage;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -45,8 +46,12 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btnAttach).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
 
-        LinearLayout messagesContainer = view.findViewById(R.id.messagesContainer);
-        ScrollView chatScroll = view.findViewById(R.id.chatScroll);
+        RecyclerView rvMessages = view.findViewById(R.id.rvMessages);
+        rvMessages.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ChatAdapter adapter = new ChatAdapter(ChatRepository.getConversation());
+        rvMessages.setAdapter(adapter);
+        rvMessages.scrollToPosition(adapter.getItemCount() - 1);
+
         EditText etMessage = view.findViewById(R.id.etMessage);
 
         view.findViewById(R.id.btnSend).setOnClickListener(v -> {
@@ -54,46 +59,10 @@ public class ChatFragment extends Fragment {
             if (TextUtils.isEmpty(text)) {
                 return;
             }
-            addSentMessage(messagesContainer, text);
+            String time = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date());
+            adapter.addMessage(new ChatMessage(ChatMessage.TYPE_SENT, text, time));
             etMessage.setText("");
-            chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+            rvMessages.scrollToPosition(adapter.getItemCount() - 1);
         });
-    }
-
-    private void addSentMessage(LinearLayout container, String text) {
-        TextView bubble = new TextView(requireContext());
-        bubble.setText(text);
-        bubble.setBackgroundResource(R.drawable.bg_bubble_sent);
-        bubble.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_ink));
-        bubble.setTextSize(14);
-        int padding = dpToPx(12);
-        bubble.setPadding(padding, padding, padding, padding);
-        bubble.setMaxWidth(dpToPx(260));
-
-        LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bubbleParams.gravity = android.view.Gravity.END;
-        bubbleParams.topMargin = dpToPx(14);
-        bubble.setLayoutParams(bubbleParams);
-
-        TextView timestamp = new TextView(requireContext());
-        timestamp.setText(new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date()));
-        timestamp.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_gray));
-        timestamp.setTextSize(11);
-
-        LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        timeParams.gravity = android.view.Gravity.END;
-        timeParams.topMargin = dpToPx(4);
-        timeParams.rightMargin = dpToPx(4);
-        timestamp.setLayoutParams(timeParams);
-
-        container.addView(bubble);
-        container.addView(timestamp);
-    }
-
-    private int dpToPx(int dp) {
-        float density = requireContext().getResources().getDisplayMetrics().density;
-        return Math.round(dp * density);
     }
 }

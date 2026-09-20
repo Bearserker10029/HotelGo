@@ -10,8 +10,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.client.adapters.RoomAdapter;
+import com.example.hotelgo.client.data.RoomRepository;
 
 public class RoomSelectionFragment extends Fragment {
 
@@ -32,10 +36,15 @@ public class RoomSelectionFragment extends Fragment {
         view.findViewById(R.id.btnEdit).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
 
-        View.OnClickListener selectRoom = v ->
-                Navigation.findNavController(v).navigate(R.id.action_roomSelectionFragment_to_confirmReservationFragment);
-        view.findViewById(R.id.btnSelectDoble).setOnClickListener(selectRoom);
-        view.findViewById(R.id.btnSelectSuite).setOnClickListener(selectRoom);
-        view.findViewById(R.id.btnSelectSimple).setOnClickListener(selectRoom);
+        RecyclerView rv = view.findViewById(R.id.rvRooms);
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+        int hotelId = getArguments() != null ? getArguments().getInt(HotelDetailFragment.ARG_HOTEL_ID, 1) : 1;
+        rv.setAdapter(new RoomAdapter(RoomRepository.getRooms(hotelId), room -> {
+            Bundle args = new Bundle();
+            args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotelId);
+            args.putInt(ConfirmReservationFragment.ARG_ROOM_ID, room.getId());
+            Navigation.findNavController(view)
+                    .navigate(R.id.action_roomSelectionFragment_to_confirmReservationFragment, args);
+        }));
     }
 }

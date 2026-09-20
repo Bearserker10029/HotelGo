@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -51,7 +52,12 @@ public class RoomsFragment extends Fragment {
         RecyclerView rvRooms = view.findViewById(R.id.rvRooms);
         rvRooms.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new RoomAdapter(rooms, requireContext(), room ->
-                Toast.makeText(requireContext(), "Habitación: " + room.getNumero(), Toast.LENGTH_SHORT).show());
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(room.getNumero())
+                        .setMessage(room.getTipo() + " • " + room.getPrecio() + " / noche"
+                                + "\n\nAquí se mostrará el detalle completo de la habitación (historial, tarifa, notas de mantenimiento).")
+                        .setPositiveButton("Cerrar", null)
+                        .show());
         rvRooms.setAdapter(adapter);
 
         view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); adapter.filtrar("all"); });

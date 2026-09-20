@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -49,8 +50,23 @@ public class BookingsFragment extends Fragment {
 
         RecyclerView rvBookings = view.findViewById(R.id.rvBookings);
         rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new BookingAdapter(bookings, requireContext(), booking ->
-                Toast.makeText(requireContext(), "Reserva: " + booking.getHuesped(), Toast.LENGTH_SHORT).show());
+        adapter = new BookingAdapter(bookings, requireContext(), new BookingAdapter.OnBookingClickListener() {
+            @Override
+            public void onBookingClick(Booking booking) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(booking.getHuesped())
+                        .setMessage(booking.getHabitacion() + "\n"
+                                + booking.getFechaCheckin() + " → " + booking.getFechaCheckout()
+                                + "\n\nAquí se mostrará el detalle completo de la reserva (pago, huéspedes, notas).")
+                        .setPositiveButton("Cerrar", null)
+                        .show();
+            }
+
+            @Override
+            public void onCallClick(Booking booking) {
+                Toast.makeText(requireContext(), "Llamando a " + booking.getHuesped() + "…", Toast.LENGTH_SHORT).show();
+            }
+        });
         rvBookings.setAdapter(adapter);
 
         view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); adapter.filtrar("all"); });
