@@ -49,6 +49,13 @@ public class ReservationRepository {
         return reservations.get(0);
     }
 
+    public static Reservation findByCode(String code) {
+        for (Reservation r : reservations) {
+            if (r.getCode().equals(code)) return r;
+        }
+        return null;
+    }
+
     /** Un cliente no puede tener dos reservas activas con fechas superpuestas. */
     public static Reservation findOverlap(LocalDate checkIn, LocalDate checkOut) {
         for (Reservation r : reservations) {

@@ -6,8 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.os.Handler;
-import android.os.Looper;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -17,6 +15,8 @@ import androidx.navigation.NavDeepLinkBuilder;
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.model.AppNotification;
+import com.example.hotelgo.model.ExtraCharge;
+import com.example.hotelgo.model.PendingCheckout;
 
 import java.util.Locale;
 
@@ -29,9 +29,6 @@ public final class ClientNotifications {
     public static final String CHANNEL_PAYMENTS = "hg_payments";
     public static final String CHANNEL_TAXI = "hg_taxi";
     public static final String CHANNEL_GENERAL = "hg_general";
-
-    /** Tiempo simulado hasta que el administrador del hotel procesa el cobro tras el checkout. */
-    private static final long CHARGE_DELAY_MS = 6000;
 
     private ClientNotifications() {
     }
@@ -55,6 +52,7 @@ public final class ClientNotifications {
     public static void notify(Context context, String type, String title, String message) {
         AppNotification notification = NotificationRepository.add(type, title, message);
         if (!hasPermission(context)) return;
+        createChannels(context); // idempotente: el admin puede cobrar antes de que se abra el rol cliente
 
         PendingIntent openInbox = new NavDeepLinkBuilder(context)
                 .setComponentName(ClientActivity.class)
@@ -78,13 +76,23 @@ public final class ClientNotifications {
         }
     }
 
-    /** Simula que el hotel procesa el cobro unos segundos después del checkout. */
-    public static void simulateHotelCharge(Context context, String hotelName, double amount, String card) {
-        Context app = context.getApplicationContext();
-        String total = String.format(Locale.US, "S/ %,.2f", amount);
-        new Handler(Looper.getMainLooper()).postDelayed(() -> notify(app, AppNotification.CHARGE,
-                "Cobro realizado • " + total,
-                hotelName + " cobró " + total + " a tu " + card + " por tu estadía."), CHARGE_DELAY_MS);
+    /**
+     * Avisa al cliente que el hotel realizó el cobro del checkout y, por separado,
+     * cada cobro adicional con su monto, motivo y observación.
+     */
+    public static void notifyCheckoutCharged(Context context, String hotelName, PendingCheckout checkout) {
+        notify(context, AppNotification.CHARGE, "Cobro realizado • " + money(checkout.getStayAmount()),
+                hotelName + " cobró " + money(checkout.getStayAmount()) + " a tu " + checkout.getCardLabel()
+                        + " por tu estadía.");
+        for (ExtraCharge charge : checkout.getExtraCharges()) {
+            notify(context, AppNotification.EXTRA_CHARGE, "Cargo adicional • " + money(charge.getAmount()),
+                    hotelName + " registró un cargo adicional. Motivo: " + charge.getReason()
+                            + ". Observación: " + charge.getObservation());
+        }
+    }
+
+    private static String money(double amount) {
+        return String.format(Locale.US, "S/ %,.2f", amount);
     }
 
     private static String channelFor(String type) {

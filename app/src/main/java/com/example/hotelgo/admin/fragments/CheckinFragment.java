@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -80,8 +81,23 @@ public class CheckinFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Al volver de la pantalla de cobro, las salidas cobradas aparecen como registradas
+        viewModel.cargarDatos();
+    }
+
     private void confirmGuest(CheckinGuest guest) {
         boolean esCheckin = CheckinGuest.TIPO_CHECKIN.equals(guest.getTipo());
+        if (!esCheckin) {
+            // El check-out se cierra con el cobro de la tarjeta (y cobros adicionales si los hay)
+            Bundle args = new Bundle();
+            args.putInt(AdminCheckoutChargeFragment.ARG_CHECKOUT_ID, guest.getId());
+            Navigation.findNavController(requireView())
+                    .navigate(R.id.action_adminCheckinFragment_to_adminCheckoutChargeFragment, args);
+            return;
+        }
         String accion = esCheckin ? "Registrar check-in" : "Registrar check-out";
 
         new AlertDialog.Builder(requireContext())

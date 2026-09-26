@@ -1,0 +1,53 @@
+package com.example.hotelgo.admin.fragments;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.ServiceReportAdapter;
+import com.example.hotelgo.admin.AdminUi;
+import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.model.HotelService;
+
+import java.util.List;
+
+/** Reporte de ingresos generados por los servicios adicionales, de menor a mayor. */
+public class AdminServicesReportFragment extends Fragment {
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                              @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.admin_services_report, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        AdminUi.bindTopBar(view, "Reporte de servicios", AdminHotelRepository.getHotel().getName());
+
+        List<HotelService> report = AdminHotelRepository.getRevenueReport();
+        double total = 0;
+        int uses = 0;
+        for (HotelService s : report) {
+            total += s.getRevenue();
+            uses += s.getTimesUsed();
+        }
+        ((TextView) view.findViewById(R.id.tvReportTotal)).setText(AdminUi.money(total));
+        ((TextView) view.findViewById(R.id.tvReportSummary)).setText(report.size() + " servicios con costo • "
+                + uses + " consumos");
+
+        RecyclerView rv = view.findViewById(R.id.rvReport);
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rv.setAdapter(new ServiceReportAdapter(report));
+    }
+}

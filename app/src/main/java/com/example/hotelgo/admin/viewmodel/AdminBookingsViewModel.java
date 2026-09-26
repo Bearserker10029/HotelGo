@@ -5,10 +5,10 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.model.Booking;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -52,15 +52,7 @@ public class AdminBookingsViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            List<Booking> lista = Arrays.asList(
-                    new Booking(1, "Rodrigo Huamán", "Doble Superior", "Oct 15", "Oct 18", "confirmed"),
-                    new Booking(2, "María Gutiérrez", "Suite Imperial", "Oct 22", "Oct 25", "pending"),
-                    new Booking(3, "Luis Paredes", "Simple", "Oct 16", "Oct 19", "cancelled"),
-                    new Booking(4, "Ana Torres", "Deluxe Vista", "Nov 01", "Nov 04", "confirmed"),
-                    new Booking(5, "Carlos Flores", "Doble Superior", "Nov 10", "Nov 13", "pending"),
-                    new Booking(6, "Jorge Mendoza", "Suite Imperial", "Oct 20", "Oct 23", "confirmed"),
-                    new Booking(7, "Patricia Ramos", "Simple", "Oct 21", "Oct 22", "cancelled")
-            );
+            List<Booking> lista = BookingRepository.getAll();
             bookings.postValue(lista);
         });
     }

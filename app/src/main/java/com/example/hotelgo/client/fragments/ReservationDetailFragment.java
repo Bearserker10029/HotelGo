@@ -107,8 +107,12 @@ public class ReservationDetailFragment extends Fragment {
 
         view.findViewById(R.id.mapPreview).setOnClickListener(v -> openInGoogleMaps());
 
-        view.findViewById(R.id.btnContactHotel).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_chatFragment));
+        view.findViewById(R.id.btnContactHotel).setOnClickListener(v -> {
+            Bundle chatArgs = new Bundle();
+            chatArgs.putString(ChatFragment.ARG_RESERVATION_CODE, reservation.getCode());
+            chatArgs.putString(ChatFragment.ARG_TITLE, hotel.getName());
+            Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_chatFragment, chatArgs);
+        });
 
         view.findViewById(R.id.btnCancelReservation).setOnClickListener(v ->
                 new AlertDialog.Builder(requireContext())

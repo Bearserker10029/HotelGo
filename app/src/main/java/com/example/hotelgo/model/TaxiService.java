@@ -17,6 +17,7 @@ public class TaxiService {
     private Hotel hotel;
     private Airport airport;
     private String status;
+    private String guestName;
 
     // Datos del taxista (null hasta que se asigna)
     private String driverName;
@@ -54,6 +55,8 @@ public class TaxiService {
 
     public String getCode() { return code; }
     public Hotel getHotel() { return hotel; }
+    public String getGuestName() { return guestName; }
+    public void setGuestName(String guestName) { this.guestName = guestName; }
     public Airport getAirport() { return airport; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

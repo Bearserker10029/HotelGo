@@ -16,4 +16,8 @@
         android:id="@+id/adminRoomsFragment"
         android:icon="@drawable/ic_bed"
         android:title="Cuartos" />
+    <item
+        android:id="@+id/adminHotelFragment"
+        android:icon="@drawable/ic_hotel"
+        android:title="Mi hotel" />
 </menu>

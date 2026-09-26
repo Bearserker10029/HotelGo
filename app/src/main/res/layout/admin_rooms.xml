@@ -13,16 +13,37 @@
         android:paddingTop="24dp"
         android:paddingBottom="8dp">
 
-        <!-- Título -->
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Título + nueva habitación -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
             android:layout_marginEnd="20dp"
-            android:text="Habitaciones"
-            android:textColor="@color/hg_ink"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Habitaciones"
+                android:textColor="@color/hg_ink"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnAddRoom"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="+ Nueva"
+                android:textColor="@color/hg_ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <!-- Filtros (Chips) -->
         <HorizontalScrollView

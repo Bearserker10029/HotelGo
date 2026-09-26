@@ -4,10 +4,10 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.data.CheckinRepository;
 import com.example.hotelgo.model.CheckinGuest;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,44 +40,22 @@ public class AdminCheckinViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            List<CheckinGuest> listaLlegadas = new ArrayList<>(Arrays.asList(
-                    new CheckinGuest(1, "Jorge Mendoza", "Hab. 204 • ETA: 14:00", CheckinGuest.TIPO_CHECKIN),
-                    new CheckinGuest(2, "Patricia Ramos", "Hab. 301 • ETA: 15:30", CheckinGuest.TIPO_CHECKIN),
-                    new CheckinGuest(3, "Diego Flores", "Hab. 105 • ETA: 16:00", CheckinGuest.TIPO_CHECKIN)
-            ));
+            List<CheckinGuest> listaLlegadas = CheckinRepository.getArrivals();
 
-            List<CheckinGuest> listaSalidas = new ArrayList<>(Arrays.asList(
-                    new CheckinGuest(4, "Ana Castillo", "Hab. 202 • Límite: 11:00", CheckinGuest.TIPO_CHECKOUT),
-                    new CheckinGuest(5, "Roberto Díaz", "Hab. 103 • Límite: 12:00", CheckinGuest.TIPO_CHECKOUT)
-            ));
+            // Las salidas salen de los checkouts pendientes de cobro
+            List<CheckinGuest> listaSalidas = CheckinRepository.getDepartures();
 
             llegadas.postValue(listaLlegadas);
             salidas.postValue(listaSalidas);
         });
     }
 
-    /** Marca un huésped como registrado (id corresponde a llegada o salida). */
+    /** Registra el check-in de una llegada. Las salidas se cierran desde la pantalla de cobro. */
     public void confirmar(int id) {
         executor.execute(() -> {
-            marcar(llegadas.getValue(), id);
-            marcar(salidas.getValue(), id);
+            CheckinRepository.registerArrival(id);
+            llegadas.postValue(CheckinRepository.getArrivals());
         });
-    }
-
-    private void marcar(List<CheckinGuest> lista, int id) {
-        if (lista == null) return;
-        for (CheckinGuest g : lista) {
-            if (g.getId() == id) {
-                g.marcarRegistrado();
-                // Re-publica la misma lista para notificar a los observers
-                if (lista == llegadas.getValue()) {
-                    llegadas.postValue(new ArrayList<>(lista));
-                } else {
-                    salidas.postValue(new ArrayList<>(lista));
-                }
-                return;
-            }
-        }
     }
 
     public int pendientesLlegadas() {

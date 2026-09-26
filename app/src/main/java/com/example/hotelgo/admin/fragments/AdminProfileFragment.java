@@ -35,7 +35,8 @@ public class AdminProfileFragment extends Fragment {
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(comingSoon);
         view.findViewById(R.id.btnEditProfile).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuPersonalData).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuHotelSettings).setOnClickListener(comingSoon);
+        view.findViewById(R.id.menuHotelSettings).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_adminProfileFragment_to_adminHotelFragment));
         view.findViewById(R.id.menuStaffManagement).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuHelp).setOnClickListener(comingSoon);
 

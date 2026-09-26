@@ -33,6 +33,7 @@
             android:background="@drawable/bg_avatar">
 
             <ImageView
+                android:id="@+id/imgChatAvatar"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center"
@@ -49,6 +50,7 @@
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tvChatTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -71,6 +73,7 @@
                     android:background="@drawable/bg_dot_green" />
 
                 <TextView
+                    android:id="@+id/tvChatSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"

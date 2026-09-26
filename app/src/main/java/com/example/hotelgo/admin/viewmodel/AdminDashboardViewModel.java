@@ -4,9 +4,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.DashboardRepository;
 import com.example.hotelgo.model.ActivityItem;
+import com.example.hotelgo.model.PendingCheckout;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,10 +39,14 @@ public class AdminDashboardViewModel extends ViewModel {
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<DashboardStats> stats = new MutableLiveData<>();
     private final MutableLiveData<List<ActivityItem>> actividades = new MutableLiveData<>();
+    private final MutableLiveData<List<PendingCheckout>> alertasCheckout = new MutableLiveData<>();
 
     public LiveData<Boolean> getLoading() { return loading; }
     public LiveData<DashboardStats> getStats() { return stats; }
     public LiveData<List<ActivityItem>> getActividades() { return actividades; }
+
+    /** Checkouts hechos por clientes desde la app que esperan el cobro del admin. */
+    public LiveData<List<PendingCheckout>> getAlertasCheckout() { return alertasCheckout; }
 
     public AdminDashboardViewModel() {
         cargarDatos();
@@ -60,21 +66,11 @@ public class AdminDashboardViewModel extends ViewModel {
 
             DashboardStats datos = new DashboardStats("78%", "S/ 4,280", 5, 3);
 
-            List<ActivityItem> lista = Arrays.asList(
-                    new ActivityItem(ActivityItem.TIPO_RESERVA, "Nueva reserva",
-                            "María Gutiérrez, Suite Imperial, Oct 22-25", "Hace 5 min"),
-                    new ActivityItem(ActivityItem.TIPO_CHECKIN, "Check-in",
-                            "Jorge Mendoza, Hab. 204", "Hace 1h"),
-                    new ActivityItem(ActivityItem.TIPO_CANCEL, "Cancelación",
-                            "Ana Torres, Hab. 108", "Hace 3h"),
-                    new ActivityItem(ActivityItem.TIPO_RESERVA, "Nueva reserva",
-                            "Carlos Flores, Doble Superior, Nov 10-13", "Hace 4h"),
-                    new ActivityItem(ActivityItem.TIPO_CHECKIN, "Check-out",
-                            "Roberto Díaz, Hab. 103", "Hace 6h")
-            );
+            List<ActivityItem> lista = DashboardRepository.getRecentActivity();
 
             stats.postValue(datos);
             actividades.postValue(lista);
+            alertasCheckout.postValue(CheckoutChargeRepository.getAppAlerts());
             loading.postValue(false);
         });
     }

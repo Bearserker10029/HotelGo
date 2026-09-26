@@ -13,13 +13,20 @@
         <action
             android:id="@+id/action_adminDashboardFragment_to_adminProfileFragment"
             app:destination="@id/adminProfileFragment" />
+        <action
+            android:id="@+id/action_adminDashboardFragment_to_adminCheckoutChargeFragment"
+            app:destination="@id/adminCheckoutChargeFragment" />
     </fragment>
 
     <fragment
         android:id="@+id/adminProfileFragment"
         android:name="com.example.hotelgo.admin.fragments.AdminProfileFragment"
         android:label="Perfil"
-        tools:layout="@layout/admin_profile" />
+        tools:layout="@layout/admin_profile" >
+        <action
+            android:id="@+id/action_adminProfileFragment_to_adminHotelFragment"
+            app:destination="@id/adminHotelFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/adminBookingsFragment"
@@ -39,18 +46,124 @@
         <argument
             android:name="bookingId"
             app:argType="integer" />
+        <action
+            android:id="@+id/action_adminReservationDetailFragment_to_adminChatFragment"
+            app:destination="@id/adminChatFragment" />
     </fragment>
 
     <fragment
         android:id="@+id/adminCheckinFragment"
         android:name="com.example.hotelgo.admin.fragments.CheckinFragment"
         android:label="Check-in"
-        tools:layout="@layout/admin_chekin" />
+        tools:layout="@layout/admin_chekin" >
+        <action
+            android:id="@+id/action_adminCheckinFragment_to_adminCheckoutChargeFragment"
+            app:destination="@id/adminCheckoutChargeFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminCheckoutChargeFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminCheckoutChargeFragment"
+        android:label="Cobro de checkout"
+        tools:layout="@layout/admin_checkout_charge" />
 
     <fragment
         android:id="@+id/adminRoomsFragment"
         android:name="com.example.hotelgo.admin.fragments.RoomsFragment"
         android:label="Cuartos"
-        tools:layout="@layout/admin_rooms" />
+        tools:layout="@layout/admin_rooms" >
+        <action
+            android:id="@+id/action_adminRoomsFragment_to_adminRoomFormFragment"
+            app:destination="@id/adminRoomFormFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminRoomFormFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminRoomFormFragment"
+        android:label="Nueva habitación"
+        tools:layout="@layout/admin_room_form" />
+
+    <!-- Mi hotel: gestión de la información del hotel -->
+    <fragment
+        android:id="@+id/adminHotelFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminHotelFragment"
+        android:label="Mi hotel"
+        tools:layout="@layout/admin_hotel" >
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminLocationFragment"
+            app:destination="@id/adminLocationFragment" />
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminPhotosFragment"
+            app:destination="@id/adminPhotosFragment" />
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminServicesFragment"
+            app:destination="@id/adminServicesFragment" />
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminServicesReportFragment"
+            app:destination="@id/adminServicesReportFragment" />
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminTaxisFragment"
+            app:destination="@id/adminTaxisFragment" />
+        <action
+            android:id="@+id/action_adminHotelFragment_to_adminConversationsFragment"
+            app:destination="@id/adminConversationsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminLocationFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminLocationFragment"
+        android:label="Ubicación"
+        tools:layout="@layout/admin_location" />
+
+    <fragment
+        android:id="@+id/adminPhotosFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminPhotosFragment"
+        android:label="Fotos"
+        tools:layout="@layout/admin_photos" />
+
+    <fragment
+        android:id="@+id/adminServicesFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminServicesFragment"
+        android:label="Servicios"
+        tools:layout="@layout/admin_services" >
+        <action
+            android:id="@+id/action_adminServicesFragment_to_adminServiceFormFragment"
+            app:destination="@id/adminServiceFormFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminServiceFormFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminServiceFormFragment"
+        android:label="Servicio"
+        tools:layout="@layout/admin_service_form" />
+
+    <fragment
+        android:id="@+id/adminServicesReportFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminServicesReportFragment"
+        android:label="Reporte de servicios"
+        tools:layout="@layout/admin_services_report" />
+
+    <fragment
+        android:id="@+id/adminTaxisFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminTaxisFragment"
+        android:label="Taxis"
+        tools:layout="@layout/admin_list_screen" />
+
+    <fragment
+        android:id="@+id/adminConversationsFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminConversationsFragment"
+        android:label="Mensajes"
+        tools:layout="@layout/admin_list_screen" >
+        <action
+            android:id="@+id/action_adminConversationsFragment_to_adminChatFragment"
+            app:destination="@id/adminChatFragment" />
+    </fragment>
+
+    <!-- Mismo chat que usa el cliente, visto desde el hotel -->
+    <fragment
+        android:id="@+id/adminChatFragment"
+        android:name="com.example.hotelgo.client.fragments.ChatFragment"
+        android:label="Chat"
+        tools:layout="@layout/client_chat" />
 
 </navigation>

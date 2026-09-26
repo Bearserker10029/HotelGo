@@ -26,6 +26,7 @@ public class AdminActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.adminBookingsFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.adminCheckinFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.adminRoomsFragment);
+        TAB_ROOT_DESTINATIONS.add(R.id.adminHotelFragment);
     }
 
     @Override

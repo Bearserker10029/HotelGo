@@ -1,0 +1,101 @@
+package com.example.hotelgo.data;
+
+import com.example.hotelgo.R;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.HotelPhoto;
+import com.example.hotelgo.model.HotelService;
+import com.example.hotelgo.model.NearbyPlace;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Información del hotel que gestiona el administrador: ubicación, lugares históricos
+ * cercanos, fotos (mínimo 4) y servicios ofrecidos.
+ */
+public class AdminHotelRepository {
+
+    public static final int MIN_PHOTOS = 4;
+
+    private static final int HOTEL_ID = 1;
+
+    private static String address = "Calle Palacio 123, Centro Histórico, Cusco";
+    private static double latitude = -13.5147;
+    private static double longitude = -71.9754;
+
+    private static final List<NearbyPlace> places = new ArrayList<>();
+    private static final List<HotelPhoto> photos = new ArrayList<>();
+    private static final List<HotelService> services = new ArrayList<>();
+    private static int nextServiceId = 10;
+
+    static {
+        places.add(new NearbyPlace("Plaza de Armas del Cusco", "Centro histórico y Catedral", "350 m"));
+        places.add(new NearbyPlace("Qorikancha", "Templo inca del Sol y convento de Santo Domingo", "700 m"));
+        places.add(new NearbyPlace("Piedra de los 12 Ángulos", "Muro inca en la calle Hatun Rumiyoc", "450 m"));
+        places.add(new NearbyPlace("Sacsayhuamán", "Complejo arqueológico inca", "2.1 km"));
+
+        photos.add(new HotelPhoto(R.drawable.hotel_kuntur_wasi, "Fachada"));
+        photos.add(new HotelPhoto(R.drawable.room_doble_superior, "Doble Superior"));
+        photos.add(new HotelPhoto(R.drawable.room_suite_imperial, "Suite"));
+        photos.add(new HotelPhoto(R.drawable.room_simple, "Habitación Simple"));
+
+        services.add(new HotelService(1, "Wifi", "Internet de alta velocidad en todo el hotel", 0, false, R.drawable.ic_wifi, 0));
+        services.add(new HotelService(2, "Desayuno buffet", "Productos locales de 6:30 a 10:00", 35, true, R.drawable.ic_restaurant, 96));
+        services.add(new HotelService(3, "Servicio al cuarto", "Carta disponible las 24 horas", 45, true, R.drawable.ic_restaurant, 58));
+        services.add(new HotelService(4, "Spa andino", "Masajes con piedras calientes y muña", 120, true, R.drawable.ic_spa, 21));
+        services.add(new HotelService(5, "Lavandería", "Lavado y planchado en el día", 25, true, R.drawable.ic_document, 44));
+        services.add(new HotelService(6, "Tour Valle Sagrado", "Salida 7:00, incluye almuerzo", 180, true, R.drawable.ic_mountain, 12));
+    }
+
+    public static Hotel getHotel() {
+        return HotelRepository.findById(HOTEL_ID);
+    }
+
+    // ---- Ubicación ----
+    public static synchronized String getAddress() { return address; }
+    public static synchronized double getLatitude() { return latitude; }
+    public static synchronized double getLongitude() { return longitude; }
+
+    public static synchronized void setLocation(String newAddress, double lat, double lng) {
+        address = newAddress;
+        latitude = lat;
+        longitude = lng;
+    }
+
+    // ---- Lugares históricos cercanos ----
+    public static synchronized List<NearbyPlace> getPlaces() { return new ArrayList<>(places); }
+    public static synchronized void addPlace(NearbyPlace place) { places.add(place); }
+    public static synchronized void removePlace(NearbyPlace place) { places.remove(place); }
+
+    // ---- Fotos ----
+    public static synchronized List<HotelPhoto> getPhotos() { return new ArrayList<>(photos); }
+    public static synchronized void addPhoto(HotelPhoto photo) { photos.add(photo); }
+    public static synchronized void removePhoto(HotelPhoto photo) { photos.remove(photo); }
+
+    // ---- Servicios ----
+    public static synchronized List<HotelService> getServices() { return new ArrayList<>(services); }
+
+    public static synchronized HotelService findService(int id) {
+        for (HotelService s : services) {
+            if (s.getId() == id) return s;
+        }
+        return null;
+    }
+
+    public static synchronized HotelService addService(String name, String description, double price, boolean paid) {
+        HotelService service = new HotelService(nextServiceId++, name, description, price, paid, R.drawable.ic_gift, 0);
+        services.add(service);
+        return service;
+    }
+
+    /** Reporte: ingresos por servicios adicionales (con costo), de menor a mayor. */
+    public static synchronized List<HotelService> getRevenueReport() {
+        List<HotelService> report = new ArrayList<>();
+        for (HotelService s : services) {
+            if (s.isPaid()) report.add(s);
+        }
+        report.sort(Comparator.comparingDouble(HotelService::getRevenue));
+        return report;
+    }
+}

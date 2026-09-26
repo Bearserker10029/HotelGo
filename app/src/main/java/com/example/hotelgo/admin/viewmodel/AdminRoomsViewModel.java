@@ -5,10 +5,10 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -52,16 +52,7 @@ public class AdminRoomsViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            List<Room> lista = Arrays.asList(
-                    new Room("Hab. 101", "Doble Superior", "S/ 280", "available"),
-                    new Room("Hab. 102", "Doble Superior", "S/ 280", "occupied"),
-                    new Room("Hab. 201", "Suite Imperial", "S/ 450", "available"),
-                    new Room("Hab. 203", "Simple", "S/ 150", "maintenance"),
-                    new Room("Hab. 301", "Deluxe Vista", "S/ 380", "available"),
-                    new Room("Hab. 305", "Suite Junior", "S/ 350", "occupied"),
-                    new Room("Hab. 108", "Simple", "S/ 150", "maintenance"),
-                    new Room("Hab. 204", "Deluxe Vista", "S/ 380", "occupied")
-            );
+            List<Room> lista = RoomRepository.getAdminRooms();
             rooms.postValue(lista);
         });
     }

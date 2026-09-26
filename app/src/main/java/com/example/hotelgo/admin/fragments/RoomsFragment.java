@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -48,9 +49,11 @@ public class RoomsFragment extends Fragment {
         adapter = new RoomAdapter(Collections.emptyList(), requireContext(), room ->
                 new AlertDialog.Builder(requireContext())
                         .setTitle(room.getNumero())
-                        .setMessage(room.getTipo() + " • " + room.getPrecio() + " / noche"
-                                + "\nEstado: " + room.getEstado()
-                                + "\n\nAquí se mostrará el detalle completo de la habitación (historial, tarifa, notas de mantenimiento).")
+                        .setMessage("Tipo: " + room.getTipo()
+                                + "\nCapacidad: " + room.getCapacidad()
+                                + "\nTamaño: " + room.getArea() + " m²"
+                                + "\nTarifa: " + room.getPrecio() + " / noche"
+                                + "\nEstado: " + estadoLabel(room.getEstado()))
                         .setPositiveButton("Cerrar", null)
                         .show());
         rvRooms.setAdapter(adapter);
@@ -58,6 +61,9 @@ public class RoomsFragment extends Fragment {
         // LiveData: lista filtrada (estado + búsqueda) calculada en el ViewModel
         viewModel.getVisibles().observe(getViewLifecycleOwner(),
                 lista -> adapter.setItems(lista));
+
+        view.findViewById(R.id.btnAddRoom).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_adminRoomsFragment_to_adminRoomFormFragment));
 
         view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); viewModel.setEstado("all"); });
         view.findViewById(R.id.chipAvailable).setOnClickListener(v -> { selectChip(view, R.id.chipAvailable); viewModel.setEstado("available"); });
@@ -78,6 +84,22 @@ public class RoomsFragment extends Fragment {
             @Override
             public void afterTextChanged(Editable s) {}
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Vuelve a leer el inventario por si se registró una habitación nueva
+        viewModel.cargarDatos();
+    }
+
+    private static String estadoLabel(String estado) {
+        switch (estado) {
+            case "available": return "Disponible";
+            case "occupied": return "Ocupada";
+            case "maintenance": return "Mantenimiento";
+            default: return estado;
+        }
     }
 
     private void selectChip(View root, int selectedId) {

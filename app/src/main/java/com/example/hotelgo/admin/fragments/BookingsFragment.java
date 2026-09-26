@@ -91,6 +91,13 @@ public class BookingsFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Refleja confirmaciones o cancelaciones hechas en el detalle
+        viewModel.cargarDatos();
+    }
+
     private void selectTab(View root, int selectedId) {
         int[] tabIds = {R.id.tabAll, R.id.tabPending, R.id.tabConfirmed, R.id.tabCancelled};
         for (int id : tabIds) {

@@ -72,6 +72,11 @@ public class Reservation {
         return start + " – " + to.getDayOfMonth() + " " + MONTHS[to.getMonthValue() - 1] + " " + to.getYear();
     }
 
+    /** Ej. "23 Sep". */
+    public static String formatShort(LocalDate date) {
+        return date.getDayOfMonth() + " " + MONTHS[date.getMonthValue() - 1];
+    }
+
     /** Ej. "Mié, 23 Sep 2026". */
     public static String formatLong(LocalDate date) {
         return DAYS[date.getDayOfWeek().getValue() - 1] + ", " + date.getDayOfMonth() + " "

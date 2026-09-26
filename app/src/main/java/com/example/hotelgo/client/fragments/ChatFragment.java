@@ -1,11 +1,15 @@
 package com.example.hotelgo.client.fragments;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -18,13 +22,21 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ChatAdapter;
 import com.example.hotelgo.data.ChatRepository;
+import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.model.ChatMessage;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-
+/**
+ * Chat privado cliente ↔ hotel de una reserva. Lo usan ambos roles: el cliente
+ * (desde el detalle de su reserva) y el administrador (desde Mensajes o la reserva).
+ */
 public class ChatFragment extends Fragment {
+
+    public static final String ARG_RESERVATION_CODE = "reservationCode";
+    public static final String ARG_VIEWER = "viewer";
+    public static final String ARG_TITLE = "title";
+    public static final String ARG_PHONE = "phone";
+
+    private static final String HOTEL_PHONE = "084123456";
 
     @Nullable
     @Override
@@ -37,20 +49,31 @@ public class ChatFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        Bundle args = getArguments() != null ? getArguments() : new Bundle();
+        String code = args.getString(ARG_RESERVATION_CODE, ReservationRepository.findById(1).getCode());
+        String viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
+        boolean isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
+        String phone = args.getString(ARG_PHONE, HOTEL_PHONE);
+
+        ((TextView) view.findViewById(R.id.tvChatTitle)).setText(args.getString(ARG_TITLE, "Kuntur Wasi Boutique"));
+        ((TextView) view.findViewById(R.id.tvChatSubtitle)).setText("Reserva " + code + " • activa");
+        ((ImageView) view.findViewById(R.id.imgChatAvatar)).setImageResource(isHotel ? R.drawable.ic_person : R.drawable.ic_hotel);
+
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
         view.findViewById(R.id.btnCall).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Llamando al hotel…", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))));
 
         view.findViewById(R.id.btnAttach).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
 
         RecyclerView rvMessages = view.findViewById(R.id.rvMessages);
-        rvMessages.setLayoutManager(new LinearLayoutManager(requireContext()));
-        ChatAdapter adapter = new ChatAdapter(ChatRepository.getConversation());
+        LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
+        layoutManager.setStackFromEnd(true);
+        rvMessages.setLayoutManager(layoutManager);
+        ChatAdapter adapter = new ChatAdapter(ChatRepository.getConversation(code), viewer);
         rvMessages.setAdapter(adapter);
-        rvMessages.scrollToPosition(adapter.getItemCount() - 1);
 
         EditText etMessage = view.findViewById(R.id.etMessage);
 
@@ -59,8 +82,8 @@ public class ChatFragment extends Fragment {
             if (TextUtils.isEmpty(text)) {
                 return;
             }
-            String time = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date());
-            adapter.addMessage(new ChatMessage(ChatMessage.TYPE_SENT, text, time));
+            // Se guarda en la conversación de la reserva con fecha y hora
+            adapter.addMessage(ChatRepository.send(code, viewer, text));
             etMessage.setText("");
             rvMessages.scrollToPosition(adapter.getItemCount() - 1);
         });

@@ -93,7 +93,10 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (holder instanceof RoomAdminViewHolder) {
             RoomAdminViewHolder adminHolder = (RoomAdminViewHolder) holder;
             adminHolder.tvNumero.setText(room.getNumero());
-            adminHolder.tvTipo.setText(room.getTipo());
+            // Tipo + capacidad y tamaño cuando la habitación los tiene registrados
+            adminHolder.tvTipo.setText(room.getAdultos() > 0
+                    ? room.getTipo() + " • " + room.getCapacidad() + " • " + room.getArea() + " m²"
+                    : room.getTipo());
             adminHolder.tvPrecio.setText(room.getPrecio());
             adminHolder.tvEstado.setText(estadoLabel(room.getEstado()));
             int color = estadoColor(room.getEstado());

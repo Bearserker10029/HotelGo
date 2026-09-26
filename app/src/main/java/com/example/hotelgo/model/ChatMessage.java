@@ -1,28 +1,47 @@
 package com.example.hotelgo.model;
 
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Mensaje del chat privado cliente ↔ hotel. Se guarda con fecha y hora; si es "enviado"
+ * o "recibido" depende de quién esté mirando la conversación.
+ */
 public class ChatMessage {
     public static final int TYPE_SENT = 0;
     public static final int TYPE_RECEIVED = 1;
 
-    private int type;
-    private String text;
-    private String time;
+    public static final String FROM_CLIENT = "client";
+    public static final String FROM_HOTEL = "hotel";
 
-    public ChatMessage(int type, String text, String time) {
-        this.type = type;
+    private final String sender;
+    private final String text;
+    private final long timestamp;
+
+    public ChatMessage(String sender, String text, long timestamp) {
+        this.sender = sender;
         this.text = text;
-        this.time = time;
+        this.timestamp = timestamp;
     }
 
-    public int getType() {
-        return type;
+    public int getTypeFor(String viewer) {
+        return sender.equals(viewer) ? TYPE_SENT : TYPE_RECEIVED;
     }
 
-    public String getText() {
-        return text;
-    }
-
+    /** "10:05" si es de hoy, "23 sept, 10:05" si es de otro día. */
     public String getTime() {
-        return time;
+        Calendar now = Calendar.getInstance();
+        Calendar sent = Calendar.getInstance();
+        sent.setTimeInMillis(timestamp);
+        boolean today = now.get(Calendar.YEAR) == sent.get(Calendar.YEAR)
+                && now.get(Calendar.DAY_OF_YEAR) == sent.get(Calendar.DAY_OF_YEAR);
+        String pattern = today ? "HH:mm" : "d MMM, HH:mm";
+        return new SimpleDateFormat(pattern, new Locale("es", "PE")).format(new Date(timestamp));
     }
+
+    public String getSender() { return sender; }
+    public String getText() { return text; }
+    public long getTimestamp() { return timestamp; }
 }

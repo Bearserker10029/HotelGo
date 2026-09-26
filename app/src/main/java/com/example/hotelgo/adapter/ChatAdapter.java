@@ -16,14 +16,17 @@ import java.util.List;
 public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder> {
 
     private final List<ChatMessage> messages;
+    private final String viewer;
 
-    public ChatAdapter(List<ChatMessage> messages) {
+    /** @param viewer quién mira el chat (ChatMessage.FROM_CLIENT o FROM_HOTEL): sus mensajes van a la derecha. */
+    public ChatAdapter(List<ChatMessage> messages, String viewer) {
         this.messages = messages;
+        this.viewer = viewer;
     }
 
     @Override
     public int getItemViewType(int position) {
-        return messages.get(position).getType();
+        return messages.get(position).getTypeFor(viewer);
     }
 
     @NonNull
