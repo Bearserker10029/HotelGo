@@ -1,0 +1,85 @@
+package com.example.hotelgo.client.viewmodel;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.model.Airport;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.TaxiService;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Servicio de taxi activo del cliente. Se obtiene con alcance de Activity para que
+ * Seguimiento, QR y Calificación compartan el mismo estado.
+ * Mientras no exista la API REST, un hilo simula el avance de estados.
+ */
+public class ClientTaxiViewModel extends ViewModel {
+
+    private final MutableLiveData<TaxiService> service = new MutableLiveData<>();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private boolean scanPending = false;
+
+    public LiveData<TaxiService> getService() {
+        return service;
+    }
+
+    public void requestTaxi(Hotel hotel, Airport airport) {
+        TaxiService newService = TaxiRepository.newService(hotel, airport);
+        scanPending = false;
+        service.setValue(newService);
+
+        executor.execute(() -> {
+            if (!pause(3000)) return; // buscando taxista
+            TaxiRepository.assignDriver(newService);
+            newService.setEtaMinutes(8);
+            update(newService, TaxiService.ASIGNADO);
+
+            if (!pause(4000)) return;
+            newService.setEtaMinutes(4);
+            update(newService, TaxiService.EN_CAMINO);
+
+            if (!pause(5000)) return;
+            newService.setEtaMinutes(15);
+            update(newService, TaxiService.EN_TRASLADO);
+        });
+    }
+
+    /** FINALIZADO lo registra el taxista al leer el QR; aquí se simula esa lectura. */
+    public void simulateQrScan() {
+        TaxiService current = service.getValue();
+        if (current == null || !TaxiService.EN_TRASLADO.equals(current.getStatus()) || scanPending) return;
+        scanPending = true;
+        executor.execute(() -> {
+            if (!pause(5000)) return;
+            update(current, TaxiService.FINALIZADO);
+        });
+    }
+
+    public void clear() {
+        service.setValue(null);
+    }
+
+    private void update(TaxiService s, String status) {
+        s.setStatus(status);
+        service.postValue(s);
+    }
+
+    private boolean pause(long millis) {
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    @Override
+    protected void onCleared() {
+        executor.shutdownNow();
+    }
+}

@@ -44,10 +44,11 @@ public class LoginFragment extends Fragment {
         view.findViewById(R.id.btnLogin).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_loginFragment_to_homeFragment));
 
-        View.OnClickListener comingSoon = v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
-        view.findViewById(R.id.tvRegister).setOnClickListener(comingSoon);
-        view.findViewById(R.id.btnGoogle).setOnClickListener(comingSoon);
+        view.findViewById(R.id.tvRegister).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_loginFragment_to_registerFragment));
+
+        view.findViewById(R.id.btnGoogle).setOnClickListener(v ->
+                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
     }
      
 }

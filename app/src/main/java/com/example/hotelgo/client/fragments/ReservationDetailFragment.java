@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -21,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ExtraServiceAdapter;
 import com.example.hotelgo.adapter.InfoRowAdapter;
+import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.data.ExtraServiceRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -70,15 +72,32 @@ public class ReservationDetailFragment extends Fragment {
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvInfo.setAdapter(new InfoRowAdapter(rows));
 
+        // El taxi gratuito al aeropuerto se solicita desde el checkout, no como servicio adicional
+        List<ExtraService> services = new ArrayList<>();
+        for (ExtraService service : ExtraServiceRepository.getServices()) {
+            if (service.getId() != ExtraService.ID_TAXI) services.add(service);
+        }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
         rvServices.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvServices.setAdapter(new ExtraServiceAdapter(ExtraServiceRepository.getServices(), service -> {
-            if (service.getId() == ExtraService.ID_TAXI) {
-                Navigation.findNavController(view).navigate(R.id.action_reservationDetailFragment_to_requestTaxiFragment);
-            } else {
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
-            }
-        }));
+        rvServices.setAdapter(new ExtraServiceAdapter(services, service ->
+                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show()));
+
+        // El checkout solo aplica a reservas activas (confirmadas)
+        boolean active = Reservation.CONFIRMED.equals(reservation.getStatus());
+        View btnCheckout = view.findViewById(R.id.btnCheckout);
+        btnCheckout.setVisibility(active ? View.VISIBLE : View.GONE);
+        btnCheckout.setOnClickListener(v -> {
+            Bundle checkoutArgs = new Bundle();
+            checkoutArgs.putInt(ARG_RESERVATION_ID, reservation.getId());
+            Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_checkoutFragment, checkoutArgs);
+        });
+
+        View btnTrackTaxi = view.findViewById(R.id.btnTrackTaxi);
+        new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class).getService()
+                .observe(getViewLifecycleOwner(), taxi ->
+                        btnTrackTaxi.setVisibility(taxi != null ? View.VISIBLE : View.GONE));
+        btnTrackTaxi.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_taxiTrackingFragment));
 
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());

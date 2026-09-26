@@ -16,6 +16,23 @@
             app:destination="@id/homeFragment"
             app:popUpTo="@id/loginFragment"
             app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_loginFragment_to_registerFragment"
+            app:destination="@id/registerFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.example.hotelgo.client.fragments.RegisterFragment"
+        android:label="Registro"
+        tools:layout="@layout/client_register"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_registerFragment_to_homeFragment"
+            app:destination="@id/homeFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment
@@ -106,8 +123,30 @@
             android:id="@+id/action_reservationDetailFragment_to_chatFragment"
             app:destination="@id/chatFragment" />
         <action
-            android:id="@+id/action_reservationDetailFragment_to_requestTaxiFragment"
-            app:destination="@id/requestTaxiFragment" />
+            android:id="@+id/action_reservationDetailFragment_to_checkoutFragment"
+            app:destination="@id/checkoutFragment" />
+        <action
+            android:id="@+id/action_reservationDetailFragment_to_taxiTrackingFragment"
+            app:destination="@id/taxiTrackingFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/checkoutFragment"
+        android:name="com.example.hotelgo.client.fragments.CheckoutFragment"
+        android:label="Checkout"
+        tools:layout="@layout/client_checkout"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_checkoutFragment_to_requestTaxiFragment"
+            app:destination="@id/requestTaxiFragment"
+            app:popUpTo="@id/reservationsFragment"
+            app:popUpToInclusive="false" />
+        <action
+            android:id="@+id/action_checkoutFragment_to_reservationsFragment"
+            app:destination="@id/reservationsFragment"
+            app:popUpTo="@id/reservationsFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment
@@ -122,7 +161,59 @@
         android:name="com.example.hotelgo.client.fragments.RequestTaxiFragment"
         android:label="Solicitar Taxi"
         tools:layout="@layout/client_request_taxi"
-        xmlns:tools="http://schemas.android.com/tools" />
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_requestTaxiFragment_to_taxiTrackingFragment"
+            app:destination="@id/taxiTrackingFragment"
+            app:popUpTo="@id/requestTaxiFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/taxiTrackingFragment"
+        android:name="com.example.hotelgo.client.fragments.TaxiTrackingFragment"
+        android:label="Seguimiento del taxi"
+        tools:layout="@layout/client_taxi_tracking"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_taxiTrackingFragment_to_taxiQrFragment"
+            app:destination="@id/taxiQrFragment" />
+        <action
+            android:id="@+id/action_taxiTrackingFragment_to_rateDriverFragment"
+            app:destination="@id/rateDriverFragment"
+            app:popUpTo="@id/taxiTrackingFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/taxiQrFragment"
+        android:name="com.example.hotelgo.client.fragments.TaxiQrFragment"
+        android:label="Código QR"
+        tools:layout="@layout/client_taxi_qr"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_taxiQrFragment_to_rateDriverFragment"
+            app:destination="@id/rateDriverFragment"
+            app:popUpTo="@id/taxiTrackingFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/rateDriverFragment"
+        android:name="com.example.hotelgo.client.fragments.RateDriverFragment"
+        android:label="Calificar taxista"
+        tools:layout="@layout/client_rate_driver"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <action
+            android:id="@+id/action_rateDriverFragment_to_reservationsFragment"
+            app:destination="@id/reservationsFragment"
+            app:popUpTo="@id/reservationsFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/profileFragment"
