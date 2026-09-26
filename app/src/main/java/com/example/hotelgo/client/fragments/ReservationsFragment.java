@@ -6,7 +6,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,7 +17,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ReservationAdapter;
+import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.model.Reservation;
+
+import java.util.List;
 
 public class ReservationsFragment extends Fragment {
 
@@ -38,7 +41,13 @@ public class ReservationsFragment extends Fragment {
         root = view;
 
         view.findViewById(R.id.btnNotifications).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "No tienes notificaciones nuevas", Toast.LENGTH_SHORT).show());
+                Navigation.findNavController(v).navigate(R.id.action_reservationsFragment_to_notificationsFragment));
+
+        TextView tvBadge = view.findViewById(R.id.tvNotifBadge);
+        NotificationRepository.getUnreadCount().observe(getViewLifecycleOwner(), count -> {
+            tvBadge.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+            tvBadge.setText(count > 9 ? "9+" : String.valueOf(count));
+        });
 
         ((TextView) view.findViewById(R.id.tvReservationsCount))
                 .setText(ReservationRepository.count() + " reservas en total");
@@ -60,7 +69,14 @@ public class ReservationsFragment extends Fragment {
     }
 
     private void showReservations(boolean past) {
-        rvReservations.setAdapter(new ReservationAdapter(ReservationRepository.get(past), reservation -> {
+        List<Reservation> reservations = ReservationRepository.get(past);
+        TextView tvEmpty = root.findViewById(R.id.tvNoReservations);
+        tvEmpty.setText(past ? "Aún no tienes reservas pasadas."
+                : "No tienes reservas próximas. ¡Explora hoteles y reserva tu próxima estadía!");
+        tvEmpty.setVisibility(reservations.isEmpty() ? View.VISIBLE : View.GONE);
+        rvReservations.setVisibility(reservations.isEmpty() ? View.GONE : View.VISIBLE);
+
+        rvReservations.setAdapter(new ReservationAdapter(reservations, reservation -> {
             Bundle args = new Bundle();
             args.putInt(ReservationDetailFragment.ARG_RESERVATION_ID, reservation.getId());
             Navigation.findNavController(root)

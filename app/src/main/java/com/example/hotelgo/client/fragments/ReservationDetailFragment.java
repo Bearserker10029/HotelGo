@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -78,14 +79,16 @@ public class ReservationDetailFragment extends Fragment {
             if (service.getId() != ExtraService.ID_TAXI) services.add(service);
         }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
-        rvServices.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         rvServices.setAdapter(new ExtraServiceAdapter(services, service ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show()));
 
-        // El checkout solo aplica a reservas activas (confirmadas)
-        boolean active = Reservation.CONFIRMED.equals(reservation.getStatus());
+        // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
         View btnCheckout = view.findViewById(R.id.btnCheckout);
-        btnCheckout.setVisibility(active ? View.VISIBLE : View.GONE);
+        btnCheckout.setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnContactHotel).setVisibility(reservation.isActive() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnCancelReservation).setVisibility(
+                reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
         btnCheckout.setOnClickListener(v -> {
             Bundle checkoutArgs = new Bundle();
             checkoutArgs.putInt(ARG_RESERVATION_ID, reservation.getId());
@@ -108,7 +111,17 @@ public class ReservationDetailFragment extends Fragment {
                 Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_chatFragment));
 
         view.findViewById(R.id.btnCancelReservation).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Cancelar reserva")
+                        .setMessage("¿Seguro que quieres cancelar tu reserva " + reservation.getCode() + " en "
+                                + hotel.getName() + " (" + reservation.getDateRange() + ")?")
+                        .setPositiveButton("Sí, cancelar", (dialog, which) -> {
+                            ReservationRepository.cancel(reservation.getId());
+                            Toast.makeText(requireContext(), "Reserva cancelada", Toast.LENGTH_SHORT).show();
+                            Navigation.findNavController(view).navigateUp();
+                        })
+                        .setNegativeButton("No", null)
+                        .show());
     }
 
     private void bindHeader(View view, Reservation reservation) {
@@ -123,8 +136,12 @@ public class ReservationDetailFragment extends Fragment {
                 title.setText("Estadía completada");
                 color = R.color.hg_blue;
                 break;
+            case Reservation.CANCELLED:
+                title.setText("Reserva cancelada");
+                color = R.color.hg_red;
+                break;
             default:
-                title.setText("¡Tu estadía está confirmada!");
+                title.setText(reservation.canCheckout() ? "Estás hospedado aquí" : "¡Tu estadía está confirmada!");
                 color = R.color.hg_green;
                 break;
         }

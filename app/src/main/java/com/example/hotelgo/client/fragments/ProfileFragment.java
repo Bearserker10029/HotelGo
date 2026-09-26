@@ -34,7 +34,8 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.menuPersonalData).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuPaymentMethods).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuAddresses).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuNotifications).setOnClickListener(comingSoon);
+        view.findViewById(R.id.menuNotifications).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_notificationsFragment));
         view.findViewById(R.id.menuHelp).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuTerms).setOnClickListener(comingSoon);
         view.findViewById(R.id.menuAbout).setOnClickListener(comingSoon);

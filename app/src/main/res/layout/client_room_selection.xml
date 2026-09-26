@@ -44,6 +44,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tvStayDates"
                 android:layout_marginTop="2dp"
                 android:text="Oct 15 - Oct 18, 2025 (3 noches)"
                 android:textColor="@color/hg_gray"
@@ -59,7 +60,7 @@
             android:paddingEnd="14dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="Editar"
+            android:text="Cambiar fechas"
             android:textColor="@color/hg_gold_dark"
             android:textSize="13sp"
             android:textStyle="bold" />

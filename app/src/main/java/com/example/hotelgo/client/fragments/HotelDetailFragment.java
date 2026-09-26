@@ -18,12 +18,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.AmenityAdapter;
+import com.example.hotelgo.adapter.ReviewAdapter;
 import com.example.hotelgo.adapter.RoomPreviewAdapter;
 import com.example.hotelgo.data.AmenityRepository;
 import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.ReviewRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Amenity;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.Review;
 
 import java.util.List;
 import java.util.Locale;
@@ -68,6 +71,20 @@ public class HotelDetailFragment extends Fragment {
                 Toast.makeText(requireContext(), "Guardado en favoritos", Toast.LENGTH_SHORT).show());
 
         view.findViewById(R.id.btnViewAllRooms).setOnClickListener(v -> openRoomSelection(view, hotel));
+
+        // Vista previa: las 2 reseñas más recientes
+        List<Review> reviews = ReviewRepository.getReviews(hotel.getId());
+        RecyclerView rvReviews = view.findViewById(R.id.rvReviewsPreview);
+        rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvReviews.setAdapter(new ReviewAdapter(reviews.subList(0, Math.min(2, reviews.size()))));
+
+        View.OnClickListener openReviews = v -> {
+            Bundle reviewArgs = new Bundle();
+            reviewArgs.putInt(ARG_HOTEL_ID, hotel.getId());
+            Navigation.findNavController(v).navigate(R.id.action_hotelDetailFragment_to_hotelReviewsFragment, reviewArgs);
+        };
+        view.findViewById(R.id.btnViewAllReviews).setOnClickListener(openReviews);
+        view.findViewById(R.id.tvDetailReviews).setOnClickListener(openReviews);
     }
 
     private void openRoomSelection(View view, Hotel hotel) {

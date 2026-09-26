@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
@@ -44,8 +45,31 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
         
         holder.photo.setImageResource(hotel.getImageRes());
         holder.hotelName.setText(hotel.getName());
-        holder.status.setText(reservation.getStatus());
-        holder.guests.setText(reservation.getGuests());
+        holder.guests.setText(reservation.getDateRange() + " • " + reservation.getGuests());
+        holder.status.setText(reservation.getStatusLabel());
+
+        int badge;
+        int color;
+        switch (reservation.getStatus()) {
+            case Reservation.PENDING:
+                badge = R.drawable.bg_badge_gold;
+                color = R.color.hg_gold_dark;
+                break;
+            case Reservation.COMPLETED:
+                badge = R.drawable.bg_badge_blue;
+                color = R.color.hg_blue;
+                break;
+            case Reservation.CANCELLED:
+                badge = R.drawable.bg_badge_red;
+                color = R.color.hg_red;
+                break;
+            default:
+                badge = R.drawable.bg_badge_green;
+                color = R.color.hg_green;
+                break;
+        }
+        holder.status.setBackgroundResource(badge);
+        holder.status.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), color));
         
         holder.itemView.setOnClickListener(v -> listener.onReservationClick(reservation));
     }

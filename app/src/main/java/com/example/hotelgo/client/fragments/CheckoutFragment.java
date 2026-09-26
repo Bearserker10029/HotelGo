@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.PriceLineAdapter;
+import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -38,7 +39,6 @@ import java.util.Locale;
 
 public class CheckoutFragment extends Fragment {
 
-    private static final int NIGHTS = 3;
     private static final double IGV_RATE = 0.18;
     private static final double ROOM_SERVICE = 45.0; // consumo estático de ejemplo
     private static final int MIN_OBSERVATIONS_LENGTH = 10;
@@ -69,15 +69,16 @@ public class CheckoutFragment extends Fragment {
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());
+        int nights = reservation.getNights();
         ((TextView) view.findViewById(R.id.tvCheckoutDates))
-                .setText(reservation.getCheckIn() + " – " + reservation.getCheckOut() + " • " + NIGHTS + " noches");
+                .setText(reservation.getDateRange() + " • " + nights + (nights == 1 ? " noche" : " noches"));
 
-        double stay = room.getPricePerNight() * NIGHTS;
+        double stay = room.getPricePerNight() * nights;
         double igv = (stay + ROOM_SERVICE) * IGV_RATE;
         double total = stay + ROOM_SERVICE + igv;
 
         List<PriceLine> lines = new ArrayList<>();
-        lines.add(new PriceLine(NIGHTS + " noches × " + money(room.getPricePerNight()), money(stay)));
+        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
         lines.add(new PriceLine("Servicio al cuarto", money(ROOM_SERVICE)));
         lines.add(new PriceLine("IGV (18%)", money(igv)));
         RecyclerView rvLines = view.findViewById(R.id.rvCheckoutLines);
@@ -115,7 +116,10 @@ public class CheckoutFragment extends Fragment {
                 return;
             }
 
+            ReservationRepository.complete(reservation.getId());
             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
+            ClientNotifications.simulateHotelCharge(requireContext(), hotel.getName(), total,
+                    card.getName() + " " + card.getLastDigits());
             if (switchTaxi.isChecked()) {
                 Bundle taxiArgs = new Bundle();
                 taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());

@@ -1,11 +1,16 @@
 package com.example.hotelgo.client.viewmodel;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Airport;
+import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
 
@@ -17,11 +22,15 @@ import java.util.concurrent.Executors;
  * Seguimiento, QR y Calificación compartan el mismo estado.
  * Mientras no exista la API REST, un hilo simula el avance de estados.
  */
-public class ClientTaxiViewModel extends ViewModel {
+public class ClientTaxiViewModel extends AndroidViewModel {
 
     private final MutableLiveData<TaxiService> service = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private boolean scanPending = false;
+
+    public ClientTaxiViewModel(@NonNull Application application) {
+        super(application);
+    }
 
     public LiveData<TaxiService> getService() {
         return service;
@@ -37,6 +46,10 @@ public class ClientTaxiViewModel extends ViewModel {
             TaxiRepository.assignDriver(newService);
             newService.setEtaMinutes(8);
             update(newService, TaxiService.ASIGNADO);
+            ClientNotifications.notify(getApplication(), AppNotification.TAXI,
+                    "Taxista asignado: " + newService.getDriverName(),
+                    newService.getVehicle() + " • " + newService.getPlate()
+                            + ". El hotel te envió el código QR del servicio.");
 
             if (!pause(4000)) return;
             newService.setEtaMinutes(4);

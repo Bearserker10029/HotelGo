@@ -1,8 +1,11 @@
 package com.example.hotelgo.client;
 
+import android.Manifest;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
@@ -31,10 +34,16 @@ public class ClientActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.profileFragment);
     }
 
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
+
+    private boolean permissionAsked = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_client);
+        ClientNotifications.createChannels(this);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentClient);
@@ -46,6 +55,13 @@ public class ClientActivity extends AppCompatActivity {
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
             bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
+
+            // Se pide el permiso de notificaciones al entrar al Home (ya con sesión iniciada)
+            if (destination.getId() == R.id.homeFragment && !permissionAsked
+                    && !ClientNotifications.hasPermission(this)) {
+                permissionAsked = true;
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
         });
     }
 
