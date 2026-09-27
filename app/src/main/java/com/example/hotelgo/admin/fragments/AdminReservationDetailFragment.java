@@ -22,11 +22,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ExtraServiceAdapter;
 import com.example.hotelgo.adapter.InfoRowAdapter;
-import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.data.ExtraServiceRepository;
+import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Booking;
 import com.example.hotelgo.model.InfoRow;
+import com.example.hotelgo.model.TaxiService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +42,7 @@ public class AdminReservationDetailFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_reservation_detail, container, false);
     }
 
@@ -62,7 +63,7 @@ public class AdminReservationDetailFragment extends Fragment {
         rows.add(new InfoRow(R.drawable.ic_person, booking.getHuespedes()));
         rows.add(new InfoRow(R.drawable.ic_phone, "+51 " + booking.getTelefono()));
         if (booking.getTotal() > 0) {
-            rows.add(new InfoRow(R.drawable.ic_credit_card, "Total: " + AdminUi.money(booking.getTotal()) + " • Visa •••• 4242"));
+            rows.add(new InfoRow(R.drawable.ic_credit_card, "Total: S/ " + booking.getTotal() + " • Visa •••• 4242"));
         }
         RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -113,7 +114,54 @@ public class AdminReservationDetailFragment extends Fragment {
                         .setNegativeButton("No", null)
                         .show());
 
+        // Atajo al listado general de taxis del hotel
+        view.findViewById(R.id.btnAllTaxis).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.adminTaxisFragment));
+
         bindStatus();
+        bindTaxi(view);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Si el taxista cambió de estado en la pantalla de taxis, se refleja aquí al volver
+        if (root != null) bindTaxi(root);
+    }
+
+    /**
+     * Drill-down: taxi vinculado a ESTA reserva (por huésped).
+     * La card se oculta si el huésped no solicitó taxi.
+     */
+    private void bindTaxi(View view) {
+        View card = view.findViewById(R.id.cardTaxi);
+        TaxiService taxi = TaxiRepository.findByGuestName(booking.getHuesped());
+        card.setVisibility(taxi == null ? View.GONE : View.VISIBLE);
+        if (taxi == null) return;
+
+        TextView tvInfo = view.findViewById(R.id.tvTaxiInfo);
+        if (!taxi.hasDriver()) {
+            tvInfo.setText("Esperando asignación de taxista…");
+        } else {
+            tvInfo.setText("Taxista: " + taxi.getDriverName()
+                    + " • " + taxi.getVehicle() + " • " + taxi.getPlate());
+        }
+
+        TextView badge = view.findViewById(R.id.tvTaxiStatus);
+        badge.setText(statusLabel(taxi.getStatus()));
+        int badgeBg = R.drawable.bg_badge_gold;
+        if (TaxiService.FINALIZADO.equals(taxi.getStatus())) {
+            badgeBg = R.drawable.bg_badge_green;
+        } else if (!taxi.hasDriver()) {
+            badgeBg = R.drawable.bg_badge_red;
+        }
+        badge.setBackgroundResource(badgeBg);
+    }
+
+    /** Los estados de TaxiService ya son legibles ("EN CAMINO"); solo se capitalizan. */
+    private static String statusLabel(String status) {
+        if (status == null || status.isEmpty()) return "Sin asignar";
+        return status.charAt(0) + status.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     private void bindStatus() {

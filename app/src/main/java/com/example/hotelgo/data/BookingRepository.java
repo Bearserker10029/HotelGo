@@ -11,6 +11,10 @@ import java.util.List;
  * Reservas del hotel vistas por el administrador (Kuntur Wasi Boutique).
  * La #1 es la misma estadía que ve el cliente de la app (mismo código), así el chat
  * y el checkout quedan conectados entre ambos roles.
+ *
+ * Cada reserva guarda dos versiones de sus fechas:
+ *  - formatShort(...)  → texto corto para mostrar en la UI ("15 oct")
+ *  - LocalDate.toString() → ISO "yyyy-MM-dd" para filtrar por rango de fechas
  */
 public class BookingRepository {
 
@@ -25,7 +29,10 @@ public class BookingRepository {
         LocalDate t = LocalDate.now();
 
         bookings.add(new Booking(1, "Harold Cueva", "Doble Superior",
-                Reservation.formatShort(appClient.getCheckInDate()), Reservation.formatShort(appClient.getCheckOutDate()),
+                Reservation.formatShort(appClient.getCheckInDate()),
+                Reservation.formatShort(appClient.getCheckOutDate()),
+                appClient.getCheckInDate().toString(),
+                appClient.getCheckOutDate().toString(),
                 CONFIRMED, appClient.getCode(), appClient.getGuests(), "972845190", 885.00));
         bookings.add(booking(2, "María Gutiérrez", "Suite Imperial", t.plusDays(3), t.plusDays(6), PENDING, "2 Adultos", 1593.00));
         bookings.add(booking(3, "Luis Paredes", "Simple", t.minusDays(9), t.minusDays(6), CANCELLED, "1 Adulto", 424.80));
@@ -37,7 +44,12 @@ public class BookingRepository {
 
     private static Booking booking(int id, String guest, String room, LocalDate in, LocalDate out,
                                    String status, String guests, double total) {
-        return new Booking(id, guest, room, Reservation.formatShort(in), Reservation.formatShort(out), status,
+        return new Booking(id, guest, room,
+                Reservation.formatShort(in),   // fecha de display
+                Reservation.formatShort(out),
+                in.toString(),                 // ISO "yyyy-MM-dd" para el filtro por rango
+                out.toString(),
+                status,
                 String.format(java.util.Locale.US, "HG-%05d", 40000 + id * 7), guests,
                 String.format(java.util.Locale.US, "9%08d", 10000000 + id * 1111111), total);
     }

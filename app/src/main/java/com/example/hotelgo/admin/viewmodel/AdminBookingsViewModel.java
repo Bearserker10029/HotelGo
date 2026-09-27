@@ -16,7 +16,10 @@ import java.util.concurrent.Executors;
 
 /**
  * Reservas del admin: lista estática cargada en hilo de fondo,
- * con filtro por estado + búsqueda combinados vía MediatorLiveData.
+ * con filtro por estado + búsqueda + rango de fechas combinados vía MediatorLiveData.
+ *
+ * Las fechas del rango y las de cada reserva se comparan en ISO "yyyy-MM-dd"
+ * (String.compareTo es cronológicamente correcto con ese formato).
  */
 public class AdminBookingsViewModel extends ViewModel {
 
@@ -26,12 +29,18 @@ public class AdminBookingsViewModel extends ViewModel {
     private final MutableLiveData<String> estado = new MutableLiveData<>("all");
     private final MutableLiveData<String> query = new MutableLiveData<>("");
 
+    // Rango de fechas en ISO "yyyy-MM-dd"; null = sin filtro de fechas
+    private final MutableLiveData<String> fechaInicio = new MutableLiveData<>(null);
+    private final MutableLiveData<String> fechaFin = new MutableLiveData<>(null);
+
     private final MediatorLiveData<List<Booking>> visibles = new MediatorLiveData<>();
 
     public AdminBookingsViewModel() {
         visibles.addSource(bookings, b -> recalcular());
         visibles.addSource(estado, e -> recalcular());
         visibles.addSource(query, q -> recalcular());
+        visibles.addSource(fechaInicio, f -> recalcular());
+        visibles.addSource(fechaFin, f -> recalcular());
         cargarDatos();
     }
 
@@ -41,6 +50,18 @@ public class AdminBookingsViewModel extends ViewModel {
 
     public void setQuery(String nuevaQuery) {
         query.setValue(nuevaQuery == null ? "" : nuevaQuery);
+    }
+
+    /** @param inicio ISO "yyyy-MM-dd" o null */
+    /** @param fin    ISO "yyyy-MM-dd" o null */
+    public void setRangoFechas(String inicio, String fin) {
+        fechaInicio.setValue(inicio);
+        fechaFin.setValue(fin);
+    }
+
+    public void limpiarRango() {
+        fechaInicio.setValue(null);
+        fechaFin.setValue(null);
     }
 
     /** Simula la consulta de reservas al servidor en segundo plano. */
@@ -63,6 +84,8 @@ public class AdminBookingsViewModel extends ViewModel {
 
         String est = estado.getValue() == null ? "all" : estado.getValue();
         String q = query.getValue() == null ? "" : query.getValue().toLowerCase(Locale.ROOT);
+        String ini = fechaInicio.getValue();
+        String fin = fechaFin.getValue();
 
         List<Booking> resultado = new ArrayList<>();
         for (Booking b : base) {
@@ -70,7 +93,18 @@ public class AdminBookingsViewModel extends ViewModel {
             boolean pasaQuery = q.isEmpty()
                     || b.getHuesped().toLowerCase(Locale.ROOT).contains(q)
                     || b.getHabitacion().toLowerCase(Locale.ROOT).contains(q);
-            if (pasaEstado && pasaQuery) resultado.add(b);
+
+            // Solapamiento con el rango [ini, fin]; si la reserva no tiene ISO, no pasa el filtro
+            boolean pasaFecha = ini == null || fin == null;
+            if (!pasaFecha) {
+                String ci = b.getFechaCheckinIso();
+                String co = b.getFechaCheckoutIso();
+                pasaFecha = ci != null && co != null
+                        && ci.compareTo(fin) <= 0
+                        && co.compareTo(ini) >= 0;
+            }
+
+            if (pasaEstado && pasaQuery && pasaFecha) resultado.add(b);
         }
         visibles.setValue(resultado);
     }

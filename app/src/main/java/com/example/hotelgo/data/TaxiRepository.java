@@ -55,10 +55,25 @@ public class TaxiRepository {
         s3.setStatus(TaxiService.FINALIZADO);
         services.add(s3);
 
+        // Vinculado a la reserva activa #1 (Harold Cueva): permite probar el drill-down
+        // desde el detalle de la reserva hasta el estado del taxista.
         TaxiService s4 = new TaxiService("TX-2025-0853", hotel, airports.get(0));
-        s4.setGuestName("Patricia Ramos");
+        s4.setGuestName("Harold Cueva");
         services.add(s4);
         return services;
+    }
+
+    /**
+     * Drill-down: taxi solicitado por el huésped de UNA reserva puntual.
+     * El vínculo es por nombre de huésped (ambos modelos lo comparten).
+     * @return el TaxiService del huésped o null si no solicitó taxi.
+     */
+    public static TaxiService findByGuestName(String guestName) {
+        if (guestName == null) return null;
+        for (TaxiService t : getHotelServices()) {
+            if (guestName.equals(t.getGuestName())) return t;
+        }
+        return null;
     }
 
     /** Simula la respuesta de la API REST al asignar un taxista. */
