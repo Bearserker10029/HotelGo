@@ -9,6 +9,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.HashSet;
@@ -33,6 +34,7 @@ public class AdminActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin);
+        EdgeToEdgeUtils.apply(this);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentAdmin);
@@ -40,6 +42,7 @@ public class AdminActivity extends AppCompatActivity {
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNavAdmin);
         NavigationUI.setupWithNavController(bottomNav, navController);
+        EdgeToEdgeUtils.applyBottomInset(bottomNav);
 
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
