@@ -20,8 +20,11 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.NotificationAdapter;
 import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
+import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.NotificationRepository;
+import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.model.AppNotification;
+import com.example.hotelgo.model.Reservation;
 
 import java.util.List;
 
@@ -78,7 +81,15 @@ public class NotificationsFragment extends Fragment {
 
     private void openRelated(NavController nav, AppNotification notification) {
         if (AppNotification.CHAT.equals(notification.getType())) {
-            nav.navigate(R.id.action_notificationsFragment_to_chatFragment);
+            // Abre el chat de la reserva de la notificación, con el nombre de su hotel
+            Bundle args = new Bundle();
+            Reservation reservation = notification.getReservationCode() != null
+                    ? ReservationRepository.findByCode(notification.getReservationCode()) : null;
+            if (reservation != null) {
+                args.putString(ChatFragment.ARG_RESERVATION_CODE, reservation.getCode());
+                args.putString(ChatFragment.ARG_TITLE, HotelRepository.findById(reservation.getHotelId()).getName());
+            }
+            nav.navigate(R.id.action_notificationsFragment_to_chatFragment, args);
         } else if (AppNotification.TAXI.equals(notification.getType())
                 && new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class).getService().getValue() != null) {
             nav.navigate(R.id.action_notificationsFragment_to_taxiTrackingFragment);

@@ -7,16 +7,58 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RoomRepository {
+
+    // Tipos de habitación extra que se agregan después de las 3 base (id 4 en adelante)
+    private static final String[] EXTRA_NAMES = {
+            "Doble Estándar", "Matrimonial con Vista", "Familiar", "Junior Suite"
+    };
+    private static final double[] EXTRA_PRICES = {180.0, 290.0, 340.0, 390.0};
+    private static final int[] EXTRA_GUESTS = {2, 2, 4, 3};
+    private static final String[] EXTRA_BEDS = {"2 Camas Twin", "1 Cama Queen", "2 Camas Queen + 1 Sofá cama", "1 Cama King + 1 Sofá"};
+    private static final int[] EXTRA_IMAGES = {R.drawable.room_simple, R.drawable.room_doble_superior,
+            R.drawable.room_suite_imperial, R.drawable.room_doble_superior};
+
+    /**
+     * Habitaciones de un hotel. Las 3 primeras (ids 1-3) existen en todos los hoteles porque las
+     * usan las reservas del cliente; en los hoteles 1 y 2 conservan su precio original, en el resto
+     * el precio se ajusta a la categoría del hotel. Cada hotel suma 1 a 4 tipos extra.
+     */
     public static List<Room> getRooms(int hotelId) {
+        double factor = priceFactor(hotelId);
         List<Room> rooms = new ArrayList<>();
-        rooms.add(new Room(1, "Habitación Simple", 120.0, 1, "1 Cama Single", R.drawable.room_simple));
-        rooms.add(new Room(2, "Doble Superior", 250.0, 2, "1 Cama King", R.drawable.room_doble_superior));
-        rooms.add(new Room(3, "Suite Imperial", 450.0, 2, "2 Camas Queen", R.drawable.room_suite_imperial));
+        rooms.add(new Room(1, "Habitación Simple", round(120.0 * factor), 1, "1 Cama Single", R.drawable.room_simple));
+        rooms.add(new Room(2, "Doble Superior", round(250.0 * factor), 2, "1 Cama King", R.drawable.room_doble_superior));
+        rooms.add(new Room(3, "Suite Imperial", round(450.0 * factor), 2, "2 Camas Queen", R.drawable.room_suite_imperial));
+
+        int extras = 1 + (hotelId % 4); // 1 a 4 tipos extra según el hotel
+        for (int i = 0; i < extras; i++) {
+            rooms.add(new Room(4 + i, EXTRA_NAMES[i], round(EXTRA_PRICES[i] * factor), EXTRA_GUESTS[i],
+                    EXTRA_BEDS[i], EXTRA_IMAGES[i]));
+        }
         return rooms;
     }
 
     public static Room findById(int hotelId, int roomId) {
-        return getRooms(hotelId).get(roomId - 1);
+        List<Room> rooms = getRooms(hotelId);
+        for (Room r : rooms) {
+            if (r.getId() == roomId) return r;
+        }
+        return rooms.get(0);
+    }
+
+    /** Hoteles 1 y 2 a precio base (sus reservas ya tienen totales calculados). */
+    private static double priceFactor(int hotelId) {
+        switch (hotelId) {
+            case 4: case 8: case 12: return 1.6;  // lujo
+            case 3: case 6: case 9: return 1.25;
+            case 7: case 10: case 13: return 1.1;
+            case 5: case 11: case 14: return 0.9;
+            default: return 1.0;
+        }
+    }
+
+    private static double round(double price) {
+        return Math.round(price / 5.0) * 5.0; // precios redondeados a múltiplos de S/ 5
     }
 
     // ---- Inventario de habitaciones del hotel (vista del administrador) ----
