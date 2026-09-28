@@ -10,21 +10,21 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.model.Trip;
+import com.example.hotelgo.model.TaxiService;
 
 import java.util.List;
 
 public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder> {
 
     public interface OnAcceptClickListener {
-        void onAccept(Trip trip);
+        void onAccept(TaxiService trip);
     }
 
-    private final List<Trip> lista;
+    private final List<TaxiService> lista;
     private final Context context;
     private final OnAcceptClickListener listener;
 
-    public TripAdapter(List<Trip> lista, Context context, OnAcceptClickListener listener) {
+    public TripAdapter(List<TaxiService> lista, Context context, OnAcceptClickListener listener) {
         this.lista = lista;
         this.context = context;
         this.listener = listener;
@@ -54,13 +54,13 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
 
     @Override
     public void onBindViewHolder(@NonNull TripViewHolder holder, int position) {
-        Trip trip = lista.get(position);
-        holder.tvPasajero.setText(trip.getPasajero());
-        holder.tvRef.setText("Ref: " + trip.getRef());
-        holder.tvPrecio.setText(trip.getPrecio());
-        holder.tvOrigen.setText(trip.getOrigen());
-        holder.tvDestino.setText(trip.getDestino());
-        holder.tvDistancia.setText(trip.getDistancia() + "   •   ~" + trip.getTiempo());
+        TaxiService trip = lista.get(position);
+        holder.tvPasajero.setText(trip.getGuestName() != null ? trip.getGuestName() : "Huésped");
+        holder.tvRef.setText("Ref: " + trip.getCode());
+        holder.tvPrecio.setText("S/ 45"); // Mismo precio simulado para todos
+        holder.tvOrigen.setText(trip.getHotel().getName());
+        holder.tvDestino.setText(trip.getAirport().getName());
+        holder.tvDistancia.setText(trip.getAirport().getDistanceInfo());
         holder.btnAceptar.setOnClickListener(v -> listener.onAccept(trip));
     }
 

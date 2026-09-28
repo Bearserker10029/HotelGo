@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="20dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_card">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_arrow_back"
+            android:tint="@color/hg_ink"
+            android:contentDescription="Volver" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:text="Mi vehículo"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/hg_ink" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Registra los datos de tu vehículo para facilitar el acceso al estacionamiento de los hoteles."
+                android:textColor="@color/hg_gray"
+                android:textSize="14sp"
+                android:layout_marginBottom="24dp" />
+
+            <!-- Placa -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NÚMERO DE PLACA"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/hg_gray"
+                android:letterSpacing="0.06" />
+
+            <EditText
+                android:id="@+id/etLicensePlate"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:hint="Ej. ABC-123"
+                android:textAllCaps="true"
+                android:textColor="@color/hg_ink"
+                android:textColorHint="@color/hg_gray"
+                android:textSize="14sp"
+                android:inputType="textCapCharacters"
+                android:singleLine="true" />
+
+            <!-- Marca -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="MARCA"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/hg_gray"
+                android:letterSpacing="0.06" />
+
+            <EditText
+                android:id="@+id/etBrand"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:hint="Ej. Toyota"
+                android:textColor="@color/hg_ink"
+                android:textColorHint="@color/hg_gray"
+                android:textSize="14sp"
+                android:inputType="text"
+                android:singleLine="true" />
+
+            <!-- Modelo -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="MODELO"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/hg_gray"
+                android:letterSpacing="0.06" />
+
+            <EditText
+                android:id="@+id/etModel"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:hint="Ej. Corolla"
+                android:textColor="@color/hg_ink"
+                android:textColorHint="@color/hg_gray"
+                android:textSize="14sp"
+                android:inputType="text"
+                android:singleLine="true" />
+
+            <!-- Color -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="COLOR"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/hg_gray"
+                android:letterSpacing="0.06" />
+
+            <EditText
+                android:id="@+id/etColor"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:hint="Ej. Rojo"
+                android:textColor="@color/hg_ink"
+                android:textColorHint="@color/hg_gray"
+                android:textSize="14sp"
+                android:inputType="text"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/btnSave"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="32dp"
+                android:layout_marginBottom="24dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:text="Guardar vehículo"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
