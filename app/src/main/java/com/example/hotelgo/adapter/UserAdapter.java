@@ -55,7 +55,16 @@ public class UserAdapter extends RecyclerView.Adapter<UserAdapter.UserViewHolder
         holder.tvNombre.setText(user.getNombre());
         holder.tvEmail.setText(user.getEmail());
         holder.tvRol.setText(user.getRol());
-        holder.tvEstado.setText(user.isActivo() ? "Activo" : "Inactivo");
+
+        // Lógica dinámica para el estado y el color
+        if (user.isActivo()) {
+            holder.tvEstado.setText("Activo");
+            holder.tvEstado.setTextColor(context.getColor(R.color.hg_green));
+        } else {
+            holder.tvEstado.setText("Suspendido");
+            holder.tvEstado.setTextColor(context.getColor(R.color.hg_red));
+        }
+
         holder.itemView.setOnClickListener(v -> listener.onUserClick(user));
     }
 

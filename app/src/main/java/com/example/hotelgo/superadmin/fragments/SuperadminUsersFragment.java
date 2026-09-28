@@ -14,10 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.UserAdapter;
-import com.example.hotelgo.model.User;
-
-import java.util.Arrays;
-import java.util.List;
+import com.example.hotelgo.data.UserRepository;
 
 public class SuperadminUsersFragment extends Fragment {
 
@@ -32,18 +29,11 @@ public class SuperadminUsersFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        List<User> usuarios = Arrays.asList(
-                new User("Rodrigo Huamán", "rodrigo@email.com", "Cliente", true),
-                new User("Carmen Solís", "carmen@kunturwasi.com", "Admin Hotel", true),
-                new User("Carlos Quispe", "carlos.q@email.com", "Taxista", true),
-                new User("Lucía Fernández", "lucia.f@email.com", "Cliente", true),
-                new User("Manuel Torres", "manuel.t@email.com", "Admin Hotel", false),
-                new User("Rosa Mamani", "rosa.m@email.com", "Cliente", true)
-        );
-
         RecyclerView rvUsers = view.findViewById(R.id.rvUsers);
         rvUsers.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvUsers.setAdapter(new UserAdapter(usuarios, requireContext(), user ->
+
+        // Obtenemos los datos directamente del Repository
+        rvUsers.setAdapter(new UserAdapter(UserRepository.getUsers(), requireContext(), user ->
                 Navigation.findNavController(view).navigate(R.id.action_users_to_userDetails)));
     }
 }

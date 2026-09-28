@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -31,15 +32,17 @@ public class SuperadminHotelAdapter extends RecyclerView.Adapter<SuperadminHotel
     }
 
     public class HotelViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNombre, tvCiudad, tvTipo, tvEstado, tvIngresos;
+        TextView tvNombre, tvDetalles, tvEstado;
+        ImageView imgHotel;
+        View viewDot;
 
         public HotelViewHolder(@NonNull View itemView) {
             super(itemView);
             tvNombre = itemView.findViewById(R.id.tvSuperHotelNombre);
-            tvCiudad = itemView.findViewById(R.id.tvSuperHotelCiudad);
-            tvTipo = itemView.findViewById(R.id.tvSuperHotelTipo);
+            tvDetalles = itemView.findViewById(R.id.tvSuperHotelDetalles);
             tvEstado = itemView.findViewById(R.id.tvSuperHotelEstado);
-            tvIngresos = itemView.findViewById(R.id.tvSuperHotelIngresos);
+            imgHotel = itemView.findViewById(R.id.imgSuperHotel);
+            viewDot = itemView.findViewById(R.id.viewSuperHotelDot);
         }
     }
 
@@ -54,10 +57,25 @@ public class SuperadminHotelAdapter extends RecyclerView.Adapter<SuperadminHotel
     public void onBindViewHolder(@NonNull HotelViewHolder holder, int position) {
         SuperadminHotel h = lista.get(position);
         holder.tvNombre.setText(h.getNombre());
-        holder.tvCiudad.setText(h.getCiudad());
-        holder.tvTipo.setText(h.getTipo());
         holder.tvEstado.setText(h.getEstado());
-        holder.tvIngresos.setText(h.getIngresos());
+        holder.imgHotel.setImageResource(h.getImageRes());
+
+        // Formatear la cadena de detalles: "Ciudad • XX hab. • X.X★"
+        String detalles = h.getCiudad() + " • " + h.getHabitaciones() + " hab.";
+        if (h.getValoracion() > 0) {
+            detalles += " • " + h.getValoracion() + "★";
+        }
+        holder.tvDetalles.setText(detalles);
+
+        // Control de color para el punto de estado
+        if (h.getEstado().equalsIgnoreCase("Suspendido")) {
+            holder.viewDot.setBackgroundResource(R.drawable.bg_dot_solid_red);
+        } else if (h.getEstado().equalsIgnoreCase("Pendiente")) {
+            holder.viewDot.setBackgroundResource(R.drawable.bg_dot_gold);
+        } else {
+            holder.viewDot.setBackgroundResource(R.drawable.bg_dot_green);
+        }
+
         holder.itemView.setOnClickListener(v -> listener.onHotelClick(h));
     }
 

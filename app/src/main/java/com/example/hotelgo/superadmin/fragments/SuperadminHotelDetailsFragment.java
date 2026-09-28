@@ -10,8 +10,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.SuperadminReservationAdapter;
+import com.example.hotelgo.data.SuperadminReservationRepository;
 
 public class SuperadminHotelDetailsFragment extends Fragment {
 
@@ -33,5 +37,15 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         // Acción del botón flotante "Extraer Reporte"
         view.findViewById(R.id.btnExtractReport).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Generando reporte de reservas...", Toast.LENGTH_SHORT).show());
+
+        // Configuración del RecyclerView de reservas
+        RecyclerView rvReservations = view.findViewById(R.id.rvSuperadminReservations);
+        rvReservations.setLayoutManager(new LinearLayoutManager(requireContext()));
+
+        rvReservations.setAdapter(new SuperadminReservationAdapter(
+                SuperadminReservationRepository.getReservations(),
+                requireContext(),
+                reservation -> Toast.makeText(requireContext(), "Reserva: " + reservation.getReservationCode(), Toast.LENGTH_SHORT).show()
+        ));
     }
 }

@@ -3,21 +3,24 @@ package com.example.hotelgo.model;
 public class SuperadminHotel {
     private String nombre;
     private String ciudad;
-    private String tipo;
+    private int habitaciones;
+    private double valoracion;
     private String estado;
-    private String ingresos;
+    private int imageRes; // Nueva variable para la foto
 
-    public SuperadminHotel(String nombre, String ciudad, String tipo, String estado, String ingresos) {
+    public SuperadminHotel(String nombre, String ciudad, int habitaciones, double valoracion, String estado, int imageRes) {
         this.nombre = nombre;
         this.ciudad = ciudad;
-        this.tipo = tipo;
+        this.habitaciones = habitaciones;
+        this.valoracion = valoracion;
         this.estado = estado;
-        this.ingresos = ingresos;
+        this.imageRes = imageRes;
     }
 
     public String getNombre() { return nombre; }
     public String getCiudad() { return ciudad; }
-    public String getTipo() { return tipo; }
+    public int getHabitaciones() { return habitaciones; }
+    public double getValoracion() { return valoracion; }
     public String getEstado() { return estado; }
-    public String getIngresos() { return ingresos; }
+    public int getImageRes() { return imageRes; }
 }
