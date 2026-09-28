@@ -1,0 +1,117 @@
+package com.example.hotelgo.admin.viewmodel;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import com.example.hotelgo.data.BookingRepository;
+import com.example.hotelgo.model.Booking;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Reservas del admin: lista estática cargada en hilo de fondo,
+ * con filtro por estado + búsqueda + rango de fechas combinados vía MediatorLiveData.
+ *
+ * Las fechas del rango y las de cada reserva se comparan en ISO "yyyy-MM-dd"
+ * (String.compareTo es cronológicamente correcto con ese formato).
+ */
+public class AdminBookingsViewModel extends ViewModel {
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private final MutableLiveData<List<Booking>> bookings = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<String> estado = new MutableLiveData<>("all");
+    private final MutableLiveData<String> query = new MutableLiveData<>("");
+
+    // Rango de fechas en ISO "yyyy-MM-dd"; null = sin filtro de fechas
+    private final MutableLiveData<String> fechaInicio = new MutableLiveData<>(null);
+    private final MutableLiveData<String> fechaFin = new MutableLiveData<>(null);
+
+    private final MediatorLiveData<List<Booking>> visibles = new MediatorLiveData<>();
+
+    public AdminBookingsViewModel() {
+        visibles.addSource(bookings, b -> recalcular());
+        visibles.addSource(estado, e -> recalcular());
+        visibles.addSource(query, q -> recalcular());
+        visibles.addSource(fechaInicio, f -> recalcular());
+        visibles.addSource(fechaFin, f -> recalcular());
+        cargarDatos();
+    }
+
+    public LiveData<List<Booking>> getVisibles() { return visibles; }
+
+    public void setEstado(String nuevoEstado) { estado.setValue(nuevoEstado); }
+
+    public void setQuery(String nuevaQuery) {
+        query.setValue(nuevaQuery == null ? "" : nuevaQuery);
+    }
+
+    /** @param inicio ISO "yyyy-MM-dd" o null */
+    /** @param fin    ISO "yyyy-MM-dd" o null */
+    public void setRangoFechas(String inicio, String fin) {
+        fechaInicio.setValue(inicio);
+        fechaFin.setValue(fin);
+    }
+
+    public void limpiarRango() {
+        fechaInicio.setValue(null);
+        fechaFin.setValue(null);
+    }
+
+    /** Simula la consulta de reservas al servidor en segundo plano. */
+    public void cargarDatos() {
+        executor.execute(() -> {
+            try {
+                Thread.sleep(700); // latencia simulada
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+
+            List<Booking> lista = BookingRepository.getAll();
+            bookings.postValue(lista);
+        });
+    }
+
+    private void recalcular() {
+        List<Booking> base = bookings.getValue();
+        if (base == null) return;
+
+        String est = estado.getValue() == null ? "all" : estado.getValue();
+        String q = query.getValue() == null ? "" : query.getValue().toLowerCase(Locale.ROOT);
+        String ini = fechaInicio.getValue();
+        String fin = fechaFin.getValue();
+
+        List<Booking> resultado = new ArrayList<>();
+        for (Booking b : base) {
+            boolean pasaEstado = est.equals("all") || b.getEstado().equals(est);
+            boolean pasaQuery = q.isEmpty()
+                    || b.getHuesped().toLowerCase(Locale.ROOT).contains(q)
+                    || b.getHabitacion().toLowerCase(Locale.ROOT).contains(q);
+
+            // Solapamiento con el rango [ini, fin]; si la reserva no tiene ISO, no pasa el filtro
+            boolean pasaFecha = ini == null || fin == null;
+            if (!pasaFecha) {
+                String ci = b.getFechaCheckinIso();
+                String co = b.getFechaCheckoutIso();
+                pasaFecha = ci != null && co != null
+                        && ci.compareTo(fin) <= 0
+                        && co.compareTo(ini) >= 0;
+            }
+
+            if (pasaEstado && pasaQuery && pasaFecha) resultado.add(b);
+        }
+        visibles.setValue(resultado);
+    }
+
+    @Override
+    protected void onCleared() {
+        executor.shutdown();
+        super.onCleared();
+    }
+}

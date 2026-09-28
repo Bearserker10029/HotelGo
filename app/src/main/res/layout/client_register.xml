@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:orientation="vertical">
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="Volver"
+            android:src="@drawable/ic_arrow_left"
+            app:tint="@color/hg_ink" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:text="Crear cuenta"
+            android:textColor="@color/hg_ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="28dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Únete a HotelGo"
+                android:textColor="@color/hg_ink"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Completa tus datos para empezar a reservar"
+                android:textColor="@color/hg_orange"
+                android:textSize="14sp" />
+
+            <!-- Foto -->
+            <FrameLayout
+                android:id="@+id/btnPickPhoto"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="20dp">
+
+                <FrameLayout
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/bg_avatar">
+
+                    <ImageView
+                        android:id="@+id/imgPhotoPlaceholder"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Sin foto"
+                        android:src="@drawable/ic_person"
+                        app:tint="@color/hg_gold_dark" />
+
+                    <ImageView
+                        android:id="@+id/imgPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar_photo"
+                        android:clipToOutline="true"
+                        android:contentDescription="Foto de perfil"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/bg_edit_badge">
+
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Elegir foto"
+                        android:src="@drawable/ic_camera"
+                        app:tint="#FFFFFF" />
+                </FrameLayout>
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvPhotoHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:text="Agrega una foto de perfil"
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <!-- ========== DATOS PERSONALES ========== -->
+            <TextView
+                style="@style/HgSectionTitle"
+                android:text="Datos personales" />
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="NOMBRES" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Nombres"
+                    android:src="@drawable/ic_person" />
+
+                <EditText
+                    android:id="@+id/etFirstName"
+                    style="@style/HgFieldInput"
+                    android:hint="Rodrigo Andrés"
+                    android:inputType="textPersonName|textCapWords" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="APELLIDOS" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Apellidos"
+                    android:src="@drawable/ic_person" />
+
+                <EditText
+                    android:id="@+id/etLastName"
+                    style="@style/HgFieldInput"
+                    android:hint="Quispe Mamani"
+                    android:inputType="textPersonName|textCapWords" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="TIPO DE DOCUMENTO" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_segment_track"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/segDni"
+                    style="@style/HgSegment"
+                    android:text="DNI" />
+
+                <TextView
+                    android:id="@+id/segPassport"
+                    style="@style/HgSegment"
+                    android:text="Pasaporte" />
+
+                <TextView
+                    android:id="@+id/segForeignCard"
+                    style="@style/HgSegment"
+                    android:text="Carnet ext." />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvDocNumberLabel"
+                style="@style/HgFieldLabel"
+                android:text="NÚMERO DE DNI" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Documento"
+                    android:src="@drawable/ic_document" />
+
+                <EditText
+                    android:id="@+id/etDocNumber"
+                    style="@style/HgFieldInput"
+                    android:hint="72845190"
+                    android:inputType="number"
+                    android:maxLength="8" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="FECHA DE NACIMIENTO" />
+
+            <LinearLayout
+                android:id="@+id/btnBirthDate"
+                style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Fecha de nacimiento"
+                    android:src="@drawable/ic_calendar" />
+
+                <TextView
+                    android:id="@+id/tvBirthDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:hint="Selecciona una fecha"
+                    android:textColor="@color/hg_ink"
+                    android:textColorHint="@color/hg_gray"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Abrir calendario"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/hg_gray" />
+            </LinearLayout>
+
+            <!-- ========== CONTACTO ========== -->
+            <TextView
+                style="@style/HgSectionTitle"
+                android:text="Contacto" />
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="CORREO ELECTRÓNICO" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Correo"
+                    android:src="@drawable/ic_mail" />
+
+                <EditText
+                    android:id="@+id/etEmail"
+                    style="@style/HgFieldInput"
+                    android:hint="usuario2@example.com"
+                    android:inputType="textEmailAddress" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="TELÉFONO" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Teléfono"
+                    android:src="@drawable/ic_phone" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="+51"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etPhone"
+                    style="@style/HgFieldInput"
+                    android:layout_marginStart="8dp"
+                    android:hint="987 654 321"
+                    android:inputType="phone"
+                    android:maxLength="9" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="DOMICILIO" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Domicilio"
+                    android:src="@drawable/ic_home" />
+
+                <EditText
+                    android:id="@+id/etAddress"
+                    style="@style/HgFieldInput"
+                    android:hint="Av. Universitaria 1801, San Miguel"
+                    android:inputType="textPostalAddress|textCapSentences" />
+            </LinearLayout>
+
+            <!-- ========== SEGURIDAD ========== -->
+            <TextView
+                style="@style/HgSectionTitle"
+                android:text="Seguridad" />
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="CONTRASEÑA" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Contraseña"
+                    android:src="@drawable/ic_lock" />
+
+                <EditText
+                    android:id="@+id/etPassword"
+                    style="@style/HgFieldInput"
+                    android:hint="Mínimo 8 caracteres"
+                    android:inputType="textPassword" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="CONFIRMAR CONTRASEÑA" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Confirmar contraseña"
+                    android:src="@drawable/ic_lock" />
+
+                <EditText
+                    android:id="@+id/etPasswordConfirm"
+                    style="@style/HgFieldInput"
+                    android:hint="Repite tu contraseña"
+                    android:inputType="textPassword" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cbTerms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:buttonTint="@color/hg_gold_dark"
+                android:text="Acepto los términos y condiciones y la política de privacidad de HotelGo"
+                android:textColor="@color/hg_gray"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRegister"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:text="Crear cuenta"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="¿Ya tienes cuenta? "
+                    android:textColor="@color/hg_gray"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvGoToLogin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Inicia sesión"
+                    android:textColor="@color/hg_orange"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

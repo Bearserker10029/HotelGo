@@ -1,0 +1,40 @@
+package com.example.hotelgo.data;
+
+import com.example.hotelgo.model.SuperadminLog;
+import java.util.Arrays;
+import java.util.List;
+
+public class SuperadminLogRepository {
+
+    private static final List<SuperadminLog> logs = Arrays.asList(
+            new SuperadminLog(1, "Carmen Solís", "Hace 5 min", "Inicio de sesión exitoso", SuperadminLog.TYPE_SUCCESS,
+                    "El administrador del hotel Kuntur Wasi Boutique inició sesión desde la app móvil.",
+                    "27 Sep 2026 - 10:42 (PET)", "Autenticación"),
+            new SuperadminLog(2, "Rodrigo Huamán", "Hace 22 min", "Actualizó tarifa Suite Deluxe", SuperadminLog.TYPE_WARNING,
+                    "La tarifa por noche de la Suite Deluxe cambió de S/ 420.00 a S/ 450.00.",
+                    "27 Sep 2026 - 10:25 (PET)", "Gestión de habitaciones"),
+            new SuperadminLog(3, "Superadmin", "Hace 45 min", "Registró el hotel Sunrise Lima", SuperadminLog.TYPE_SYSTEM,
+                    "Se registró el hotel Sunrise Lima y se le asignó un administrador pendiente de activación.",
+                    "27 Sep 2026 - 10:02 (PET)", "Gestión de hoteles"),
+            new SuperadminLog(4, "Sistema", "Hace 1h", "Error de conexión API pagos", SuperadminLog.TYPE_ERROR,
+                    "El sistema no pudo establecer conexión con la pasarela de pagos al intentar procesar la reserva #4822. Timeout superado (3000ms).",
+                    "27 Sep 2026 - 09:47 (PET)", "Payment Gateway API"),
+            new SuperadminLog(5, "Carlos Quispe", "Hace 2h", "Inicio de sesión exitoso", SuperadminLog.TYPE_SUCCESS,
+                    "El taxista inició sesión en la app móvil tras ser habilitado desde la web de gestión de taxistas.",
+                    "27 Sep 2026 - 08:51 (PET)", "Autenticación"),
+            new SuperadminLog(6, "Lucía Fernández", "Hace 3h", "Modificó reserva #4821", SuperadminLog.TYPE_WARNING,
+                    "La cliente cambió las fechas de su reserva #4821 del 02–05 Oct al 03–06 Oct.",
+                    "27 Sep 2026 - 07:30 (PET)", "Reservas")
+    );
+
+    public static List<SuperadminLog> getLogs() {
+        return logs;
+    }
+
+    public static SuperadminLog findById(int id) {
+        for (SuperadminLog log : logs) {
+            if (log.getId() == id) return log;
+        }
+        return logs.get(0);
+    }
+}

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_top_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:text="DIRECCIÓN" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Dirección"
+                    android:src="@drawable/ic_location" />
+
+                <EditText
+                    android:id="@+id/etAddress"
+                    style="@style/HgFieldInput"
+                    android:hint="Calle, número, distrito"
+                    android:inputType="textPostalAddress|textCapSentences" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/HgFieldLabel"
+                        android:text="LATITUD" />
+
+                    <LinearLayout style="@style/HgFieldBox">
+
+                        <EditText
+                            android:id="@+id/etLatitude"
+                            style="@style/HgFieldInput"
+                            android:layout_marginStart="0dp"
+                            android:hint="-13.5147"
+                            android:inputType="numberDecimal|numberSigned" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/HgFieldLabel"
+                        android:text="LONGITUD" />
+
+                    <LinearLayout style="@style/HgFieldBox">
+
+                        <EditText
+                            android:id="@+id/etLongitude"
+                            style="@style/HgFieldInput"
+                            android:layout_marginStart="0dp"
+                            android:hint="-71.9754"
+                            android:inputType="numberDecimal|numberSigned" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Vista previa del mapa -->
+            <FrameLayout
+                android:id="@+id/mapPreview"
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_map_placeholder"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="24dp"
+                    android:contentDescription="Ubicación del hotel"
+                    android:src="@drawable/ic_location"
+                    app:tint="@color/hg_gold_dark" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_card"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:text="Ver en Google Maps"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/btnSaveLocation"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:text="Guardar ubicación"
+                android:textColor="@color/hg_ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <!-- Lugares históricos -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Lugares históricos cercanos"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnAddPlace"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="4dp"
+                    android:text="+ Agregar"
+                    android:textColor="@color/hg_orange"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPlaces"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

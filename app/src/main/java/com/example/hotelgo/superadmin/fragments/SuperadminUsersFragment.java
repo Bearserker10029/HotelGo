@@ -9,8 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.UserAdapter;
+import com.example.hotelgo.data.UserRepository;
 
 public class SuperadminUsersFragment extends Fragment {
 
@@ -25,14 +29,12 @@ public class SuperadminUsersFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Evento para abrir la vista de detalles del usuario
-        View.OnClickListener openUserDetails = v ->
-                Navigation.findNavController(v).navigate(R.id.action_users_to_userDetails);
+        RecyclerView rvUsers = view.findViewById(R.id.rvUsers);
+        rvUsers.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-
-        view.findViewById(R.id.cardUser1).setOnClickListener(openUserDetails);
-        view.findViewById(R.id.cardUser2).setOnClickListener(openUserDetails);
-        view.findViewById(R.id.cardUser3).setOnClickListener(openUserDetails);
-        view.findViewById(R.id.cardUser4).setOnClickListener(openUserDetails);
+        // Obtenemos los datos directamente del Repository
+        rvUsers.setAdapter(new UserAdapter(UserRepository.getUsers(), requireContext(), user ->
+                Navigation.findNavController(view).navigate(R.id.action_users_to_userDetails,
+                        SuperadminUserDetailsFragment.args(user.getId()))));
     }
 }

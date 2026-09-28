@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Formulario corto para diálogos: lugar cercano o cobro adicional (3 campos) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="22dp"
+    android:paddingEnd="22dp"
+    android:paddingTop="4dp">
+
+    <TextView
+        android:id="@+id/tvLabel1"
+        style="@style/HgFieldLabel"
+        android:text="CAMPO 1" />
+
+    <EditText
+        android:id="@+id/etField1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/hg_gold"
+        android:textColor="@color/hg_ink"
+        android:textColorHint="@color/hg_gray"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tvLabel2"
+        style="@style/HgFieldLabel"
+        android:text="CAMPO 2" />
+
+    <EditText
+        android:id="@+id/etField2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/hg_gold"
+        android:textColor="@color/hg_ink"
+        android:textColorHint="@color/hg_gray"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tvLabel3"
+        style="@style/HgFieldLabel"
+        android:text="CAMPO 3" />
+
+    <EditText
+        android:id="@+id/etField3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/hg_gold"
+        android:textColor="@color/hg_ink"
+        android:textColorHint="@color/hg_gray"
+        android:textSize="15sp" />
+</LinearLayout>

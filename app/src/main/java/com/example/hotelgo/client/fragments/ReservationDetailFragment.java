@@ -7,21 +7,41 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.ExtraServiceAdapter;
+import com.example.hotelgo.adapter.InfoRowAdapter;
+import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
+import com.example.hotelgo.data.ExtraServiceRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.model.ExtraService;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.InfoRow;
+import com.example.hotelgo.model.Reservation;
+import com.example.hotelgo.model.Room;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ReservationDetailFragment extends Fragment {
 
-    // Coordenadas de ejemplo de Kuntur Wasi Boutique (Cusco, Centro Histórico).
-    private static final String HOTEL_LAT = "-13.5183";
-    private static final String HOTEL_LNG = "-71.9781";
-    private static final String HOTEL_NAME = "Kuntur Wasi Boutique";
+    public static final String ARG_RESERVATION_ID = "reservationId";
+
+    private Hotel hotel;
 
     @Nullable
     @Override
@@ -34,29 +54,114 @@ public class ReservationDetailFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        Bundle args = getArguments();
+        Reservation reservation = ReservationRepository.findById(args != null ? args.getInt(ARG_RESERVATION_ID, 1) : 1);
+        hotel = HotelRepository.findById(reservation.getHotelId());
+        Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+
+        bindHeader(view, reservation);
+
+        ((TextView) view.findViewById(R.id.tvResHotelName)).setText(hotel.getName());
+        ((TextView) view.findViewById(R.id.tvCheckInDate)).setText(reservation.getCheckIn());
+        ((TextView) view.findViewById(R.id.tvCheckOutDate)).setText(reservation.getCheckOut());
+        ((TextView) view.findViewById(R.id.tvMapHotel)).setText(hotel.getName());
+
+        List<InfoRow> rows = new ArrayList<>();
+        rows.add(new InfoRow(R.drawable.ic_bed, room.getName() + " • " + room.getBeds()));
+        rows.add(new InfoRow(R.drawable.ic_person, reservation.getGuests()));
+        RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
+        rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvInfo.setAdapter(new InfoRowAdapter(rows));
+
+        // El taxi gratuito al aeropuerto se solicita desde el checkout, no como servicio adicional
+        List<ExtraService> services = new ArrayList<>();
+        for (ExtraService service : ExtraServiceRepository.getServices()) {
+            if (service.getId() != ExtraService.ID_TAXI) services.add(service);
+        }
+        RecyclerView rvServices = view.findViewById(R.id.rvServices);
+        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvServices.setAdapter(new ExtraServiceAdapter(services, service ->
+                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show()));
+
+        // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
+        View btnCheckout = view.findViewById(R.id.btnCheckout);
+        btnCheckout.setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnContactHotel).setVisibility(reservation.isActive() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnCancelReservation).setVisibility(
+                reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
+        btnCheckout.setOnClickListener(v -> {
+            Bundle checkoutArgs = new Bundle();
+            checkoutArgs.putInt(ARG_RESERVATION_ID, reservation.getId());
+            Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_checkoutFragment, checkoutArgs);
+        });
+
+        View btnTrackTaxi = view.findViewById(R.id.btnTrackTaxi);
+        new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class).getService()
+                .observe(getViewLifecycleOwner(), taxi ->
+                        btnTrackTaxi.setVisibility(taxi != null ? View.VISIBLE : View.GONE));
+        btnTrackTaxi.setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_taxiTrackingFragment));
+
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
         view.findViewById(R.id.mapPreview).setOnClickListener(v -> openInGoogleMaps());
 
-        view.findViewById(R.id.btnRequestTaxi).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_requestTaxiFragment));
-
-        view.findViewById(R.id.btnContactHotel).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_chatFragment));
+        view.findViewById(R.id.btnContactHotel).setOnClickListener(v -> {
+            Bundle chatArgs = new Bundle();
+            chatArgs.putString(ChatFragment.ARG_RESERVATION_CODE, reservation.getCode());
+            chatArgs.putString(ChatFragment.ARG_TITLE, hotel.getName());
+            Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_chatFragment, chatArgs);
+        });
 
         view.findViewById(R.id.btnCancelReservation).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Cancelar reserva")
+                        .setMessage("¿Seguro que quieres cancelar tu reserva " + reservation.getCode() + " en "
+                                + hotel.getName() + " (" + reservation.getDateRange() + ")?")
+                        .setPositiveButton("Sí, cancelar", (dialog, which) -> {
+                            ReservationRepository.cancel(reservation.getId());
+                            Toast.makeText(requireContext(), "Reserva cancelada", Toast.LENGTH_SHORT).show();
+                            Navigation.findNavController(view).navigateUp();
+                        })
+                        .setNegativeButton("No", null)
+                        .show());
+    }
+
+    private void bindHeader(View view, Reservation reservation) {
+        TextView title = view.findViewById(R.id.tvBannerTitle);
+        int color;
+        switch (reservation.getStatus()) {
+            case Reservation.PENDING:
+                title.setText("Tu reserva está pendiente de confirmación");
+                color = R.color.hg_orange;
+                break;
+            case Reservation.COMPLETED:
+                title.setText("Estadía completada");
+                color = R.color.hg_blue;
+                break;
+            case Reservation.CANCELLED:
+                title.setText("Reserva cancelada");
+                color = R.color.hg_red;
+                break;
+            default:
+                title.setText(reservation.canCheckout() ? "Estás hospedado aquí" : "¡Tu estadía está confirmada!");
+                color = R.color.hg_green;
+                break;
+        }
+        view.findViewById(R.id.bannerStatus).setBackgroundColor(ContextCompat.getColor(requireContext(), color));
+        ((TextView) view.findViewById(R.id.tvConfirmationCode))
+                .setText("Código de confirmación: " + reservation.getCode());
     }
 
     private void openInGoogleMaps() {
-        Uri uri = Uri.parse("geo:" + HOTEL_LAT + "," + HOTEL_LNG
-                + "?q=" + HOTEL_LAT + "," + HOTEL_LNG + "(" + Uri.encode(HOTEL_NAME) + ")");
+        String coords = hotel.getLatitude() + "," + hotel.getLongitude();
+        Uri uri = Uri.parse("geo:" + coords + "?q=" + coords + "(" + Uri.encode(hotel.getName()) + ")");
         Intent intent = new Intent(Intent.ACTION_VIEW, uri);
         try {
             startActivity(intent);
         } catch (ActivityNotFoundException e) {
-            Uri webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + HOTEL_LAT + "," + HOTEL_LNG);
+            Uri webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + coords);
             startActivity(new Intent(Intent.ACTION_VIEW, webUri));
         }
     }

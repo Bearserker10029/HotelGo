@@ -9,6 +9,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.HashSet;
@@ -31,6 +32,7 @@ public class SuperadminActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.activity_superadmin);
+        EdgeToEdgeUtils.apply(this);
 
         // Obtenemos el controlador de navegación desde el FragmentContainerView
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
@@ -41,6 +43,7 @@ public class SuperadminActivity extends AppCompatActivity {
 
             BottomNavigationView bottomNav = findViewById(R.id.bottomNavSuperadmin);
             NavigationUI.setupWithNavController(bottomNav, navController);
+            EdgeToEdgeUtils.applyBottomInset(bottomNav);
 
             // Escuchamos los cambios de pantalla para ocultar/mostrar el menú
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {

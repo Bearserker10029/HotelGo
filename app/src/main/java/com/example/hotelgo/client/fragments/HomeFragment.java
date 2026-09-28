@@ -9,8 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.HotelAdapter;
+import com.example.hotelgo.data.HotelRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class HomeFragment extends Fragment {
@@ -29,15 +33,17 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.searchBarHome).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
 
-        View.OnClickListener openHotelDetail = v ->
-                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_hotelDetailFragment);
-        view.findViewById(R.id.cardHotel1).setOnClickListener(openHotelDetail);
-        view.findViewById(R.id.cardHotel2).setOnClickListener(openHotelDetail);
-        view.findViewById(R.id.cardHotel3).setOnClickListener(openHotelDetail);
-
         view.findViewById(R.id.btnAvatarHome).setOnClickListener(v -> {
             BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavClient);
             bottomNav.setSelectedItemId(R.id.profileFragment);
         });
+
+        RecyclerView rv = view.findViewById(R.id.rvHotels);
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rv.setAdapter(new HotelAdapter(HotelRepository.getFeatured(), R.layout.item_hotel_featured, hotel -> {
+            Bundle args = new Bundle();
+            args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+            Navigation.findNavController(view).navigate(R.id.action_homeFragment_to_hotelDetailFragment, args);
+        }));
     }
 }

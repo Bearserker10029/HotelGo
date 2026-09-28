@@ -9,8 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.SuperadminHotelAdapter;
+import com.example.hotelgo.data.SuperadminHotelRepository;
 
 public class SuperadminHotelsFragment extends Fragment {
 
@@ -25,18 +29,15 @@ public class SuperadminHotelsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Navegación hacia la pantalla de Agregar Hotel
         view.findViewById(R.id.fabAddHotel).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_hotels_to_addHotel));
 
-        // Evento para abrir los detalles del hotel
-        View.OnClickListener openHotelDetails = v ->
-                Navigation.findNavController(v).navigate(R.id.action_hotels_to_hotelDetails);
+        RecyclerView rvHotels = view.findViewById(R.id.rvHotels);
+        rvHotels.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        // Se asigna el evento a las tarjetas estáticas actuales
-        view.findViewById(R.id.cardHotelKuntur).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelCasaAndina).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelColca).setOnClickListener(openHotelDetails);
-        view.findViewById(R.id.cardHotelMancora).setOnClickListener(openHotelDetails);
+        // Obtenemos la lista desde el repositorio
+        rvHotels.setAdapter(new SuperadminHotelAdapter(SuperadminHotelRepository.getHotels(), requireContext(), hotel ->
+                Navigation.findNavController(view).navigate(R.id.action_hotels_to_hotelDetails,
+                        SuperadminHotelDetailsFragment.args(hotel.getId()))));
     }
 }

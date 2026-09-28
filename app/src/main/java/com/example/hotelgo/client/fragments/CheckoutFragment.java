@@ -1,0 +1,156 @@
+package com.example.hotelgo.client.fragments;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.RatingBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.PriceLineAdapter;
+import com.example.hotelgo.client.ClientSession;
+import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.PaymentRepository;
+import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.PaymentMethod;
+import com.example.hotelgo.model.PriceLine;
+import com.example.hotelgo.model.Reservation;
+import com.example.hotelgo.model.Room;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class CheckoutFragment extends Fragment {
+
+    private static final double IGV_RATE = 0.18;
+    private static final double ROOM_SERVICE = 45.0; // consumo estático de ejemplo
+    private static final int MIN_OBSERVATIONS_LENGTH = 10;
+
+    private static final String[] RATING_LABELS = {
+            "Toca las estrellas para calificar", "Muy mala", "Mala", "Regular", "Buena", "¡Excelente!"
+    };
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                              @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.client_checkout, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        Bundle args = getArguments();
+        Reservation reservation = ReservationRepository.findById(
+                args != null ? args.getInt(ReservationDetailFragment.ARG_RESERVATION_ID, 1) : 1);
+        Hotel hotel = HotelRepository.findById(reservation.getHotelId());
+        Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+
+        ImageView photo = view.findViewById(R.id.imgCheckoutHotel);
+        photo.setImageResource(hotel.getImageRes());
+        photo.setContentDescription(hotel.getName());
+        ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
+        ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());
+        int nights = reservation.getNights();
+        ((TextView) view.findViewById(R.id.tvCheckoutDates))
+                .setText(reservation.getDateRange() + " • " + nights + (nights == 1 ? " noche" : " noches"));
+
+        double stay = room.getPricePerNight() * nights;
+        double igv = (stay + ROOM_SERVICE) * IGV_RATE;
+        double total = stay + ROOM_SERVICE + igv;
+
+        List<PriceLine> lines = new ArrayList<>();
+        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
+        lines.add(new PriceLine("Servicio al cuarto", money(ROOM_SERVICE)));
+        lines.add(new PriceLine("IGV (18%)", money(igv)));
+        RecyclerView rvLines = view.findViewById(R.id.rvCheckoutLines);
+        rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvLines.setAdapter(new PriceLineAdapter(lines));
+        ((TextView) view.findViewById(R.id.tvCheckoutTotal)).setText(money(total));
+
+        PaymentMethod card = PaymentRepository.getMethods().get(0);
+        ((TextView) view.findViewById(R.id.tvCheckoutPayment)).setText(
+                "El hotel realizará el cobro a tu " + card.getName() + " " + card.getLastDigits()
+                        + " y te enviaremos una notificación. Cualquier cargo adicional se detallará con su motivo.");
+
+        RatingBar ratingStay = view.findViewById(R.id.ratingStay);
+        TextView tvRatingLabel = view.findViewById(R.id.tvRatingLabel);
+        ratingStay.setOnRatingBarChangeListener((bar, rating, fromUser) -> {
+            tvRatingLabel.setText(RATING_LABELS[Math.round(rating)]);
+            tvRatingLabel.setTextColor(ContextCompat.getColor(requireContext(),
+                    rating > 0 ? R.color.hg_gold_dark : R.color.hg_gray));
+        });
+
+        SwitchMaterial switchTaxi = view.findViewById(R.id.switchTaxi);
+        bindTaxiBenefit(view, switchTaxi, hotel, total);
+
+        view.findViewById(R.id.btnBack).setOnClickListener(v ->
+                Navigation.findNavController(v).navigateUp());
+
+        EditText etObservations = view.findViewById(R.id.etObservations);
+        view.findViewById(R.id.btnFinishCheckout).setOnClickListener(v -> {
+            if (ratingStay.getRating() < 1) {
+                Toast.makeText(requireContext(), "Califica tu estadía para continuar", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (etObservations.getText().toString().trim().length() < MIN_OBSERVATIONS_LENGTH) {
+                etObservations.setError("Cuéntanos un poco más (mínimo " + MIN_OBSERVATIONS_LENGTH + " caracteres)");
+                return;
+            }
+
+            ReservationRepository.complete(reservation.getId());
+            Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
+            // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
+            CheckoutChargeRepository.addFromApp(ClientSession.NAME, room.getName(), reservation.getCode(), total,
+                    card.getName() + " " + card.getLastDigits(), Math.round(ratingStay.getRating()),
+                    etObservations.getText().toString().trim());
+            if (switchTaxi.isChecked()) {
+                Bundle taxiArgs = new Bundle();
+                taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
+            } else {
+                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_reservationsFragment);
+            }
+        });
+    }
+
+    private void bindTaxiBenefit(View view, SwitchMaterial switchTaxi, Hotel hotel, double total) {
+        double minAmount = TaxiRepository.getMinAmount(hotel.getId());
+        TextView subtitle = view.findViewById(R.id.tvTaxiBenefitSubtitle);
+
+        if (total >= minAmount) {
+            subtitle.setText("Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional.");
+            view.findViewById(R.id.cardTaxiBenefit).setOnClickListener(v -> switchTaxi.toggle());
+        } else {
+            subtitle.setText("Disponible en reservas desde " + money(minAmount));
+            switchTaxi.setEnabled(false);
+            switchTaxi.setChecked(false);
+            view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);
+            ((ImageView) view.findViewById(R.id.imgTaxiBenefit))
+                    .setColorFilter(ContextCompat.getColor(requireContext(), R.color.hg_gray));
+        }
+    }
+
+    private static String money(double amount) {
+        return String.format(Locale.US, "S/ %,.2f", amount);
+    }
+}

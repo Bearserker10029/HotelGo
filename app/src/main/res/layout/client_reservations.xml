@@ -38,6 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:id="@+id/tvReservationsCount"
                     android:text="3 reservas en total"
                     android:textColor="@color/hg_gray"
                     android:textSize="13sp" />
@@ -62,11 +63,22 @@
                         android:tint="@color/hg_gold_dark" />
                 </FrameLayout>
 
-                <View
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
+                <TextView
+                    android:id="@+id/tvNotifBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="18dp"
                     android:layout_gravity="top|end"
-                    android:background="@drawable/bg_dot_red" />
+                    android:layout_marginTop="-4dp"
+                    android:layout_marginEnd="-4dp"
+                    android:background="@drawable/bg_badge_count"
+                    android:gravity="center"
+                    android:minWidth="18dp"
+                    android:paddingStart="5dp"
+                    android:paddingEnd="5dp"
+                    android:text="1"
+                    android:textColor="#FFFFFF"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </FrameLayout>
         </LinearLayout>
 
@@ -103,303 +115,29 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Lista de reservas -->
-    <ScrollView
+    <!-- RecyclerView: reservas -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvReservations"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="16dp"
+        android:clipToPadding="false" />
 
-        <LinearLayout
-            android:id="@+id/reservationsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="16dp">
+    <TextView
+        android:id="@+id/tvNoReservations"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:paddingStart="40dp"
+        android:paddingEnd="40dp"
+        android:text="No tienes reservas próximas. ¡Explora hoteles y reserva tu próxima estadía!"
+        android:textColor="@color/hg_gray"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
-            <!-- Reserva: Kuntur Wasi Boutique (Confirmada) -->
-            <LinearLayout
-                android:id="@+id/cardReservation1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:background="@drawable/bg_photo_rounded_sm"
-                    android:clipToOutline="true"
-                    android:contentDescription="Kuntur Wasi Boutique"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/hotel_kuntur_wasi" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Kuntur Wasi Boutique"
-                            android:textColor="@color/hg_ink"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_badge_green"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingBottom="4dp"
-                            android:text="CONFIRMADA"
-                            android:textColor="@color/hg_green"
-                            android:textSize="9sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Oct 15 – Oct 18, 2025"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ver detalles de reserva"
-                            android:textColor="@color/hg_gold_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="2dp"
-                            android:contentDescription="Ver más"
-                            android:src="@drawable/ic_arrow_right"
-                            android:tint="@color/hg_gold_dark" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Reserva: Casa Andina Select (Pendiente) -->
-            <LinearLayout
-                android:id="@+id/cardReservation2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:background="@drawable/bg_photo_rounded_sm"
-                    android:clipToOutline="true"
-                    android:contentDescription="Casa Andina Select"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/hotel_casa_andina" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Casa Andina Select"
-                            android:textColor="@color/hg_ink"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_badge_gold"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingBottom="4dp"
-                            android:text="PENDIENTE"
-                            android:textColor="@color/hg_orange"
-                            android:textSize="9sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Nov 02 – Nov 05, 2025"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ver detalles de reserva"
-                            android:textColor="@color/hg_gold_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="2dp"
-                            android:contentDescription="Ver más"
-                            android:src="@drawable/ic_arrow_right"
-                            android:tint="@color/hg_gold_dark" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Reserva: Máncora Beach House (Completada) -->
-            <LinearLayout
-                android:id="@+id/cardReservation3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:background="@drawable/bg_photo_rounded_sm"
-                    android:clipToOutline="true"
-                    android:contentDescription="Máncora Beach House"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/hotel_mancora_beach" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Máncora Beach House"
-                            android:textColor="@color/hg_ink"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_badge_blue"
-                            android:paddingStart="9dp"
-                            android:paddingEnd="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingBottom="4dp"
-                            android:text="COMPLETADA"
-                            android:textColor="@color/hg_blue"
-                            android:textSize="9sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Ago 10 – Ago 14, 2025"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ver detalles de reserva"
-                            android:textColor="@color/hg_gold_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="2dp"
-                            android:contentDescription="Ver más"
-                            android:src="@drawable/ic_arrow_right"
-                            android:tint="@color/hg_gold_dark" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
 </LinearLayout>

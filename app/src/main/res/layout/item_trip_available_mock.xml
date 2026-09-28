@@ -76,6 +76,7 @@
                 android:background="@drawable/bg_dot_gold"
                 android:layout_marginEnd="12dp" />
             <TextView
+                android:id="@+id/tvOrigin"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Aeropuerto Velasco Astete"
@@ -96,6 +97,7 @@
                 android:background="@drawable/bg_dot_ink"
                 android:layout_marginEnd="12dp" />
             <TextView
+                android:id="@+id/tvDestination"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Kuntur Wasi Boutique, Calle Saphi 456"
@@ -113,6 +115,7 @@
         app:layout_constraintTop_toBottomOf="@id/llRouteMock">
 
         <TextView
+            android:id="@+id/tvDistanceTime"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

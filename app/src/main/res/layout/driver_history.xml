@@ -173,19 +173,14 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/ivChartPlaceholder" />
 
-        <!-- Recent Trips List (Mock) -->
-        <LinearLayout
+        <!-- RecyclerView: viajes recientes -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTripHistory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:orientation="vertical"
-            app:layout_constraintTop_toBottomOf="@id/tvRecentTrips">
-
-            <include layout="@layout/item_recent_trip_mock" />
-            <include layout="@layout/item_recent_trip_mock" />
-            <include layout="@layout/item_recent_trip_mock" />
-
-        </LinearLayout>
+            android:nestedScrollingEnabled="false"
+            app:layout_constraintTop_toBottomOf="@id/tvRecentTrips" />
         
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

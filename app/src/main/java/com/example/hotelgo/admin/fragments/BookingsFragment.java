@@ -1,43 +1,51 @@
 package com.example.hotelgo.admin.fragments;
 
-import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
+import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.BookingAdapter;
+import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
+import com.example.hotelgo.model.Booking;
+import com.google.android.material.datepicker.MaterialDatePicker;
 
-import java.util.Arrays;
-import java.util.Calendar;
-import java.util.List;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.Locale;
 
-/**
- * Los 4 tabs de estado filtran las 3 reservas mock comparando contra el
- * android:tag ("confirmed" | "pending" | "cancelled") de cada tarjeta.
- */
 public class BookingsFragment extends Fragment {
 
-    private List<TextView> tabs;
-    private List<View> bookingCards;
-    private String activeFilter = "all";
+    private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE; // "yyyy-MM-dd"
+    private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault());
 
-    public BookingsFragment() {
-        // Required empty public constructor
-    }
+    private AdminBookingsViewModel viewModel;
+    private BookingAdapter adapter;
+
+    public BookingsFragment() {}
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                              Bundle savedInstanceState) {
+                             Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_bookings, container, false);
     }
 
@@ -45,67 +53,113 @@ public class BookingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        TextView tabAll = view.findViewById(R.id.tabAll);
-        TextView tabPending = view.findViewById(R.id.tabPending);
-        TextView tabConfirmed = view.findViewById(R.id.tabConfirmed);
-        TextView tabCancelled = view.findViewById(R.id.tabCancelled);
-        tabs = Arrays.asList(tabAll, tabPending, tabConfirmed, tabCancelled);
+        viewModel = new ViewModelProvider(this).get(AdminBookingsViewModel.class);
 
-        bookingCards = Arrays.asList(
-                view.findViewById(R.id.cardBooking1),
-                view.findViewById(R.id.cardBooking2),
-                view.findViewById(R.id.cardBooking3));
+        RecyclerView rvBookings = view.findViewById(R.id.rvBookings);
+        rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new BookingAdapter(Collections.emptyList(), requireContext(),
+                new BookingAdapter.OnBookingClickListener() {
+                    @Override
+                    public void onBookingClick(Booking booking) {
+                        Bundle args = new Bundle();
+                        args.putInt(AdminReservationDetailFragment.ARG_BOOKING_ID, booking.getId());
+                        Navigation.findNavController(view).navigate(R.id.action_adminBookingsFragment_to_adminReservationDetailFragment, args);
+                    }
 
-        tabAll.setOnClickListener(v -> selectTab(tabAll, "all"));
-        tabPending.setOnClickListener(v -> selectTab(tabPending, "pending"));
-        tabConfirmed.setOnClickListener(v -> selectTab(tabConfirmed, "confirmed"));
-        tabCancelled.setOnClickListener(v -> selectTab(tabCancelled, "cancelled"));
+                    @Override
+                    public void onCallClick(Booking booking) {
+                        Toast.makeText(requireContext(), "Llamando a " + booking.getHuesped() + "…", Toast.LENGTH_SHORT).show();
+                    }
+                });
+        rvBookings.setAdapter(adapter);
 
-        setupActionRow(view.findViewById(R.id.actionRow1), bookingCards.get(0));
-        setupActionRow(view.findViewById(R.id.actionRow2), bookingCards.get(1));
-        setupActionRow(view.findViewById(R.id.actionRow3), bookingCards.get(2));
+        // LiveData: lista filtrada (estado + búsqueda + rango de fechas) calculada en el ViewModel
+        viewModel.getVisibles().observe(getViewLifecycleOwner(),
+                lista -> adapter.setItems(lista));
+
+        view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); viewModel.setEstado("all"); });
+        view.findViewById(R.id.tabPending).setOnClickListener(v -> { selectTab(view, R.id.tabPending); viewModel.setEstado("pending"); });
+        view.findViewById(R.id.tabConfirmed).setOnClickListener(v -> { selectTab(view, R.id.tabConfirmed); viewModel.setEstado("confirmed"); });
+        view.findViewById(R.id.tabCancelled).setOnClickListener(v -> { selectTab(view, R.id.tabCancelled); viewModel.setEstado("cancelled"); });
 
         view.findViewById(R.id.btnDateRange).setOnClickListener(v -> showDateRangePicker(view));
+
+        // Botones de rango rápido
+        view.findViewById(R.id.btnThisWeek).setOnClickListener(v ->
+                aplicarRango(view, inicioDeSemana(LocalDate.now()), LocalDate.now()));
+        view.findViewById(R.id.btnThisMonth).setOnClickListener(v ->
+                aplicarRango(view, LocalDate.now().withDayOfMonth(1), LocalDate.now()));
+        view.findViewById(R.id.btnLastWeek).setOnClickListener(v -> {
+            LocalDate inicioEstaSemana = inicioDeSemana(LocalDate.now());
+            aplicarRango(view, inicioEstaSemana.minusWeeks(1), inicioEstaSemana.minusDays(1));
+        });
+
+        // Buscador en vivo
+        EditText etSearch = view.findViewById(R.id.etSearchBooking);
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                viewModel.setQuery(s == null ? "" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
     }
 
-    private void selectTab(TextView selectedTab, String filter) {
-        activeFilter = filter;
-        for (TextView tab : tabs) {
-            boolean isSelected = tab == selectedTab;
-            tab.setBackgroundResource(isSelected ? R.drawable.bg_tab_active : 0);
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Refleja confirmaciones o cancelaciones hechas en el detalle
+        viewModel.cargarDatos();
+    }
+
+    private void selectTab(View root, int selectedId) {
+        int[] tabIds = {R.id.tabAll, R.id.tabPending, R.id.tabConfirmed, R.id.tabCancelled};
+        for (int id : tabIds) {
+            root.findViewById(id).setBackgroundResource(id == selectedId ? R.drawable.bg_tab_active : 0);
         }
-        applyFilter();
     }
 
-    private void applyFilter() {
-        for (View card : bookingCards) {
-            boolean matches = activeFilter.equals("all") || activeFilter.equals(card.getTag());
-            card.setVisibility(matches ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    private void setupActionRow(View actionRow, View card) {
-        ViewGroup row = (ViewGroup) actionRow;
-        TextView btnCall = (TextView) row.getChildAt(1);
-        TextView btnDetails = (TextView) row.getChildAt(3);
-        TextView guestName = (TextView) ((ViewGroup) ((ViewGroup) card).getChildAt(0)).getChildAt(0);
-
-        btnCall.setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Llamando a " + guestName.getText() + "…", Toast.LENGTH_SHORT).show());
-
-        btnDetails.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
-                .setTitle(guestName.getText())
-                .setMessage("Aquí se mostrará el detalle completo de la reserva (pago, huéspedes, notas).")
-                .setPositiveButton("Cerrar", null)
-                .show());
-    }
-
+    /**
+     * Calendario de rango de Material: toca una fecha, luego otra, y presiona ACEPTAR.
+     * Los millis del picker representan medianoche UTC de la fecha elegida, por eso se
+     * interpretan con ZoneOffset.UTC: así la fecha coincide con lo que se ve en pantalla.
+     */
     private void showDateRangePicker(View view) {
-        Calendar calendar = Calendar.getInstance();
-        new DatePickerDialog(requireContext(), (picker, year, month, dayOfMonth) -> {
-            TextView tvDateRange = view.findViewById(R.id.tvDateRange);
-            String label = String.format(Locale.getDefault(), "Desde %02d/%02d/%d", dayOfMonth, month + 1, year);
-            tvDateRange.setText(label);
-        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
+        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder
+                .dateRangePicker()
+                .setTitleText("Selecciona el rango de fechas")
+                .build();
+
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection == null || selection.first == null || selection.second == null) return;
+            LocalDate ini = millisALocalDate(selection.first);
+            LocalDate fin = millisALocalDate(selection.second);
+            aplicarRango(view, ini, fin);
+        });
+
+        picker.show(getChildFragmentManager(), "RANGO_FECHAS");
+    }
+
+    /** Aplica el rango al ViewModel y actualiza el texto del selector. */
+    private void aplicarRango(View view, LocalDate ini, LocalDate fin) {
+        viewModel.setRangoFechas(ini.format(ISO), fin.format(ISO));
+        TextView tv = view.findViewById(R.id.tvDateRange);
+        tv.setText("Del " + ini.format(DISPLAY) + " al " + fin.format(DISPLAY));
+    }
+
+    private static LocalDate inicioDeSemana(LocalDate fecha) {
+        // Lunes como primer día de la semana (ISO)
+        return fecha.with(DayOfWeek.MONDAY);
+    }
+
+    private static LocalDate millisALocalDate(long millis) {
+        return Instant.ofEpochMilli(millis)
+                .atZone(ZoneOffset.UTC)
+                .toLocalDate();
     }
 }

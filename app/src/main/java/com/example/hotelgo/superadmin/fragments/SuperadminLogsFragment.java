@@ -9,8 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.SuperadminLogAdapter;
+import com.example.hotelgo.data.SuperadminLogRepository;
 
 public class SuperadminLogsFragment extends Fragment {
 
@@ -25,15 +29,11 @@ public class SuperadminLogsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Evento para abrir el detalle del log
-        View.OnClickListener openLogDetails = v ->
-                Navigation.findNavController(v).navigate(R.id.action_logs_to_logDetails);
+        RecyclerView rvLogs = view.findViewById(R.id.rvLogs);
+        rvLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        view.findViewById(R.id.cardLog1).setOnClickListener(openLogDetails);
-        view.findViewById(R.id.cardLog2).setOnClickListener(openLogDetails);
-        view.findViewById(R.id.cardLog3).setOnClickListener(openLogDetails);
-        view.findViewById(R.id.cardLog4).setOnClickListener(openLogDetails);
-        view.findViewById(R.id.cardLog5).setOnClickListener(openLogDetails);
-        view.findViewById(R.id.cardLog6).setOnClickListener(openLogDetails);
+        rvLogs.setAdapter(new SuperadminLogAdapter(SuperadminLogRepository.getLogs(), requireContext(), log ->
+                Navigation.findNavController(view).navigate(R.id.action_logs_to_logDetails,
+                        SuperadminLogDetailsFragment.args(log.getId()))));
     }
 }

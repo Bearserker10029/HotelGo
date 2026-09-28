@@ -1,0 +1,45 @@
+package com.example.hotelgo.model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Servicio que ofrece el hotel (wifi, desayuno, spa…), gratuito o con costo. */
+public class HotelService {
+    private final int id;
+    private String name;
+    private String description;
+    private double price;
+    private boolean paid;
+    private final int iconRes;
+    private final List<String> imageUris = new ArrayList<>();
+
+    // Veces que se consumió: base del reporte de ingresos por servicios adicionales
+    private final int timesUsed;
+
+    public HotelService(int id, String name, String description, double price, boolean paid, int iconRes, int timesUsed) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.paid = paid;
+        this.iconRes = iconRes;
+        this.timesUsed = timesUsed;
+    }
+
+    public double getRevenue() {
+        return paid ? price * timesUsed : 0;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
+    public boolean isPaid() { return paid; }
+    public void setPaid(boolean paid) { this.paid = paid; }
+    public int getIconRes() { return iconRes; }
+    public List<String> getImageUris() { return imageUris; }
+    public int getTimesUsed() { return timesUsed; }
+}

@@ -11,15 +11,20 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.TripAdapter;
+import com.example.hotelgo.model.Trip;
 import com.google.android.material.switchmaterial.SwitchMaterial;
+
+import java.util.Arrays;
+import java.util.List;
 
 public class HomeFragment extends Fragment {
 
-    public HomeFragment() {
-        // Required empty public constructor
-    }
+    public HomeFragment() {}
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -36,25 +41,20 @@ public class HomeFragment extends Fragment {
 
         setupOnlineSwitch(view);
 
-        // Cada <include> representa un pedido de taxi "SOLICITADO" (mock).
-        // Tocar "Aceptar" simula la transición SOLICITADO -> ASIGNADO del plan
-        // y navega a la pantalla del viaje en curso.
-        View.OnClickListener acceptTrip = v -> {
+        List<Trip> viajes = Arrays.asList(
+                new Trip("Rodrigo Huamán", "#HG-001", "Aeropuerto Jorge Chávez", "Miraflores", "S/ 45", "12 km", "25 min"),
+                new Trip("Carmen Solís", "#HG-002", "San Isidro", "Barranco", "S/ 32", "8 km", "18 min"),
+                new Trip("Luis Torres", "#HG-003", "Miraflores", "Aeropuerto", "S/ 50", "14 km", "30 min"),
+                new Trip("Ana Vargas", "#HG-004", "La Molina", "San Borja", "S/ 28", "7 km", "15 min")
+        );
+
+        RecyclerView rvTrips = view.findViewById(R.id.rvTrips);
+        rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), trip -> {
             Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(view)
                     .navigate(R.id.action_driverHomeFragment_to_driverActiveTripFragment);
-        };
-
-        wireAcceptButton(view, R.id.includeTrip1, acceptTrip);
-        wireAcceptButton(view, R.id.includeTrip2, acceptTrip);
-        wireAcceptButton(view, R.id.includeTrip3, acceptTrip);
-    }
-
-    private void wireAcceptButton(View root, int includeId, View.OnClickListener listener) {
-        View tripCard = root.findViewById(includeId);
-        if (tripCard != null) {
-            tripCard.findViewById(R.id.btnAcceptTrip).setOnClickListener(listener);
-        }
+        }));
     }
 
     private void setupOnlineSwitch(View view) {

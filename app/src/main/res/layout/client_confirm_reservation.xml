@@ -69,6 +69,7 @@
                         android:layout_height="56dp"
                         android:background="@drawable/bg_photo_rounded_sm"
                         android:clipToOutline="true"
+                        android:id="@+id/imgConfirmHotel"
                         android:contentDescription="Kuntur Wasi Boutique"
                         android:scaleType="centerCrop"
                         android:src="@drawable/hotel_kuntur_wasi" />
@@ -83,6 +84,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:id="@+id/tvConfirmHotel"
                             android:text="Kuntur Wasi Boutique"
                             android:textColor="@color/hg_ink"
                             android:textSize="15sp"
@@ -92,6 +94,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
+                            android:id="@+id/tvConfirmRoom"
                             android:text="Habitación Doble Superior"
                             android:textColor="@color/hg_orange"
                             android:textSize="13sp" />
@@ -133,6 +136,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:id="@+id/tvConfirmDates"
                             android:text="Oct 15 – 18, 2025"
                             android:textColor="@color/hg_ink"
                             android:textSize="13sp"
@@ -161,6 +165,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:id="@+id/tvConfirmGuests"
                             android:text="2 Adultos"
                             android:textColor="@color/hg_ink"
                             android:textSize="13sp"
@@ -169,51 +174,12 @@
                 </LinearLayout>
 
                 <!-- Desglose de precio -->
-                <LinearLayout
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvPriceLines"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="3 noches × S/ 280"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="S/ 840.00"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="IGV (18%)"
-                        android:textColor="@color/hg_orange"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="S/ 151.20"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="13sp" />
-                </LinearLayout>
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false" />
 
                 <View
                     android:layout_width="match_parent"
@@ -240,6 +206,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/tvConfirmTotal"
                         android:text="S/ 991.20"
                         android:textColor="@color/hg_gold_dark"
                         android:textSize="20sp"
@@ -248,70 +215,27 @@
             </LinearLayout>
 
             <!-- Método de pago -->
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:text="Método de pago"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Método de pago"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnChangePayment"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Cambiar ›"
-                    android:textColor="@color/hg_gold_dark"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPayment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:background="@drawable/bg_card_outline_gold"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:contentDescription="Tarjeta"
-                    android:src="@drawable/ic_credit_card"
-                    android:tint="@color/hg_ink" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="Visa ending in 4521"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="14sp" />
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:contentDescription="Seleccionado"
-                    android:src="@drawable/ic_check_circle"
-                    android:tint="@color/hg_gold" />
-            </LinearLayout>
+                android:nestedScrollingEnabled="false" />
 
             <!-- Badge de seguridad -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="4dp"
                 android:background="@drawable/bg_badge_green"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
