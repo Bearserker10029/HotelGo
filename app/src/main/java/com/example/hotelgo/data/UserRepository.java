@@ -1,6 +1,8 @@
 package com.example.hotelgo.data;
 
 import com.example.hotelgo.model.User;
+import com.example.hotelgo.superadmin.ChipFilter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -23,6 +25,21 @@ public class UserRepository {
 
     public static List<User> getUsers() {
         return usuarios;
+    }
+
+    /**
+     * Filtro de la lista de usuarios: por rol ("Cliente", "Admin Hotel", "Taxista"; null = todos)
+     * y por texto en nombre o correo.
+     */
+    public static List<User> filter(String query, String rol) {
+        String q = ChipFilter.normalize(query);
+        List<User> result = new ArrayList<>();
+        for (User u : usuarios) {
+            if ((rol == null || rol.equals(u.getRol())) && ChipFilter.matches(q, u.getNombre(), u.getEmail())) {
+                result.add(u);
+            }
+        }
+        return result;
     }
 
     public static User findById(int id) {

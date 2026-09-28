@@ -43,6 +43,7 @@
                 android:tint="@color/hg_gray" />
 
             <EditText
+                android:id="@+id/etSearch"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -64,6 +65,7 @@
             android:scrollbars="none">
 
             <LinearLayout
+                android:id="@+id/layoutFilterChips"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -154,5 +156,19 @@
         android:paddingTop="20dp"
         android:paddingBottom="16dp"
         android:clipToPadding="false" />
+
+    <!-- Mensaje cuando la lista queda vacía (sin datos o por el filtro) -->
+    <TextView
+        android:id="@+id/tvEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:gravity="center"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:text="No hay resultados"
+        android:textColor="@color/hg_gray"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
 </LinearLayout>
