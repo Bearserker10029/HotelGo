@@ -9,6 +9,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
 
@@ -28,12 +29,14 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        View.OnClickListener comingSoon = v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
-
-        view.findViewById(R.id.menuPersonalInfo).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuVehicle).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuSettings).setOnClickListener(comingSoon);
+        view.findViewById(R.id.menuPersonalInfo).setOnClickListener(v -> 
+            Navigation.findNavController(view).navigate(R.id.action_driverProfileFragment_to_driverPersonalInfoFragment));
+            
+        view.findViewById(R.id.menuVehicle).setOnClickListener(v -> 
+            Navigation.findNavController(view).navigate(R.id.action_driverProfileFragment_to_driverVehicleFragment));
+            
+        view.findViewById(R.id.menuSettings).setOnClickListener(v -> 
+            Navigation.findNavController(view).navigate(R.id.action_driverProfileFragment_to_driverSettingsFragment));
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v ->
                 requireActivity().finish());

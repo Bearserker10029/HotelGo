@@ -60,7 +60,7 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
         holder.tvPrecio.setText("S/ 45"); // Mismo precio simulado para todos
         holder.tvOrigen.setText(trip.getHotel().getName());
         holder.tvDestino.setText(trip.getAirport().getName());
-        holder.tvDistancia.setText(trip.getAirport().getDistanceInfo());
+        holder.tvDistancia.setText(trip.getAirport().getDistance());
         holder.btnAceptar.setOnClickListener(v -> listener.onAccept(trip));
     }
 
