@@ -37,6 +37,7 @@ public class SuperadminHotelsFragment extends Fragment {
 
         // Obtenemos la lista desde el repositorio
         rvHotels.setAdapter(new SuperadminHotelAdapter(SuperadminHotelRepository.getHotels(), requireContext(), hotel ->
-                Navigation.findNavController(view).navigate(R.id.action_hotels_to_hotelDetails)));
+                Navigation.findNavController(view).navigate(R.id.action_hotels_to_hotelDetails,
+                        SuperadminHotelDetailsFragment.args(hotel.getId()))));
     }
 }

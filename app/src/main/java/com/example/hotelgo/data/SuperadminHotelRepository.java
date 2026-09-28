@@ -8,14 +8,26 @@ import java.util.List;
 public class SuperadminHotelRepository {
 
     private static final List<SuperadminHotel> hoteles = Arrays.asList(
-            new SuperadminHotel("Kuntur Wasi Boutique", "Cusco", 24, 4.8, "Activo", R.drawable.hotel_kuntur_wasi),
-            new SuperadminHotel("Casa Andina Select", "Miraflores", 86, 4.5, "Activo", R.drawable.hotel_casa_andina),
-            new SuperadminHotel("Hotel Colca Lodge", "Arequipa", 32, 0.0, "Pendiente", R.drawable.hotel_tierra_viva),
-            new SuperadminHotel("Tierra Viva Piura", "Piura", 45, 4.1, "Suspendido", R.drawable.hotel_tierra_viva), // NUEVO CASO
-            new SuperadminHotel("Máncora Beach House", "Máncora", 18, 4.7, "Activo", R.drawable.hotel_palacio_inka)
+            new SuperadminHotel(1, "Kuntur Wasi Boutique", "Cusco", 24, 4.8, "Activo", R.drawable.hotel_kuntur_wasi,
+                    186, 78, 45200),
+            new SuperadminHotel(2, "Casa Andina Select", "Miraflores", 86, 4.5, "Activo", R.drawable.hotel_casa_andina,
+                    412, 71, 98350),
+            new SuperadminHotel(3, "Hotel Colca Lodge", "Arequipa", 32, 0.0, "Pendiente", R.drawable.hotel_tierra_viva,
+                    0, 0, 0),
+            new SuperadminHotel(4, "Tierra Viva Piura", "Piura", 45, 4.1, "Suspendido", R.drawable.hotel_tierra_viva, // NUEVO CASO
+                    23, 12, 6900),
+            new SuperadminHotel(5, "Máncora Beach House", "Máncora", 18, 4.7, "Activo", R.drawable.hotel_palacio_inka,
+                    97, 84, 38800)
     );
 
     public static List<SuperadminHotel> getHotels() {
         return hoteles;
+    }
+
+    public static SuperadminHotel findById(int id) {
+        for (SuperadminHotel h : hoteles) {
+            if (h.getId() == id) return h;
+        }
+        return hoteles.get(0);
     }
 }

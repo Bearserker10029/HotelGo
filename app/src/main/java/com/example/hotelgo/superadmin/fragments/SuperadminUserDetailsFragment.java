@@ -14,8 +14,18 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.model.User;
 
 public class SuperadminUserDetailsFragment extends Fragment {
+
+    public static final String ARG_USER_ID = "userId";
+
+    public static Bundle args(int userId) {
+        Bundle args = new Bundle();
+        args.putInt(ARG_USER_ID, userId);
+        return args;
+    }
 
     @Nullable
     @Override
@@ -28,6 +38,18 @@ public class SuperadminUserDetailsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Usuario tocado en la lista
+        int userId = getArguments() != null ? getArguments().getInt(ARG_USER_ID, 1) : 1;
+        User user = UserRepository.findById(userId);
+
+        ((TextView) view.findViewById(R.id.tvUserName)).setText(user.getNombre());
+        ((TextView) view.findViewById(R.id.tvUserEmail)).setText(user.getEmail());
+        ((TextView) view.findViewById(R.id.tvUserRole)).setText(user.getRol());
+        ((TextView) view.findViewById(R.id.tvUserHotel)).setText(
+                user.getHotelAsignado() != null ? user.getHotelAsignado() : "No aplica");
+        ((TextView) view.findViewById(R.id.tvUserRegistered)).setText(user.getFechaRegistro());
+        ((TextView) view.findViewById(R.id.tvUserLastLogin)).setText(user.getUltimoLogin());
+
         // Volver a la lista de usuarios
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
@@ -36,16 +58,21 @@ public class SuperadminUserDetailsFragment extends Fragment {
         SwitchCompat switchUserStatus = view.findViewById(R.id.switchUserStatus);
         TextView tvAccountStatus = view.findViewById(R.id.tvAccountStatus);
 
+        // Estado inicial del usuario (sin disparar el Toast)
+        switchUserStatus.setChecked(user.isActivo());
+        pintarEstado(tvAccountStatus, user.isActivo());
+
         switchUserStatus.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (isChecked) {
-                tvAccountStatus.setText("Activo");
-                tvAccountStatus.setTextColor(requireContext().getColor(R.color.hg_green));
-                Toast.makeText(requireContext(), "Usuario activado", Toast.LENGTH_SHORT).show();
-            } else {
-                tvAccountStatus.setText("Suspendido");
-                tvAccountStatus.setTextColor(requireContext().getColor(R.color.hg_red));
-                Toast.makeText(requireContext(), "Usuario suspendido", Toast.LENGTH_SHORT).show();
-            }
+            // El Superadmin activa o desactiva la cuenta; la lista lo refleja al volver
+            user.setActivo(isChecked);
+            pintarEstado(tvAccountStatus, isChecked);
+            Toast.makeText(requireContext(), isChecked ? "Usuario activado" : "Usuario suspendido",
+                    Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private void pintarEstado(TextView tvAccountStatus, boolean activo) {
+        tvAccountStatus.setText(activo ? "Activo" : "Suspendido");
+        tvAccountStatus.setTextColor(requireContext().getColor(activo ? R.color.hg_green : R.color.hg_red));
     }
 }

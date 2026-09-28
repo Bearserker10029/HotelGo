@@ -65,12 +65,14 @@
                     android:orientation="horizontal">
 
                     <View
+                        android:id="@+id/viewLogDot"
                         android:layout_width="10dp"
                         android:layout_height="10dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_dot_solid_red" />
 
                     <TextView
+                        android:id="@+id/tvLogType"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -81,6 +83,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvLogAction"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -89,6 +92,7 @@
                     android:textSize="15sp" />
 
                 <TextView
+                    android:id="@+id/tvLogDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -129,6 +133,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvLogDate"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -158,6 +163,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvLogUser"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -187,6 +193,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvLogModule"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"

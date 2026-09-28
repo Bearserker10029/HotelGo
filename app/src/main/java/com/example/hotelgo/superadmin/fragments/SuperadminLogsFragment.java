@@ -33,6 +33,7 @@ public class SuperadminLogsFragment extends Fragment {
         rvLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         rvLogs.setAdapter(new SuperadminLogAdapter(SuperadminLogRepository.getLogs(), requireContext(), log ->
-                Navigation.findNavController(view).navigate(R.id.action_logs_to_logDetails)));
+                Navigation.findNavController(view).navigate(R.id.action_logs_to_logDetails,
+                        SuperadminLogDetailsFragment.args(log.getId()))));
     }
 }

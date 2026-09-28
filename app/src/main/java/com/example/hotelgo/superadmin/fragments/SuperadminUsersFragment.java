@@ -34,6 +34,7 @@ public class SuperadminUsersFragment extends Fragment {
 
         // Obtenemos los datos directamente del Repository
         rvUsers.setAdapter(new UserAdapter(UserRepository.getUsers(), requireContext(), user ->
-                Navigation.findNavController(view).navigate(R.id.action_users_to_userDetails)));
+                Navigation.findNavController(view).navigate(R.id.action_users_to_userDetails,
+                        SuperadminUserDetailsFragment.args(user.getId()))));
     }
 }

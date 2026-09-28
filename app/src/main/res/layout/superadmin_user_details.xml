@@ -72,6 +72,7 @@
                 </FrameLayout>
 
                 <TextView
+                    android:id="@+id/tvUserName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -81,6 +82,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvUserEmail"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -89,6 +91,7 @@
                     android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/tvUserRole"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -179,6 +182,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvUserHotel"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -208,6 +212,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvUserRegistered"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -237,6 +242,7 @@
                         android:textSize="13sp" />
 
                     <TextView
+                        android:id="@+id/tvUserLastLogin"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
