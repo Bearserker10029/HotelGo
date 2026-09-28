@@ -8,27 +8,33 @@ public class Booking {
     private String fechaCheckout;
     private String estado;
 
+    // Fechas en ISO "yyyy-MM-dd" para filtrar por rango (no dependen del formato de display)
+    private String fechaCheckinIso;
+    private String fechaCheckoutIso;
+
     // Datos extendidos para el detalle de la reserva
     private String codigo;
     private String huespedes;
     private String telefono;
     private double total;
 
+    /** Constructor legacy: solo guarda fechas de display; el filtro por rango queda deshabilitado. */
     public Booking(int id, String huesped, String habitacion, String fechaCheckin, String fechaCheckout, String estado) {
+        this(id, huesped, habitacion, fechaCheckin, fechaCheckout, null, null, estado,
+                String.format(java.util.Locale.US, "HG-%05d", 40000 + id), "2 Adultos", "987654321", 0);
+    }
+
+    public Booking(int id, String huesped, String habitacion, String fechaCheckin, String fechaCheckout,
+                   String fechaCheckinIso, String fechaCheckoutIso, String estado,
+                   String codigo, String huespedes, String telefono, double total) {
         this.id = id;
         this.huesped = huesped;
         this.habitacion = habitacion;
         this.fechaCheckin = fechaCheckin;
         this.fechaCheckout = fechaCheckout;
+        this.fechaCheckinIso = fechaCheckinIso;
+        this.fechaCheckoutIso = fechaCheckoutIso;
         this.estado = estado;
-        this.codigo = String.format(java.util.Locale.US, "HG-%05d", 40000 + id);
-        this.huespedes = "2 Adultos";
-        this.telefono = "987654321";
-    }
-
-    public Booking(int id, String huesped, String habitacion, String fechaCheckin, String fechaCheckout, String estado,
-                   String codigo, String huespedes, String telefono, double total) {
-        this(id, huesped, habitacion, fechaCheckin, fechaCheckout, estado);
         this.codigo = codigo;
         this.huespedes = huespedes;
         this.telefono = telefono;
@@ -40,6 +46,8 @@ public class Booking {
     public String getHabitacion() { return habitacion; }
     public String getFechaCheckin() { return fechaCheckin; }
     public String getFechaCheckout() { return fechaCheckout; }
+    public String getFechaCheckinIso() { return fechaCheckinIso; }
+    public String getFechaCheckoutIso() { return fechaCheckoutIso; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
     public String getCodigo() { return codigo; }

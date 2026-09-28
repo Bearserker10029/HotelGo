@@ -1,6 +1,5 @@
 package com.example.hotelgo.admin.fragments;
 
-import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -13,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
@@ -23,11 +23,20 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.BookingAdapter;
 import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
 import com.example.hotelgo.model.Booking;
+import com.google.android.material.datepicker.MaterialDatePicker;
 
-import java.util.Calendar;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.Locale;
 
 public class BookingsFragment extends Fragment {
+
+    private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE; // "yyyy-MM-dd"
+    private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd/MM", Locale.getDefault());
 
     private AdminBookingsViewModel viewModel;
     private BookingAdapter adapter;
@@ -36,7 +45,7 @@ public class BookingsFragment extends Fragment {
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                              Bundle savedInstanceState) {
+                             Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_bookings, container, false);
     }
 
@@ -48,7 +57,7 @@ public class BookingsFragment extends Fragment {
 
         RecyclerView rvBookings = view.findViewById(R.id.rvBookings);
         rvBookings.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new BookingAdapter(java.util.Collections.emptyList(), requireContext(),
+        adapter = new BookingAdapter(Collections.emptyList(), requireContext(),
                 new BookingAdapter.OnBookingClickListener() {
                     @Override
                     public void onBookingClick(Booking booking) {
@@ -64,7 +73,7 @@ public class BookingsFragment extends Fragment {
                 });
         rvBookings.setAdapter(adapter);
 
-        // LiveData: lista filtrada (estado + búsqueda) calculada en el ViewModel
+        // LiveData: lista filtrada (estado + búsqueda + rango de fechas) calculada en el ViewModel
         viewModel.getVisibles().observe(getViewLifecycleOwner(),
                 lista -> adapter.setItems(lista));
 
@@ -75,7 +84,17 @@ public class BookingsFragment extends Fragment {
 
         view.findViewById(R.id.btnDateRange).setOnClickListener(v -> showDateRangePicker(view));
 
-        // Buscador en vivo (id agregado al XML: etSearchBooking)
+        // Botones de rango rápido
+        view.findViewById(R.id.btnThisWeek).setOnClickListener(v ->
+                aplicarRango(view, inicioDeSemana(LocalDate.now()), LocalDate.now()));
+        view.findViewById(R.id.btnThisMonth).setOnClickListener(v ->
+                aplicarRango(view, LocalDate.now().withDayOfMonth(1), LocalDate.now()));
+        view.findViewById(R.id.btnLastWeek).setOnClickListener(v -> {
+            LocalDate inicioEstaSemana = inicioDeSemana(LocalDate.now());
+            aplicarRango(view, inicioEstaSemana.minusWeeks(1), inicioEstaSemana.minusDays(1));
+        });
+
+        // Buscador en vivo
         EditText etSearch = view.findViewById(R.id.etSearchBooking);
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -105,12 +124,42 @@ public class BookingsFragment extends Fragment {
         }
     }
 
+    /**
+     * Calendario de rango de Material: toca una fecha, luego otra, y presiona ACEPTAR.
+     * Los millis del picker representan medianoche UTC de la fecha elegida, por eso se
+     * interpretan con ZoneOffset.UTC: así la fecha coincide con lo que se ve en pantalla.
+     */
     private void showDateRangePicker(View view) {
-        Calendar calendar = Calendar.getInstance();
-        new DatePickerDialog(requireContext(), (picker, year, month, dayOfMonth) -> {
-            TextView tvDateRange = view.findViewById(R.id.tvDateRange);
-            String label = String.format(Locale.getDefault(), "Desde %02d/%02d/%d", dayOfMonth, month + 1, year);
-            tvDateRange.setText(label);
-        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
+        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder
+                .dateRangePicker()
+                .setTitleText("Selecciona el rango de fechas")
+                .build();
+
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection == null || selection.first == null || selection.second == null) return;
+            LocalDate ini = millisALocalDate(selection.first);
+            LocalDate fin = millisALocalDate(selection.second);
+            aplicarRango(view, ini, fin);
+        });
+
+        picker.show(getChildFragmentManager(), "RANGO_FECHAS");
+    }
+
+    /** Aplica el rango al ViewModel y actualiza el texto del selector. */
+    private void aplicarRango(View view, LocalDate ini, LocalDate fin) {
+        viewModel.setRangoFechas(ini.format(ISO), fin.format(ISO));
+        TextView tv = view.findViewById(R.id.tvDateRange);
+        tv.setText("Del " + ini.format(DISPLAY) + " al " + fin.format(DISPLAY));
+    }
+
+    private static LocalDate inicioDeSemana(LocalDate fecha) {
+        // Lunes como primer día de la semana (ISO)
+        return fecha.with(DayOfWeek.MONDAY);
+    }
+
+    private static LocalDate millisALocalDate(long millis) {
+        return Instant.ofEpochMilli(millis)
+                .atZone(ZoneOffset.UTC)
+                .toLocalDate();
     }
 }
