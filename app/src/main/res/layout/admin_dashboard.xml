@@ -74,6 +74,7 @@
                 android:id="@+id/cardCheckoutAlert"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_btn_orange"
                 android:gravity="center_vertical"
@@ -151,7 +152,7 @@
                     android:background="@drawable/bg_card"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:padding="12dp">
 
                     <FrameLayout
                         android:layout_width="64dp"
@@ -183,7 +184,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:letterSpacing="0.06"
+                            android:letterSpacing="0.02"
                             android:text="OCUPACIÓN"
                             android:textColor="@color/hg_gold_dark"
                             android:textSize="11sp"
@@ -193,7 +194,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="ADMIN"
+                            android:text="Hoy"
                             android:textColor="@color/hg_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
