@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -45,7 +46,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="Calendario"
                 android:src="@drawable/ic_calendar"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
 
             <TextView
                 android:id="@+id/tvDateRange"
@@ -63,7 +64,7 @@
                 android:layout_height="20dp"
                 android:contentDescription="Cambiar fechas"
                 android:src="@drawable/ic_chevron_down"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
 
         <!-- Botones de rango rápido -->
@@ -119,6 +120,29 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- Buscador -->
+        <EditText
+            android:id="@+id/etSearchBooking"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/bg_search"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="10dp"
+            android:drawableTint="@color/hg_gold_dark"
+            android:hint="Buscar por huésped o habitación..."
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:singleLine="true"
+            android:textColor="@color/hg_ink"
+            android:textColorHint="@color/hg_gray"
+            android:textSize="14sp" />
 
         <!-- Tabs de estado -->
         <LinearLayout
@@ -182,28 +206,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Buscador -->
-        <EditText
-            android:id="@+id/etSearchBooking"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_search"
-            android:drawableStart="@drawable/ic_search"
-            android:drawablePadding="10dp"
-            android:drawableTint="@color/hg_gold_dark"
-            android:hint="Buscar por huésped o habitación..."
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:singleLine="true"
-            android:textColor="@color/hg_ink"
-            android:textColorHint="@color/hg_gray"
-            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- RecyclerView: bookings -->
