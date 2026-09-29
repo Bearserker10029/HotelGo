@@ -19,7 +19,15 @@ public class SuperadminHotelRepository {
             new SuperadminHotel(4, "Tierra Viva Piura", "Piura", 45, 4.1, "Suspendido", R.drawable.hotel_tierra_viva, // NUEVO CASO
                     23, 12, 6900),
             new SuperadminHotel(5, "Máncora Beach House", "Máncora", 18, 4.7, "Activo", R.drawable.hotel_palacio_inka,
-                    97, 84, 38800)
+                    97, 84, 38800),
+            new SuperadminHotel(6, "Sunrise Lima", "Lima", 60, 0.0, "Pendiente", R.drawable.hotel_casa_andina,
+                    0, 0, 0),
+            new SuperadminHotel(7, "Libertador Lago Titicaca", "Puno", 74, 4.6, "Activo", R.drawable.hotel_mirador_apus,
+                    268, 69, 71400),
+            new SuperadminHotel(8, "Paracas Bay Resort", "Paracas", 52, 4.4, "Activo", R.drawable.hotel_mancora_beach,
+                    154, 66, 52300),
+            new SuperadminHotel(9, "Inkaterra Selva", "Puerto Maldonado", 28, 4.3, "Suspendido", R.drawable.hotel_tierra_viva,
+                    31, 18, 9800)
     );
 
     public static List<SuperadminHotel> getHotels() {

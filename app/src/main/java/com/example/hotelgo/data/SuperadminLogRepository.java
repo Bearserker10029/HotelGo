@@ -30,7 +30,19 @@ public class SuperadminLogRepository {
                     "27 Sep 2026 - 08:51 (PET)", "Autenticación"),
             new SuperadminLog(6, "Lucía Fernández", "Hace 3h", "Modificó reserva #4821", SuperadminLog.TYPE_WARNING,
                     "La cliente cambió las fechas de su reserva #4821 del 02–05 Oct al 03–06 Oct.",
-                    "27 Sep 2026 - 07:30 (PET)", "Reservas")
+                    "27 Sep 2026 - 07:30 (PET)", "Reservas"),
+            new SuperadminLog(7, "Jorge Paredes", "Hace 4h", "Inicio de sesión exitoso", SuperadminLog.TYPE_SUCCESS,
+                    "El administrador del hotel Libertador Lago Titicaca inició sesión desde la app móvil.",
+                    "27 Sep 2026 - 06:12 (PET)", "Autenticación"),
+            new SuperadminLog(8, "Sistema", "Hace 5h", "Fallo al enviar notificaciones", SuperadminLog.TYPE_ERROR,
+                    "El servicio de notificaciones no respondió al enviar 14 avisos de check-in. Se reintentará automáticamente.",
+                    "27 Sep 2026 - 05:40 (PET)", "Notification Service"),
+            new SuperadminLog(9, "Superadmin", "Hace 6h", "Suspendió el hotel Inkaterra Selva", SuperadminLog.TYPE_SYSTEM,
+                    "El hotel Inkaterra Selva fue suspendido por incumplir el mínimo de fotos requerido.",
+                    "27 Sep 2026 - 04:55 (PET)", "Gestión de hoteles"),
+            new SuperadminLog(10, "Rosa Huamán", "Hace 7h", "Actualizó su vehículo", SuperadminLog.TYPE_WARNING,
+                    "La taxista cambió los datos de su vehículo: Kia Rio Rojo, placa A7K-903.",
+                    "27 Sep 2026 - 03:30 (PET)", "Perfil de taxista")
     );
 
     public static List<SuperadminLog> getLogs() {

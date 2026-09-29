@@ -76,6 +76,12 @@ public class RoomRepository {
         adminRooms.add(new Room("Hab. 305", "Lux", "S/ 520", "occupied", 3, 1, 52));
         adminRooms.add(new Room("Hab. 108", "Estándar", "S/ 190", "maintenance", 2, 0, 20));
         adminRooms.add(new Room("Hab. 204", "Deluxe Vista", "S/ 380", "occupied", 2, 1, 36));
+        adminRooms.add(new Room("Hab. 103", "Económica", "S/ 150", "occupied", 1, 0, 16));
+        adminRooms.add(new Room("Hab. 105", "Estándar", "S/ 190", "available", 2, 0, 20));
+        adminRooms.add(new Room("Hab. 202", "Deluxe Vista", "S/ 380", "occupied", 2, 1, 36));
+        adminRooms.add(new Room("Hab. 205", "Doble Superior", "S/ 280", "available", 2, 1, 28));
+        adminRooms.add(new Room("Hab. 302", "Suite", "S/ 450", "available", 2, 2, 45));
+        adminRooms.add(new Room("Hab. 303", "Lux", "S/ 520", "maintenance", 3, 1, 52));
     }
 
     public static synchronized List<Room> getAdminRooms() {

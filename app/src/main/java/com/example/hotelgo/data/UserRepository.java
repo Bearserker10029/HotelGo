@@ -20,7 +20,19 @@ public class UserRepository {
             new User(5, "Manuel Torres", "manuel.t@email.com", "Admin Hotel", false,
                     "Tierra Viva Piura", "14 Nov 2024", "Hace 3 semanas"),
             new User(6, "Rosa Mamani", "rosa.m@email.com", "Cliente", true,
-                    null, "02 Sep 2026", "Hace 4 días")
+                    null, "02 Sep 2026", "Hace 4 días"),
+            new User(7, "Miguel Condori", "miguel.c@email.com", "Taxista", true,
+                    null, "18 Feb 2025", "Hace 30 minutos"),
+            new User(8, "Rosa Huamán", "rosa.h@email.com", "Taxista", true,
+                    null, "09 Abr 2025", "Hace 3 horas"),
+            new User(9, "Andrea Salas", "andrea.s@email.com", "Cliente", true,
+                    null, "21 Ago 2026", "Hace 1 día"),
+            new User(10, "Jorge Paredes", "jorge@libertador.com", "Admin Hotel", true,
+                    "Libertador Lago Titicaca", "03 Mar 2025", "Hace 2 horas"),
+            new User(11, "Valeria Quispe", "valeria.q@email.com", "Cliente", false,
+                    null, "15 Jun 2026", "Hace 2 meses"),
+            new User(12, "Luis Camacho", "luis@paracasbay.com", "Admin Hotel", true,
+                    "Paracas Bay Resort", "27 Oct 2025", "Ayer")
     );
 
     public static List<User> getUsers() {
