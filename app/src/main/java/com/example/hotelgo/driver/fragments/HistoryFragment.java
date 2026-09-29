@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -41,6 +42,10 @@ public class HistoryFragment extends Fragment {
                 new TripRecord("TX-2025-0829", "Aeropuerto Alejandro Velasco Astete → Mirador de los Apus", "Ayer, 10:20 am • Completado", 45),
                 new TripRecord("TX-2025-0824", "Kuntur Wasi Boutique → Aeropuerto Alejandro Velasco Astete", "Sáb, 06:10 pm • Completado", 45),
                 new TripRecord("TX-2025-0820", "Casa Andina Premium → Aeropuerto de Chinchero", "Sáb, 08:00 am • Completado", 60));
+
+        view.findViewById(R.id.llRatingBadge).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(
+                        R.id.action_driverHistoryFragment_to_driverRatingsFragment));
 
         RecyclerView rvTripHistory = view.findViewById(R.id.rvTripHistory);
         rvTripHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
