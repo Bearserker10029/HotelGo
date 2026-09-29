@@ -10,21 +10,21 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.model.TripRecord;
 
 import java.util.List;
 
 public class TripHistoryAdapter extends RecyclerView.Adapter<TripHistoryAdapter.TripHistoryViewHolder> {
 
     public interface OnTripClickListener {
-        void onTripClick(TaxiService trip);
+        void onTripClick(TripRecord trip);
     }
 
-    private final List<TaxiService> lista;
+    private final List<TripRecord> lista;
     private final Context context;
     private final OnTripClickListener listener;
 
-    public TripHistoryAdapter(List<TaxiService> lista, Context context, OnTripClickListener listener) {
+    public TripHistoryAdapter(List<TripRecord> lista, Context context, OnTripClickListener listener) {
         this.lista = lista;
         this.context = context;
         this.listener = listener;
@@ -50,10 +50,10 @@ public class TripHistoryAdapter extends RecyclerView.Adapter<TripHistoryAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull TripHistoryViewHolder holder, int position) {
-        TaxiService t = lista.get(position);
-        holder.tvRuta.setText(t.getHotel().getName() + " → " + t.getAirport().getName());
-        holder.tvFecha.setText("Ayer, 04:45 pm"); // Fecha simulada para el historial
-        holder.tvMonto.setText("S/ 45");
+        TripRecord t = lista.get(position);
+        holder.tvRuta.setText(t.getRoute());
+        holder.tvFecha.setText(t.getDate());
+        holder.tvMonto.setText(String.format(java.util.Locale.US, "S/ %.0f", t.getAmount()));
         
         holder.itemView.setOnClickListener(v -> listener.onTripClick(t));
     }
