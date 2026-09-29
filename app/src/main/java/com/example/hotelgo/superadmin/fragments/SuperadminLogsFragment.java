@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,8 +16,24 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminLogAdapter;
 import com.example.hotelgo.data.SuperadminLogRepository;
+import com.example.hotelgo.model.SuperadminLog;
+import com.example.hotelgo.superadmin.ChipFilter;
+
+import java.util.List;
 
 public class SuperadminLogsFragment extends Fragment {
+
+    // Categoría de cada chip, en el orden del layout: Todos, Login, Cambios, Errores
+    private static final String[] CATEGORIAS = {
+            null,
+            SuperadminLogRepository.CATEGORY_LOGIN,
+            SuperadminLogRepository.CATEGORY_CHANGES,
+            SuperadminLogRepository.CATEGORY_ERRORS
+    };
+
+    private int chipSeleccionado = 0;
+    private RecyclerView rvLogs;
+    private EditText etSearch;
 
     @Nullable
     @Override
@@ -29,11 +46,25 @@ public class SuperadminLogsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        RecyclerView rvLogs = view.findViewById(R.id.rvLogs);
+        rvLogs = view.findViewById(R.id.rvLogs);
         rvLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
+        etSearch = view.findViewById(R.id.etSearch);
 
-        rvLogs.setAdapter(new SuperadminLogAdapter(SuperadminLogRepository.getLogs(), requireContext(), log ->
-                Navigation.findNavController(view).navigate(R.id.action_logs_to_logDetails,
+        ChipFilter.bindChips(view.findViewById(R.id.layoutFilterChips), chipSeleccionado, index -> {
+            chipSeleccionado = index;
+            mostrarLogs();
+        });
+        ChipFilter.bindSearch(etSearch, this::mostrarLogs);
+        mostrarLogs();
+    }
+
+    private void mostrarLogs() {
+        List<SuperadminLog> logs =
+                SuperadminLogRepository.filter(etSearch.getText().toString(), CATEGORIAS[chipSeleccionado]);
+        rvLogs.setAdapter(new SuperadminLogAdapter(logs, requireContext(), log ->
+                Navigation.findNavController(requireView()).navigate(R.id.action_logs_to_logDetails,
                         SuperadminLogDetailsFragment.args(log.getId()))));
+        ChipFilter.showEmpty(rvLogs, requireView().findViewById(R.id.tvEmpty), logs.size(),
+                "No hay eventos con este filtro.");
     }
 }

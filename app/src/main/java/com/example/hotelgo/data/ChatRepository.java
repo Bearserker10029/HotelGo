@@ -22,11 +22,27 @@ public class ChatRepository {
 
         String appClient = ReservationRepository.findById(1).getCode();
         List<ChatMessage> harold = new ArrayList<>();
+        harold.add(new ChatMessage(ChatMessage.FROM_CLIENT,
+                "Buenas tardes, llegamos mañana en el vuelo de las 11:30. ¿Podemos hacer check-in temprano?", now - 50 * hour));
+        harold.add(new ChatMessage(ChatMessage.FROM_HOTEL,
+                "Buenas tardes, Harold. Haremos lo posible; si la habitación no está lista puede esperar en el lounge.", now - 49 * hour));
+        harold.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Perfecto, muchas gracias.", now - 49 * hour + 10 * 60 * 1000));
         harold.add(new ChatMessage(ChatMessage.FROM_HOTEL,
                 "¡Bienvenido! Su habitación estará lista desde las 13:00. Cualquier consulta, escríbanos por aquí.", now - 26 * hour));
+        harold.add(new ChatMessage(ChatMessage.FROM_CLIENT,
+                "¿Nos recomiendan un restaurante cerca para cenar comida cusqueña?", now - 22 * hour));
+        harold.add(new ChatMessage(ChatMessage.FROM_HOTEL,
+                "Le recomendamos Pachapapa, en San Blas, a 8 minutos a pie. Si desea le hacemos la reserva.", now - 21 * hour));
+        harold.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Sí, por favor, para dos personas a las 8 pm.", now - 21 * hour + 5 * 60 * 1000));
         harold.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Hola, ¿pueden guardar mis maletas hasta la tarde?", now - 3 * hour));
         harold.add(new ChatMessage(ChatMessage.FROM_HOTEL, "Claro, déjelas en recepción y se las guardamos sin costo.", now - 2 * hour));
         conversations.put(appClient, harold);
+
+        // Reserva futura en Máncora: el hotel escribió primero
+        List<ChatMessage> mancora = new ArrayList<>();
+        mancora.add(new ChatMessage(ChatMessage.FROM_HOTEL,
+                "¡Hola! ¿Desea que le reservemos una clase de surf para el día de su llegada?", now - 2 * hour));
+        conversations.put(ReservationRepository.findById(4).getCode(), mancora);
 
         List<ChatMessage> jorge = new ArrayList<>();
         jorge.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Buenas, llego en el vuelo de las 13:20. ¿Tienen transfer?", now - 5 * hour));

@@ -32,6 +32,34 @@
         android:id="@+id/driverProfileFragment"
         android:name="com.example.hotelgo.driver.fragments.ProfileFragment"
         android:label="Perfil"
-        tools:layout="@layout/driver_profile" />
+        tools:layout="@layout/driver_profile">
+        <action
+            android:id="@+id/action_driverProfileFragment_to_driverPersonalInfoFragment"
+            app:destination="@id/driverPersonalInfoFragment" />
+        <action
+            android:id="@+id/action_driverProfileFragment_to_driverVehicleFragment"
+            app:destination="@id/driverVehicleFragment" />
+        <action
+            android:id="@+id/action_driverProfileFragment_to_driverSettingsFragment"
+            app:destination="@id/driverSettingsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/driverPersonalInfoFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverPersonalInfoFragment"
+        android:label="Mis Datos"
+        tools:layout="@layout/driver_personal_info" />
+
+    <fragment
+        android:id="@+id/driverVehicleFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverVehicleFragment"
+        android:label="Mi Vehículo"
+        tools:layout="@layout/driver_vehicle" />
+
+    <fragment
+        android:id="@+id/driverSettingsFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverSettingsFragment"
+        android:label="Configuración"
+        tools:layout="@layout/driver_settings" />
 
 </navigation>

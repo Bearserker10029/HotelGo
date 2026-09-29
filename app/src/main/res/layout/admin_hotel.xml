@@ -94,23 +94,23 @@
             android:layout_marginTop="22dp"
             android:text="INFORMACIÓN DEL HOTEL" />
 
-        <LinearLayout
-            android:id="@+id/layoutInfoRows"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvInfoRows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:orientation="vertical" />
+            android:nestedScrollingEnabled="false" />
 
         <TextView
             style="@style/HgFieldLabel"
             android:layout_marginTop="12dp"
             android:text="OPERACIÓN" />
 
-        <LinearLayout
-            android:id="@+id/layoutOperationRows"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvOperationRows"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:orientation="vertical" />
+            android:nestedScrollingEnabled="false" />
     </LinearLayout>
 </ScrollView>

@@ -83,105 +83,13 @@
         </LinearLayout>
 
         <!-- Settings Options -->
-        <LinearLayout
-            android:id="@+id/llOptions"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvProfileOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
-            android:orientation="vertical"
-            app:layout_constraintTop_toBottomOf="@id/llProfileHeader">
-
-            <!-- Personal Info -->
-            <LinearLayout
-                android:id="@+id/menuPersonalInfo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp"
-                android:layout_marginBottom="12dp">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_person"
-                    app:tint="@color/hg_ink" />
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Información Personal"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="16sp" />
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_arrow_right"
-                    app:tint="@color/hg_gray" />
-            </LinearLayout>
-
-            <!-- Vehicle Info -->
-            <LinearLayout
-                android:id="@+id/menuVehicle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp"
-                android:layout_marginBottom="12dp">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_taxi"
-                    app:tint="@color/hg_ink" />
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Mi Vehículo"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="16sp" />
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_arrow_right"
-                    app:tint="@color/hg_gray" />
-            </LinearLayout>
-            
-            <!-- Settings -->
-            <LinearLayout
-                android:id="@+id/menuSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp"
-                android:layout_marginBottom="12dp">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_help"
-                    app:tint="@color/hg_ink" />
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Configuración"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="16sp" />
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_arrow_right"
-                    app:tint="@color/hg_gray" />
-            </LinearLayout>
-
-        </LinearLayout>
+            android:nestedScrollingEnabled="false"
+            app:layout_constraintTop_toBottomOf="@id/llProfileHeader" />
 
         <TextView
             android:id="@+id/btnLogout"
@@ -195,7 +103,7 @@
             android:textColor="@color/hg_gold_dark"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:layout_constraintTop_toBottomOf="@id/llOptions" />
+            app:layout_constraintTop_toBottomOf="@id/rvProfileOptions" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

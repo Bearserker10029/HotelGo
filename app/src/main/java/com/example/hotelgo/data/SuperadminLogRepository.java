@@ -1,10 +1,16 @@
 package com.example.hotelgo.data;
 
 import com.example.hotelgo.model.SuperadminLog;
+import com.example.hotelgo.superadmin.ChipFilter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public class SuperadminLogRepository {
+
+    public static final String CATEGORY_LOGIN = "LOGIN";
+    public static final String CATEGORY_CHANGES = "CHANGES";
+    public static final String CATEGORY_ERRORS = "ERRORS";
 
     private static final List<SuperadminLog> logs = Arrays.asList(
             new SuperadminLog(1, "Carmen Solís", "Hace 5 min", "Inicio de sesión exitoso", SuperadminLog.TYPE_SUCCESS,
@@ -29,6 +35,32 @@ public class SuperadminLogRepository {
 
     public static List<SuperadminLog> getLogs() {
         return logs;
+    }
+
+    /**
+     * Filtro de logs. Categorías de los chips: LOGIN (inicios de sesión), CHANGES (cambios hechos
+     * por usuarios o el sistema) y ERRORS; null = todos. El texto busca en usuario y acción.
+     */
+    public static List<SuperadminLog> filter(String query, String category) {
+        String q = ChipFilter.normalize(query);
+        List<SuperadminLog> result = new ArrayList<>();
+        for (SuperadminLog log : logs) {
+            if (inCategory(log, category) && ChipFilter.matches(q, log.getUserName(), log.getAction())) {
+                result.add(log);
+            }
+        }
+        return result;
+    }
+
+    private static boolean inCategory(SuperadminLog log, String category) {
+        if (category == null) return true;
+        boolean isLogin = ChipFilter.normalize(log.getAction()).contains("inicio de sesion");
+        switch (category) {
+            case CATEGORY_LOGIN: return isLogin;
+            case CATEGORY_ERRORS: return SuperadminLog.TYPE_ERROR.equals(log.getType());
+            case CATEGORY_CHANGES: return !isLogin && !SuperadminLog.TYPE_ERROR.equals(log.getType());
+            default: return true;
+        }
     }
 
     public static SuperadminLog findById(int id) {

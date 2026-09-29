@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripHistoryAdapter;
-import com.example.hotelgo.model.TripHistory;
+
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,17 +32,24 @@ public class HistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        List<TripHistory> historial = Arrays.asList(
-                new TripHistory("Aeropuerto → Miraflores", "Hoy, 09:30 am", "S/ 45"),
-                new TripHistory("San Isidro → Barranco", "Hoy, 11:00 am", "S/ 32"),
-                new TripHistory("Miraflores → Aeropuerto", "Ayer, 02:15 pm", "S/ 50"),
-                new TripHistory("La Molina → San Borja", "Ayer, 04:45 pm", "S/ 28"),
-                new TripHistory("Chorrillos → Miraflores", "Lun, 08:10 am", "S/ 35"),
-                new TripHistory("Surco → La Molina", "Lun, 10:30 am", "S/ 22")
-        );
+        List<com.example.hotelgo.model.TaxiService> allServices = com.example.hotelgo.data.TaxiRepository.getHotelServices();
+        List<com.example.hotelgo.model.TaxiService> historial = new java.util.ArrayList<>();
+        for (com.example.hotelgo.model.TaxiService service : allServices) {
+            if (com.example.hotelgo.model.TaxiService.FINALIZADO.equals(service.getStatus())) {
+                historial.add(service);
+            }
+        }
+        
+        // Si no hay muchos en FINALIZADO, los mostramos todos para que no se vea vacío en este mock
+        if (historial.isEmpty()) {
+            historial.addAll(allServices);
+        }
 
         RecyclerView rvTripHistory = view.findViewById(R.id.rvTripHistory);
         rvTripHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvTripHistory.setAdapter(new TripHistoryAdapter(historial, requireContext()));
+        rvTripHistory.setAdapter(new TripHistoryAdapter(historial, requireContext(), trip -> {
+            // El Adapter dispara esta interfaz y el Fragment decide qué hacer (ej. mostrar detalle)
+            android.widget.Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), android.widget.Toast.LENGTH_SHORT).show();
+        }));
     }
 }

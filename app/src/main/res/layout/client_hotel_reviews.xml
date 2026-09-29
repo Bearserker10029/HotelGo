@@ -51,7 +51,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -104,13 +104,13 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/layoutDistribution"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDistribution"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_weight="1"
-                    android:orientation="vertical" />
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Filtros -->
@@ -176,5 +176,5 @@
                 android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

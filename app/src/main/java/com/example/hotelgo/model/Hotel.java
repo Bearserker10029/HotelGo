@@ -3,6 +3,7 @@ package com.example.hotelgo.model;
 public class Hotel {
     private int id;
     private String name;
+    private String city;
     private float rating;
     private int reviews;
     private String address;
@@ -11,9 +12,10 @@ public class Hotel {
     private double latitude;
     private double longitude;
 
-    public Hotel(int id, String name, float rating, int reviews, String address, String description, int imageRes, double latitude, double longitude) {
+    public Hotel(int id, String name, String city, float rating, int reviews, String address, String description, int imageRes, double latitude, double longitude) {
         this.id = id;
         this.name = name;
+        this.city = city;
         this.rating = rating;
         this.reviews = reviews;
         this.address = address;
@@ -25,6 +27,7 @@ public class Hotel {
 
     public int getId() { return id; }
     public String getName() { return name; }
+    public String getCity() { return city; }
     public float getRating() { return rating; }
     public int getReviews() { return reviews; }
     public String getAddress() { return address; }

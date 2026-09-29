@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillAfter="true"
+    android:shareInterpolator="false">
+
+    <!-- Desplazamiento del auto cruzando toda la pantalla de izquierda a derecha -->
+    <translate
+        android:fromXDelta="-100%p"
+        android:toXDelta="100%p"
+        android:duration="2600"
+        android:interpolator="@android:anim/accelerate_decelerate_interpolator" />
+
+</set>

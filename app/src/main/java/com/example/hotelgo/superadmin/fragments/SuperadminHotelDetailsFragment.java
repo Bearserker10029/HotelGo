@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,12 +20,28 @@ import com.example.hotelgo.adapter.SuperadminReservationAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.SuperadminReservationRepository;
 import com.example.hotelgo.model.SuperadminHotel;
+import com.example.hotelgo.model.SuperadminReservation;
+import com.example.hotelgo.superadmin.ChipFilter;
 
+import java.util.List;
 import java.util.Locale;
 
 public class SuperadminHotelDetailsFragment extends Fragment {
 
     public static final String ARG_HOTEL_ID = "hotelId";
+
+    // Estado de cada chip, en el orden del layout: Todas, Confirmadas, Pendientes, Canceladas
+    private static final String[] ESTADOS = {
+            null,
+            SuperadminReservation.STATUS_CONFIRMED,
+            SuperadminReservation.STATUS_PENDING,
+            SuperadminReservation.STATUS_CANCELLED
+    };
+
+    private int hotelId;
+    private int chipSeleccionado = 0;
+    private RecyclerView rvReservations;
+    private EditText etSearch;
 
     public static Bundle args(int hotelId) {
         Bundle args = new Bundle();
@@ -44,7 +61,7 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         // Hotel tocado en la lista
-        int hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
+        hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
         SuperadminHotel hotel = SuperadminHotelRepository.findById(hotelId);
 
         ((TextView) view.findViewById(R.id.tvHotelName)).setText(hotel.getNombre());
@@ -68,13 +85,30 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                         Toast.LENGTH_SHORT).show());
 
         // Configuración del RecyclerView de reservas (solo las de este hotel)
-        RecyclerView rvReservations = view.findViewById(R.id.rvSuperadminReservations);
+        rvReservations = view.findViewById(R.id.rvSuperadminReservations);
         rvReservations.setLayoutManager(new LinearLayoutManager(requireContext()));
+        etSearch = view.findViewById(R.id.etSearch);
 
+        // Chips Todas / Confirmadas / Pendientes / Canceladas y buscador por huésped o código
+        ChipFilter.bindChips(view.findViewById(R.id.layoutFilterChips), chipSeleccionado, index -> {
+            chipSeleccionado = index;
+            mostrarReservas();
+        });
+        ChipFilter.bindSearch(etSearch, this::mostrarReservas);
+        mostrarReservas();
+    }
+
+    private void mostrarReservas() {
+        List<SuperadminReservation> reservas = SuperadminReservationRepository.filter(hotelId,
+                etSearch.getText().toString(), ESTADOS[chipSeleccionado]);
         rvReservations.setAdapter(new SuperadminReservationAdapter(
-                SuperadminReservationRepository.getByHotel(hotel.getId()),
+                reservas,
                 requireContext(),
                 reservation -> Toast.makeText(requireContext(), "Reserva: " + reservation.getReservationCode(), Toast.LENGTH_SHORT).show()
         ));
+        // Distingue "el hotel no tiene reservas" de "el filtro no encontró nada"
+        boolean sinReservas = SuperadminReservationRepository.getByHotel(hotelId).isEmpty();
+        ChipFilter.showEmpty(rvReservations, requireView().findViewById(R.id.tvEmpty), reservas.size(),
+                sinReservas ? "Este hotel aún no tiene reservas." : "Ninguna reserva coincide con el filtro.");
     }
 }

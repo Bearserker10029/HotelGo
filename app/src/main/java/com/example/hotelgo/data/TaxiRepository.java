@@ -15,10 +15,35 @@ public class TaxiRepository {
         return hotelId == 1 ? 800.0 : 600.0;
     }
 
+    /** Aeropuertos cercanos a la ciudad del hotel (el cliente elige a cuál ir). */
     public static List<Airport> getAirports(int hotelId) {
         List<Airport> airports = new ArrayList<>();
-        airports.add(new Airport(1, "Aeropuerto Internacional Alejandro Velasco Astete", "CUZ", "5 km • 15 min"));
-        airports.add(new Airport(2, "Aeropuerto Internacional de Chinchero", "AICC", "29 km • 45 min"));
+        switch (HotelRepository.findById(hotelId).getCity()) {
+            case "Lima":
+                airports.add(new Airport(3, "Aeropuerto Internacional Jorge Chávez", "LIM", "18 km • 40 min"));
+                break;
+            case "Máncora":
+                airports.add(new Airport(4, "Aeropuerto de Talara Capitán Víctor Montes", "TYL", "72 km • 1 h 10 min"));
+                airports.add(new Airport(5, "Aeropuerto de Tumbes Pedro Canga", "TBP", "110 km • 1 h 40 min"));
+                break;
+            case "Puno":
+                airports.add(new Airport(6, "Aeropuerto Internacional Inca Manco Cápac", "JUL", "45 km • 50 min"));
+                break;
+            case "Paracas":
+                airports.add(new Airport(7, "Aeropuerto de Pisco Capitán Renán Elías Olivera", "PIO", "22 km • 25 min"));
+                airports.add(new Airport(3, "Aeropuerto Internacional Jorge Chávez", "LIM", "250 km • 3 h 30 min"));
+                break;
+            case "Arequipa":
+                airports.add(new Airport(8, "Aeropuerto Internacional Rodríguez Ballón", "AQP", "8 km • 20 min"));
+                break;
+            case "Puerto Maldonado":
+                airports.add(new Airport(9, "Aeropuerto Internacional Padre Aldamiz", "PEM", "30 km • 45 min"));
+                break;
+            default: // Cusco y Aguas Calientes
+                airports.add(new Airport(1, "Aeropuerto Internacional Alejandro Velasco Astete", "CUZ", "5 km • 15 min"));
+                airports.add(new Airport(2, "Aeropuerto Internacional de Chinchero", "AICC", "29 km • 45 min"));
+                break;
+        }
         return airports;
     }
 

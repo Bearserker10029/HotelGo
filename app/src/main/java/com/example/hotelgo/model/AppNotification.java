@@ -13,6 +13,7 @@ public class AppNotification {
     private String message;
     private String time;
     private boolean read;
+    private String reservationCode; // para abrir el chat de la reserva correcta (null si no aplica)
 
     public AppNotification(int id, String type, String title, String message, String time, boolean read) {
         this.id = id;
@@ -30,4 +31,11 @@ public class AppNotification {
     public String getTime() { return time; }
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
+    public String getReservationCode() { return reservationCode; }
+
+    /** Vincula la notificación a una reserva (p. ej. un mensaje del chat de esa reserva). */
+    public AppNotification forReservation(String code) {
+        this.reservationCode = code;
+        return this;
+    }
 }

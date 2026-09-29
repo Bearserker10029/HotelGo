@@ -3,6 +3,20 @@
 
     <style name="Theme.HotelGo" parent="android:Theme.Material.Light.NoActionBar" />
 
+    <!-- Tema de Splash para Android 12+ que elimina el icono estático inicial del sistema -->
+    <style name="Theme.HotelGo.Splash" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <!-- Oculta el icono estático que pone Android por defecto al presionar el icono -->
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/hg_ink</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+
+        <!-- Colores de fondo de la ventana y barras del sistema -->
+        <item name="android:windowBackground">@color/hg_ink</item>
+        <item name="android:statusBarColor">@color/hg_ink</item>
+        <item name="android:navigationBarColor">@color/hg_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
     <style name="Theme.HotelGo.Client" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/hg_gold_dark</item>
         <item name="colorPrimaryDark">@color/hg_gold_dark</item>

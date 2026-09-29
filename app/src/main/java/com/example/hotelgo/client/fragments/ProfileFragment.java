@@ -10,8 +10,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.model.MenuRow;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 public class ProfileFragment extends Fragment {
 
@@ -28,19 +36,34 @@ public class ProfileFragment extends Fragment {
 
         View.OnClickListener comingSoon = v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
+        Runnable soon = () ->
+                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
 
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(comingSoon);
         view.findViewById(R.id.btnEditProfile).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuPersonalData).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuPaymentMethods).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuAddresses).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuNotifications).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_notificationsFragment));
-        view.findViewById(R.id.menuHelp).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuTerms).setOnClickListener(comingSoon);
-        view.findViewById(R.id.menuAbout).setOnClickListener(comingSoon);
+
+        bindMenu(view, R.id.rvAccountMenu, Arrays.asList(
+                new MenuRow(R.drawable.ic_person, "Mis datos personales", soon),
+                new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", soon),
+                new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon)));
+
+        bindMenu(view, R.id.rvPreferencesMenu, Collections.singletonList(
+                new MenuRow(R.drawable.ic_bell, "Notificaciones", () ->
+                        Navigation.findNavController(view)
+                                .navigate(R.id.action_profileFragment_to_notificationsFragment))));
+
+        bindMenu(view, R.id.rvSupportMenu, Arrays.asList(
+                new MenuRow(R.drawable.ic_help, "Ayuda y soporte", soon),
+                new MenuRow(R.drawable.ic_document, "Términos y condiciones", soon),
+                new MenuRow(R.drawable.ic_info, "Acerca de HotelGo", soon)));
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_loginFragment));
+    }
+
+    private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {
+        RecyclerView rv = root.findViewById(recyclerId);
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rv.setAdapter(new MenuRowAdapter(R.layout.item_profile_row, rows));
     }
 }

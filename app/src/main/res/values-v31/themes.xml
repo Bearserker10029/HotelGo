@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Configuración explícita para Android 12+ (API 31+) que deshabilita el icono estático del sistema -->
+    <style name="Theme.HotelGo.Splash" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/hg_ink</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+
+        <item name="android:windowBackground">@color/hg_ink</item>
+        <item name="android:statusBarColor">@color/hg_ink</item>
+        <item name="android:navigationBarColor">@color/hg_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

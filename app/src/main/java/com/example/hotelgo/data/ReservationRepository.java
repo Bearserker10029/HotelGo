@@ -11,19 +11,30 @@ import java.util.Locale;
 public class ReservationRepository {
 
     private static final List<Reservation> reservations = new ArrayList<>();
-    private static int nextId = 4;
+    private static int nextId = 9;
 
+    // Los ids 1-3 no cambian: los usan la vista del admin, las notificaciones y el chat
     static {
         LocalDate today = LocalDate.now();
         // Estadía en curso (permite probar chat y checkout)
         reservations.add(new Reservation(1, 1, 2, "2 Adultos", Reservation.CONFIRMED,
                 today.minusDays(2), today.plusDays(1), "HG-12345"));
-        // Reserva futura
+        // Reservas futuras (sin fechas superpuestas entre sí)
+        reservations.add(new Reservation(4, 6, 2, "2 Adultos", Reservation.CONFIRMED,
+                today.plusDays(30), today.plusDays(34), "HG-30548"));
         reservations.add(new Reservation(3, 3, 3, "2 Adultos", Reservation.CONFIRMED,
                 today.plusDays(84), today.plusDays(87), "HG-20417"));
-        // Reserva pasada
+        reservations.add(new Reservation(5, 12, 1, "1 Adulto", Reservation.PENDING,
+                today.plusDays(120), today.plusDays(122), "HG-30822"));
+        // Reservas pasadas
+        reservations.add(new Reservation(7, 5, 2, "2 Adultos", Reservation.CANCELLED,
+                today.minusDays(20), today.minusDays(18), "HG-30959"));
         reservations.add(new Reservation(2, 2, 1, "1 Adulto", Reservation.COMPLETED,
                 today.minusDays(46), today.minusDays(44), "HG-98765"));
+        reservations.add(new Reservation(6, 8, 3, "2 Adultos", Reservation.COMPLETED,
+                today.minusDays(120), today.minusDays(117), "HG-30685"));
+        reservations.add(new Reservation(8, 9, 2, "2 Adultos, 1 Niño", Reservation.COMPLETED,
+                today.minusDays(200), today.minusDays(197), "HG-31096"));
     }
 
     /** Próximas (activas) o pasadas (completadas / canceladas), ordenadas por fecha de ingreso. */

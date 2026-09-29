@@ -2,6 +2,8 @@ package com.example.hotelgo.data;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.SuperadminHotel;
+import com.example.hotelgo.superadmin.ChipFilter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -22,6 +24,18 @@ public class SuperadminHotelRepository {
 
     public static List<SuperadminHotel> getHotels() {
         return hoteles;
+    }
+
+    /** Filtro por estado ("Activo", "Pendiente", "Suspendido"; null = todos) y por nombre o ciudad. */
+    public static List<SuperadminHotel> filter(String query, String estado) {
+        String q = ChipFilter.normalize(query);
+        List<SuperadminHotel> result = new ArrayList<>();
+        for (SuperadminHotel h : hoteles) {
+            if ((estado == null || estado.equalsIgnoreCase(h.getEstado())) && ChipFilter.matches(q, h.getNombre(), h.getCiudad())) {
+                result.add(h);
+            }
+        }
+        return result;
     }
 
     public static SuperadminHotel findById(int id) {

@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,8 +16,19 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.UserAdapter;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.model.User;
+import com.example.hotelgo.superadmin.ChipFilter;
+
+import java.util.List;
 
 public class SuperadminUsersFragment extends Fragment {
+
+    // Rol de cada chip, en el mismo orden del layout: Todos, Clientes, Admins, Taxistas
+    private static final String[] ROLES = {null, "Cliente", "Admin Hotel", "Taxista"};
+
+    private String rolSeleccionado = null;
+    private RecyclerView rvUsers;
+    private EditText etSearch;
 
     @Nullable
     @Override
@@ -29,12 +41,32 @@ public class SuperadminUsersFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        RecyclerView rvUsers = view.findViewById(R.id.rvUsers);
+        rvUsers = view.findViewById(R.id.rvUsers);
         rvUsers.setLayoutManager(new LinearLayoutManager(requireContext()));
+        etSearch = view.findViewById(R.id.etSearch);
 
-        // Obtenemos los datos directamente del Repository
-        rvUsers.setAdapter(new UserAdapter(UserRepository.getUsers(), requireContext(), user ->
-                Navigation.findNavController(view).navigate(R.id.action_users_to_userDetails,
+        ChipFilter.bindChips(view.findViewById(R.id.layoutFilterChips), indexOf(rolSeleccionado), index -> {
+            rolSeleccionado = ROLES[index];
+            mostrarUsuarios();
+        });
+        ChipFilter.bindSearch(etSearch, this::mostrarUsuarios);
+        mostrarUsuarios();
+    }
+
+    private void mostrarUsuarios() {
+        // Obtenemos los datos filtrados directamente del Repository
+        List<User> usuarios = UserRepository.filter(etSearch.getText().toString(), rolSeleccionado);
+        rvUsers.setAdapter(new UserAdapter(usuarios, requireContext(), user ->
+                Navigation.findNavController(requireView()).navigate(R.id.action_users_to_userDetails,
                         SuperadminUserDetailsFragment.args(user.getId()))));
+        ChipFilter.showEmpty(rvUsers, requireView().findViewById(R.id.tvEmpty), usuarios.size(),
+                "Ningún usuario coincide con la búsqueda.");
+    }
+
+    private static int indexOf(String rol) {
+        for (int i = 0; i < ROLES.length; i++) {
+            if (ROLES[i] == null ? rol == null : ROLES[i].equals(rol)) return i;
+        }
+        return 0;
     }
 }

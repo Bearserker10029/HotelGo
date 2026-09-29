@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
-import com.example.hotelgo.model.Trip;
+import com.example.hotelgo.model.TaxiService;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.Arrays;
@@ -41,12 +41,7 @@ public class HomeFragment extends Fragment {
 
         setupOnlineSwitch(view);
 
-        List<Trip> viajes = Arrays.asList(
-                new Trip("Rodrigo Huamán", "#HG-001", "Aeropuerto Jorge Chávez", "Miraflores", "S/ 45", "12 km", "25 min"),
-                new Trip("Carmen Solís", "#HG-002", "San Isidro", "Barranco", "S/ 32", "8 km", "18 min"),
-                new Trip("Luis Torres", "#HG-003", "Miraflores", "Aeropuerto", "S/ 50", "14 km", "30 min"),
-                new Trip("Ana Vargas", "#HG-004", "La Molina", "San Borja", "S/ 28", "7 km", "15 min")
-        );
+        List<TaxiService> viajes = com.example.hotelgo.data.TaxiRepository.getHotelServices();
 
         RecyclerView rvTrips = view.findViewById(R.id.rvTrips);
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
