@@ -104,13 +104,13 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/layoutDistribution"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDistribution"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_weight="1"
-                    android:orientation="vertical" />
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Filtros -->

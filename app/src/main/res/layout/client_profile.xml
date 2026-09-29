@@ -205,139 +205,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical">
+                android:background="@drawable/bg_card">
 
-                <LinearLayout
-                    android:id="@+id/menuPersonalData"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvAccountMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Datos personales"
-                            android:src="@drawable/ic_person"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Mis datos personales"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="@color/hg_divider" />
-
-                <LinearLayout
-                    android:id="@+id/menuPaymentMethods"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Métodos de pago"
-                            android:src="@drawable/ic_credit_card"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Métodos de pago"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="@color/hg_divider" />
-
-                <LinearLayout
-                    android:id="@+id/menuAddresses"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Direcciones"
-                            android:src="@drawable/ic_location"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Direcciones guardadas"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Grupo: Preferencias -->
@@ -355,47 +229,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical">
+                android:background="@drawable/bg_card">
 
-                <LinearLayout
-                    android:id="@+id/menuNotifications"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvPreferencesMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Notificaciones"
-                            android:src="@drawable/ic_bell"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Notificaciones"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Grupo: Soporte -->
@@ -413,139 +253,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical">
+                android:background="@drawable/bg_card">
 
-                <LinearLayout
-                    android:id="@+id/menuHelp"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSupportMenu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Ayuda"
-                            android:src="@drawable/ic_help"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Ayuda y soporte"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="@color/hg_divider" />
-
-                <LinearLayout
-                    android:id="@+id/menuTerms"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Términos y condiciones"
-                            android:src="@drawable/ic_document"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Términos y condiciones"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:background="@color/hg_divider" />
-
-                <LinearLayout
-                    android:id="@+id/menuAbout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_icon_square">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Acerca de HotelGo"
-                            android:src="@drawable/ic_info"
-                            android:tint="@color/hg_gold_dark" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="Acerca de HotelGo"
-                        android:textColor="@color/hg_ink"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Ir"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/hg_gray" />
-                </LinearLayout>
+                    android:nestedScrollingEnabled="false" />
             </LinearLayout>
 
             <!-- Cerrar sesión -->

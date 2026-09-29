@@ -7,22 +7,26 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.TaxiStepAdapter;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.model.TaxiStep;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Seguimiento del taxi: estado del servicio, datos del taxista y su ubicación. */
@@ -36,7 +40,7 @@ public class TaxiTrackingFragment extends Fragment {
             "El taxista validó tu código QR"
     };
 
-    private View[] stepViews;
+    private TaxiStepAdapter stepAdapter;
 
     @Nullable
     @Override
@@ -50,7 +54,7 @@ public class TaxiTrackingFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         NavController nav = NavHostFragment.findNavController(this);
-        inflateSteps(view);
+        setupSteps(view);
 
         view.findViewById(R.id.btnBack).setOnClickListener(v -> nav.navigateUp());
         view.findViewById(R.id.btnShowQr).setOnClickListener(v ->
@@ -72,18 +76,15 @@ public class TaxiTrackingFragment extends Fragment {
         });
     }
 
-    private void inflateSteps(View view) {
-        LinearLayout container = view.findViewById(R.id.layoutSteps);
-        LayoutInflater inflater = LayoutInflater.from(requireContext());
-        stepViews = new View[TaxiService.STATES.length];
-        for (int i = 0; i < stepViews.length; i++) {
-            View step = inflater.inflate(R.layout.item_taxi_step, container, false);
-            ((TextView) step.findViewById(R.id.stepTitle)).setText(TaxiService.STATES[i]);
-            ((TextView) step.findViewById(R.id.stepSubtitle)).setText(STEP_DESCRIPTIONS[i]);
-            if (i == stepViews.length - 1) step.findViewById(R.id.stepLine).setVisibility(View.INVISIBLE);
-            container.addView(step);
-            stepViews[i] = step;
+    private void setupSteps(View view) {
+        List<TaxiStep> steps = new ArrayList<>();
+        for (int i = 0; i < TaxiService.STATES.length; i++) {
+            steps.add(new TaxiStep(TaxiService.STATES[i], STEP_DESCRIPTIONS[i]));
         }
+        stepAdapter = new TaxiStepAdapter(steps);
+        RecyclerView rvSteps = view.findViewById(R.id.rvSteps);
+        rvSteps.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvSteps.setAdapter(stepAdapter);
     }
 
     private void bind(View view, TaxiService service) {
@@ -91,23 +92,7 @@ public class TaxiTrackingFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvRoute)).setText(service.getHotel().getName() + " → "
                 + service.getAirport().getName() + " (" + service.getAirport().getCode() + ")");
 
-        int current = service.getStep();
-        for (int i = 0; i < stepViews.length; i++) {
-            View step = stepViews[i];
-            TextView title = step.findViewById(R.id.stepTitle);
-            if (i < current) {
-                step.findViewById(R.id.stepDot).setBackgroundResource(R.drawable.bg_step_dot_done);
-                title.setTextColor(color(R.color.hg_ink));
-            } else if (i == current) {
-                step.findViewById(R.id.stepDot).setBackgroundResource(TaxiService.FINALIZADO.equals(service.getStatus())
-                        ? R.drawable.bg_step_dot_done : R.drawable.bg_step_dot_current);
-                title.setTextColor(color(R.color.hg_gold_dark));
-            } else {
-                step.findViewById(R.id.stepDot).setBackgroundResource(R.drawable.bg_step_dot_pending);
-                title.setTextColor(color(R.color.hg_gray));
-            }
-            step.findViewById(R.id.stepLine).setBackgroundColor(color(i < current ? R.color.hg_gold : R.color.hg_border));
-        }
+        stepAdapter.setProgress(service.getStep(), TaxiService.FINALIZADO.equals(service.getStatus()));
 
         ((TextView) view.findViewById(R.id.tvEta)).setText(etaText(service));
 
@@ -143,7 +128,4 @@ public class TaxiTrackingFragment extends Fragment {
         }
     }
 
-    private int color(int res) {
-        return ContextCompat.getColor(requireContext(), res);
-    }
 }

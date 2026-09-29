@@ -4,8 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.RatingBar;
 import android.widget.TextView;
 
@@ -18,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.RatingDistributionAdapter;
 import com.example.hotelgo.adapter.ReviewAdapter;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReviewRepository;
@@ -85,16 +84,9 @@ public class HotelReviewsFragment extends Fragment {
     }
 
     private void bindDistribution(View view) {
-        int[] percents = ReviewRepository.getDistribution(reviews);
-        LinearLayout container = view.findViewById(R.id.layoutDistribution);
-        LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (int stars = 5; stars >= 1; stars--) {
-            View row = inflater.inflate(R.layout.item_rating_distribution, container, false);
-            ((TextView) row.findViewById(R.id.tvStars)).setText(String.valueOf(stars));
-            ((ProgressBar) row.findViewById(R.id.progressStars)).setProgress(percents[stars - 1]);
-            ((TextView) row.findViewById(R.id.tvPercent)).setText(percents[stars - 1] + "%");
-            container.addView(row);
-        }
+        RecyclerView rvDistribution = view.findViewById(R.id.rvDistribution);
+        rvDistribution.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvDistribution.setAdapter(new RatingDistributionAdapter(ReviewRepository.getDistribution(reviews)));
     }
 
     private void applyFilter(int chipIndex) {

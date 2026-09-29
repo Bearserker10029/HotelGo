@@ -7,20 +7,23 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.TypeChipAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
+
+import java.util.Arrays;
 
 /** Registro de una habitación: tipo, capacidad (adultos y niños), tamaño en m² y precio. */
 public class AdminRoomFormFragment extends Fragment {
@@ -32,7 +35,7 @@ public class AdminRoomFormFragment extends Fragment {
     private int adults = 2;
     private int children = 0;
 
-    private TextView[] typeChips;
+    private TypeChipAdapter typeAdapter;
     private TextView tvSummary;
     private EditText etArea;
 
@@ -54,20 +57,13 @@ public class AdminRoomFormFragment extends Fragment {
         tvSummary = view.findViewById(R.id.tvRoomSummary);
 
         // Chips de tipo de habitación (estándar, económica, lux, …)
-        LinearLayout typesContainer = view.findViewById(R.id.layoutRoomTypes);
-        typeChips = new TextView[RoomRepository.ADMIN_ROOM_TYPES.length];
-        for (int i = 0; i < typeChips.length; i++) {
-            TextView chip = (TextView) LayoutInflater.from(requireContext())
-                    .inflate(R.layout.item_filter_chip, typesContainer, false);
-            String type = RoomRepository.ADMIN_ROOM_TYPES[i];
-            chip.setText(type);
-            chip.setOnClickListener(v -> {
-                selectedType = type;
-                refresh();
-            });
-            typesContainer.addView(chip);
-            typeChips[i] = chip;
-        }
+        RecyclerView rvTypes = view.findViewById(R.id.rvRoomTypes);
+        rvTypes.setLayoutManager(new LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false));
+        typeAdapter = new TypeChipAdapter(Arrays.asList(RoomRepository.ADMIN_ROOM_TYPES), selectedType, type -> {
+            selectedType = type;
+            refresh();
+        });
+        rvTypes.setAdapter(typeAdapter);
 
         bindStepper(view.findViewById(R.id.stepperAdults), "Adultos", "13 años a más", true);
         bindStepper(view.findViewById(R.id.stepperChildren), "Niños", "Hasta 12 años", false);
@@ -129,11 +125,7 @@ public class AdminRoomFormFragment extends Fragment {
     }
 
     private void refresh() {
-        for (TextView chip : typeChips) {
-            boolean active = chip.getText().toString().equals(selectedType);
-            chip.setBackgroundResource(active ? R.drawable.bg_chip_active : R.drawable.bg_chip_inactive);
-            chip.setTextColor(ContextCompat.getColor(requireContext(), active ? R.color.hg_ink : R.color.hg_gray_nav));
-        }
+        typeAdapter.setSelected(selectedType);
         Room preview = new Room("", selectedType, "", "", adults, children, parseInt(etArea));
         int area = preview.getArea();
         tvSummary.setText(selectedType + " • " + preview.getCapacidad() + (area > 0 ? " • " + area + " m²" : ""));
