@@ -52,6 +52,17 @@ public class ChatRepository {
         ana.add(new ChatMessage(ChatMessage.FROM_CLIENT, "¿La habitación tiene vista a la montaña?", now - 30 * hour));
         ana.add(new ChatMessage(ChatMessage.FROM_HOTEL, "Sí, la Deluxe Vista da al Sacsayhuamán.", now - 29 * hour));
         conversations.put(BookingRepository.findById(4).getCodigo(), ana);
+
+        List<ChatMessage> sofia = new ArrayList<>();
+        sofia.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Hola, ¿el desayuno está incluido en la tarifa?", now - 8 * hour));
+        sofia.add(new ChatMessage(ChatMessage.FROM_HOTEL, "Buenos días, Sofía. Sí, el buffet de 6:30 a 10:00 está incluido.", now - 7 * hour));
+        sofia.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Genial, gracias. ¿Pueden organizar un tour al Valle Sagrado?", now - 6 * hour));
+        conversations.put(BookingRepository.findById(8).getCodigo(), sofia);
+
+        List<ChatMessage> diego = new ArrayList<>();
+        diego.add(new ChatMessage(ChatMessage.FROM_CLIENT, "Llegaré hacia las 16:00, ¿hay problema con el check-in?", now - 4 * hour));
+        diego.add(new ChatMessage(ChatMessage.FROM_HOTEL, "Ningún problema, Diego. Lo esperamos; su habitación 105 ya está lista.", now - 3 * hour));
+        conversations.put(BookingRepository.findById(9).getCodigo(), diego);
     }
 
     public static synchronized List<ChatMessage> getConversation(String reservationCode) {

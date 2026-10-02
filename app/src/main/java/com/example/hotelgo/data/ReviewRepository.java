@@ -47,6 +47,18 @@ public class ReviewRepository {
                     "Everything was perfect, from check-in to the airport transfer."},
             {"Fernanda Ríos", 4, "Feb 2026", "4 noches • Familiar",
                     "Espacioso y cómodo para toda la familia. El estacionamiento es un poco pequeño."},
+            {"Alonso Medina", 5, "Feb 2026", "2 noches • Suite Imperial",
+                    "Desayuno espectacular y una atención muy cálida desde que llegamos."},
+            {"Isabel Cornejo", 3, "Ene 2026", "1 noche • Doble Estándar",
+                    "Buena ubicación, aunque la habitación era algo pequeña para el precio."},
+            {"Thomas Becker", 4, "Ene 2026", "3 noches • Doble Superior",
+                    "Clean rooms and friendly staff. The taxi to the airport was on time."},
+            {"Gabriela Núñez", 5, "Dic 2025", "4 noches • Matrimonial con Vista",
+                    "Pasamos nuestra luna de miel aquí y todo fue perfecto. Muy recomendado."},
+            {"Javier Huarcaya", 2, "Dic 2025", "2 noches • Habitación Simple",
+                    "La cama era cómoda pero el aire acondicionado hacía mucho ruido."},
+            {"Natalia Prado", 5, "Nov 2025", "3 noches • Junior Suite",
+                    "Excelente servicio al cuarto y un spa muy relajante. Volveremos."},
     };
 
     /** 8 reseñas del hotel, tomadas del pool a partir de una posición distinta para cada hotel. */

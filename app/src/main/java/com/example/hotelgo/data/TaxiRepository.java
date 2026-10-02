@@ -85,6 +85,23 @@ public class TaxiRepository {
         TaxiService s4 = new TaxiService("TX-2025-0853", hotel, airports.get(0));
         s4.setGuestName("Harold Cueva");
         services.add(s4);
+
+        TaxiService s5 = new TaxiService("TX-2025-0855", hotel, airports.get(1));
+        s5.setGuestName("Sofía Ramírez");
+        services.add(s5);
+
+        TaxiService s6 = new TaxiService("TX-2025-0856", hotel, airports.get(0));
+        s6.setGuestName("Diego Flores");
+        s6.assignDriver("Miguel Condori", 0, 4.7f, "Hyundai Accent Gris", "C4F-218", "956112233");
+        s6.setStatus(TaxiService.ASIGNADO);
+        s6.setEtaMinutes(9);
+        services.add(s6);
+
+        TaxiService s7 = new TaxiService("TX-2025-0838", hotel, airports.get(0));
+        s7.setGuestName("Camila Torres");
+        s7.assignDriver("Rosa Huamán", 0, 4.8f, "Kia Rio Rojo", "A7K-903", "944556677");
+        s7.setStatus(TaxiService.FINALIZADO);
+        services.add(s7);
         return services;
     }
 

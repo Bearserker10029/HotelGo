@@ -26,7 +26,17 @@
         android:id="@+id/driverHistoryFragment"
         android:name="com.example.hotelgo.driver.fragments.HistoryFragment"
         android:label="Historial"
-        tools:layout="@layout/driver_history" />
+        tools:layout="@layout/driver_history">
+        <action
+            android:id="@+id/action_driverHistoryFragment_to_driverRatingsFragment"
+            app:destination="@id/driverRatingsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/driverRatingsFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverRatingsFragment"
+        android:label="Mis calificaciones"
+        tools:layout="@layout/driver_ratings" />
 
     <fragment
         android:id="@+id/driverProfileFragment"

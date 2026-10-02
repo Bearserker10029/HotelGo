@@ -34,11 +34,15 @@ public class AdminHotelRepository {
         places.add(new NearbyPlace("Qorikancha", "Templo inca del Sol y convento de Santo Domingo", "700 m"));
         places.add(new NearbyPlace("Piedra de los 12 Ángulos", "Muro inca en la calle Hatun Rumiyoc", "450 m"));
         places.add(new NearbyPlace("Sacsayhuamán", "Complejo arqueológico inca", "2.1 km"));
+        places.add(new NearbyPlace("Mercado de San Pedro", "Mercado tradicional con productos locales", "900 m"));
+        places.add(new NearbyPlace("Barrio de San Blas", "Barrio de artesanos y miradores", "1.1 km"));
 
         photos.add(new HotelPhoto(R.drawable.hotel_kuntur_wasi, "Fachada"));
         photos.add(new HotelPhoto(R.drawable.room_doble_superior, "Doble Superior"));
         photos.add(new HotelPhoto(R.drawable.room_suite_imperial, "Suite"));
         photos.add(new HotelPhoto(R.drawable.room_simple, "Habitación Simple"));
+        photos.add(new HotelPhoto(R.drawable.hotel_palacio_inka, "Patio colonial"));
+        photos.add(new HotelPhoto(R.drawable.hotel_mirador_apus, "Terraza con vista"));
 
         services.add(new HotelService(1, "Wifi", "Internet de alta velocidad en todo el hotel", 0, false, R.drawable.ic_wifi, 0));
         services.add(new HotelService(2, "Desayuno buffet", "Productos locales de 6:30 a 10:00", 35, true, R.drawable.ic_restaurant, 96));
@@ -46,6 +50,8 @@ public class AdminHotelRepository {
         services.add(new HotelService(4, "Spa andino", "Masajes con piedras calientes y muña", 120, true, R.drawable.ic_spa, 21));
         services.add(new HotelService(5, "Lavandería", "Lavado y planchado en el día", 25, true, R.drawable.ic_document, 44));
         services.add(new HotelService(6, "Tour Valle Sagrado", "Salida 7:00, incluye almuerzo", 180, true, R.drawable.ic_mountain, 12));
+        services.add(new HotelService(7, "Transfer al aeropuerto", "Taxi privado con conductor verificado", 45, true, R.drawable.ic_taxi, 63));
+        services.add(new HotelService(8, "Piscina climatizada", "Acceso libre de 8:00 a 20:00", 0, false, R.drawable.ic_pool, 0));
     }
 
     public static Hotel getHotel() {

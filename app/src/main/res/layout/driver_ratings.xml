@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:scrollbars="none">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="32dp"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="80dp">
+
+        <!-- Top nav -->
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_card"
+            android:padding="10dp"
+            android:src="@drawable/ic_arrow_left"
+            app:tint="@color/hg_ink"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mis calificaciones"
+            android:textColor="@color/hg_ink"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toEndOf="@id/btnBack"
+            app:layout_constraintTop_toTopOf="@id/btnBack"
+            app:layout_constraintBottom_toBottomOf="@id/btnBack"
+            android:layout_marginStart="12dp" />
+
+        <!-- Hero card -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/cardHero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_card"
+            android:padding="20dp"
+            app:layout_constraintTop_toBottomOf="@id/btnBack">
+
+            <!-- Score + stars -->
+            <TextView
+                android:id="@+id/tvBigScore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="4.9"
+                android:textColor="@color/hg_ink"
+                android:textSize="52sp"
+                android:textStyle="bold"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <LinearLayout
+                android:id="@+id/llScoreDetail"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:orientation="vertical"
+                android:gravity="center_vertical"
+                app:layout_constraintStart_toEndOf="@id/tvBigScore"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@id/tvBigScore"
+                app:layout_constraintBottom_toBottomOf="@id/tvBigScore">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" />
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="2dp"/>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="2dp"/>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="2dp"/>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="2dp"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTotalReviews"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Basado en 127 viajes"
+                    android:textColor="@color/hg_gray_nav"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Divisor -->
+            <View
+                android:id="@+id/divHero"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:background="@color/hg_divider"
+                app:layout_constraintTop_toBottomOf="@id/tvBigScore" />
+
+            <!-- Distribución barras -->
+            <LinearLayout
+                android:id="@+id/llDistribution"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                app:layout_constraintTop_toBottomOf="@id/divHero">
+
+                <!-- 5 estrellas -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                    <TextView android:layout_width="12dp" android:layout_height="wrap_content" android:text="5" android:textColor="@color/hg_gray_nav" android:textSize="12sp" android:textStyle="bold" android:gravity="end"/>
+                    <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="6dp"/>
+                    <FrameLayout android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:background="@drawable/bg_chip_cream" android:clipChildren="true" android:layout_marginStart="6dp">
+                        <View android:layout_width="100dp" android:layout_height="match_parent" android:background="@color/hg_gold" android:layout_gravity="start"/>
+                    </FrameLayout>
+                    <TextView android:layout_width="28dp" android:layout_height="wrap_content" android:text="112" android:textColor="@color/hg_gray" android:textSize="12sp" android:gravity="end" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+
+                <!-- 4 estrellas -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                    <TextView android:layout_width="12dp" android:layout_height="wrap_content" android:text="4" android:textColor="@color/hg_gray_nav" android:textSize="12sp" android:textStyle="bold" android:gravity="end"/>
+                    <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="6dp"/>
+                    <FrameLayout android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:background="@drawable/bg_chip_cream" android:clipChildren="true" android:layout_marginStart="6dp">
+                        <View android:layout_width="9dp" android:layout_height="match_parent" android:background="@color/hg_gold" android:layout_gravity="start"/>
+                    </FrameLayout>
+                    <TextView android:layout_width="28dp" android:layout_height="wrap_content" android:text="11" android:textColor="@color/hg_gray" android:textSize="12sp" android:gravity="end" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+
+                <!-- 3 estrellas -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                    <TextView android:layout_width="12dp" android:layout_height="wrap_content" android:text="3" android:textColor="@color/hg_gray_nav" android:textSize="12sp" android:textStyle="bold" android:gravity="end"/>
+                    <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="6dp"/>
+                    <FrameLayout android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:background="@drawable/bg_chip_cream" android:clipChildren="true" android:layout_marginStart="6dp">
+                        <View android:layout_width="3dp" android:layout_height="match_parent" android:background="@color/hg_gold" android:layout_gravity="start"/>
+                    </FrameLayout>
+                    <TextView android:layout_width="28dp" android:layout_height="wrap_content" android:text="3" android:textColor="@color/hg_gray" android:textSize="12sp" android:gravity="end" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+
+                <!-- 2 estrellas -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                    <TextView android:layout_width="12dp" android:layout_height="wrap_content" android:text="2" android:textColor="@color/hg_gray_nav" android:textSize="12sp" android:textStyle="bold" android:gravity="end"/>
+                    <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="6dp"/>
+                    <FrameLayout android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:background="@drawable/bg_chip_cream" android:clipChildren="true" android:layout_marginStart="6dp">
+                        <View android:layout_width="1dp" android:layout_height="match_parent" android:background="@color/hg_gold" android:layout_gravity="start"/>
+                    </FrameLayout>
+                    <TextView android:layout_width="28dp" android:layout_height="wrap_content" android:text="1" android:textColor="@color/hg_gray" android:textSize="12sp" android:gravity="end" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+
+                <!-- 1 estrella -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:layout_width="12dp" android:layout_height="wrap_content" android:text="1" android:textColor="@color/hg_gray_nav" android:textSize="12sp" android:textStyle="bold" android:gravity="end"/>
+                    <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/ic_star" app:tint="@color/hg_gold_light" android:layout_marginStart="6dp"/>
+                    <FrameLayout android:layout_width="0dp" android:layout_height="6dp" android:layout_weight="1" android:background="@drawable/bg_chip_cream" android:clipChildren="true" android:layout_marginStart="6dp">
+                        <View android:layout_width="0dp" android:layout_height="match_parent" android:background="@color/hg_gold" android:layout_gravity="start"/>
+                    </FrameLayout>
+                    <TextView android:layout_width="28dp" android:layout_height="wrap_content" android:text="0" android:textColor="@color/hg_gray" android:textSize="12sp" android:gravity="end" android:layout_marginStart="6dp"/>
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Sección comentarios -->
+        <TextView
+            android:id="@+id/tvSectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Comentarios recientes"
+            android:textColor="@color/hg_ink"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cardHero" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvReviews"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:nestedScrollingEnabled="false"
+            app:layout_constraintTop_toBottomOf="@id/tvSectionTitle" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.core.widget.NestedScrollView>

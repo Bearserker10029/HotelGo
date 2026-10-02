@@ -62,6 +62,12 @@ public class NotificationRepository {
         notifications.add(new AppNotification(10, AppNotification.CHARGE, "Cobro realizado • S/ 1,115.10",
                 "Libertador Lago Titicaca cobró S/ 1,115.10 a tu Visa •••• 4242 por tu estadía del " + titicaca.getDateRange() + ".",
                 Reservation.formatLong(titicaca.getCheckOutDate()).substring(5), true));
+        notifications.add(new AppNotification(11, AppNotification.RESERVATION, "Recordatorio de check-in",
+                "Mañana es tu check-in en Kuntur Wasi Boutique. Recuerda llevar tu DNI o pasaporte.",
+                Reservation.formatLong(current.getCheckInDate().minusDays(1)).substring(5), true));
+        notifications.add(new AppNotification(12, AppNotification.TAXI, "Taxi asignado",
+                "Tu taxista Carlos Quispe (Toyota Yaris Blanco, V2C-452) llegará en 4 minutos.",
+                Reservation.formatLong(current.getCheckInDate().minusDays(2)).substring(5), true));
         // Valor inicial por constructor: el bloque estático puede ejecutarse fuera del hilo principal
         unreadCount = new MutableLiveData<>(countUnread());
     }

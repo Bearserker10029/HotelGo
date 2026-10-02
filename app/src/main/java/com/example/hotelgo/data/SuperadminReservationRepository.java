@@ -28,7 +28,25 @@ public class SuperadminReservationRepository {
             new SuperadminReservation(5, "Sofía Díaz", "Pendiente", SuperadminReservation.STATUS_PENDING,
                     "#RES-6021", "25 Sep - 28 Sep 2026", "Bungalow Vista al Mar"),
             new SuperadminReservation(5, "Diego Ramos", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-6015", "21 Sep - 24 Sep 2026", "Bungalow Familiar")
+                    "#RES-6015", "21 Sep - 24 Sep 2026", "Bungalow Familiar"),
+            // Casa Andina Select (2), más reservas
+            new SuperadminReservation(2, "Julia Medina", "Pendiente", SuperadminReservation.STATUS_PENDING,
+                    "#RES-5110", "28 Sep - 30 Sep 2026", "Doble Estándar"),
+            // Libertador Lago Titicaca (7)
+            new SuperadminReservation(7, "Andrés Salazar", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
+                    "#RES-7204", "19 Sep - 22 Sep 2026", "Suite Lago"),
+            new SuperadminReservation(7, "Elena Bravo", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
+                    "#RES-7199", "17 Sep - 20 Sep 2026", "Doble Superior"),
+            new SuperadminReservation(7, "Tomás Aguilar", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
+                    "#RES-7188", "10 Sep - 12 Sep 2026", "Simple"),
+            // Paracas Bay Resort (8)
+            new SuperadminReservation(8, "Renata Cruz", "Pendiente", SuperadminReservation.STATUS_PENDING,
+                    "#RES-8033", "30 Sep - 03 Oct 2026", "Bungalow Playa"),
+            new SuperadminReservation(8, "Hugo Palomino", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
+                    "#RES-8027", "22 Sep - 25 Sep 2026", "Suite Bahía"),
+            // Inkaterra Selva (9)
+            new SuperadminReservation(9, "Mónica Ledesma", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
+                    "#RES-9011", "05 Sep - 08 Sep 2026", "Cabaña Selva")
     );
 
     public static List<SuperadminReservation> getReservations() {

@@ -21,6 +21,8 @@ public class CheckoutChargeRepository {
                 "Muy buena atención. La ducha tardaba en calentar por las mañanas."));
         checkouts.add(new PendingCheckout(2, "Roberto Díaz", "Hab. 103 • Simple", "HG-40021", 283.20,
                 "Visa •••• 1881", false, 0, null));
+        checkouts.add(new PendingCheckout(3, "Camila Torres", "Hab. 108 • Estándar", "HG-40035", 590.40,
+                "Visa •••• 9012", false, 0, null));
     }
 
     public static synchronized List<PendingCheckout> getAll() {
