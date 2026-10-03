@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
+import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.TaxiService;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
@@ -47,8 +49,13 @@ public class HomeFragment extends Fragment {
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), trip -> {
             Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
+            Bundle args = new Bundle();
+            args.putString(ActiveTripFragment.ARG_CODE, trip.getCode());
+            args.putString(ActiveTripFragment.ARG_GUEST, trip.getGuestName());
+            args.putString(ActiveTripFragment.ARG_ORIGIN, trip.getHotel().getName());
+            args.putString(ActiveTripFragment.ARG_DESTINATION, trip.getAirport().getName());
             Navigation.findNavController(view)
-                    .navigate(R.id.action_driverHomeFragment_to_driverActiveTripFragment);
+                    .navigate(R.id.action_driverHomeFragment_to_driverActiveTripFragment, args);
         }));
     }
 
@@ -57,17 +64,26 @@ public class HomeFragment extends Fragment {
         View dot = view.findViewById(R.id.dotOnlineStatus);
         TextView tvStatus = view.findViewById(R.id.tvOnlineStatus);
 
+        boolean online = DriverPreferences.isOnline(requireContext());
+        switchOnline.setChecked(online);
+        renderOnline(online, dot, tvStatus);
+
         switchOnline.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, isChecked);
+            renderOnline(isChecked, dot, tvStatus);
             if (isChecked) {
-                dot.setBackgroundResource(R.drawable.bg_dot_green);
-                tvStatus.setText("Estás en línea");
+                NewTripWorker.schedule(requireContext());
             } else {
-                dot.setBackgroundResource(R.drawable.bg_dot_gray);
-                tvStatus.setText("Estás desconectado");
+                NewTripWorker.cancel(requireContext());
             }
             Toast.makeText(requireContext(),
                     isChecked ? "Ahora recibirás pedidos de taxi" : "Dejaste de recibir pedidos",
                     Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private void renderOnline(boolean online, View dot, TextView tvStatus) {
+        dot.setBackgroundResource(online ? R.drawable.bg_dot_green : R.drawable.bg_dot_gray);
+        tvStatus.setText(online ? "Estás en línea" : "Estás desconectado");
     }
 }

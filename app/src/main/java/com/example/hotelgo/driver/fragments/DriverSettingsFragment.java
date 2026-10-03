@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.local.DriverPreferences;
 
 public class DriverSettingsFragment extends Fragment {
 
@@ -31,10 +32,14 @@ public class DriverSettingsFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v -> 
                 Navigation.findNavController(v).navigateUp());
 
-        Switch switchDark = view.findViewById(R.id.switchDark);
-        switchDark.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            Toast.makeText(requireContext(), isChecked ? "Modo oscuro activado" : "Modo oscuro desactivado", Toast.LENGTH_SHORT).show();
-        });
+        bindSwitch(view, R.id.switchPush, DriverPreferences.KEY_PUSH, true,
+                "Notificaciones activadas", "Notificaciones desactivadas");
+        bindSwitch(view, R.id.switchPromo, DriverPreferences.KEY_PROMO, false,
+                "Recibirás promociones", "No recibirás promociones");
+        bindSwitch(view, R.id.switchDark, DriverPreferences.KEY_DARK, false,
+                "Modo oscuro activado", "Modo oscuro desactivado");
+        bindSwitch(view, R.id.switchData, DriverPreferences.KEY_DATA_SAVER, false,
+                "Ahorro de datos activado", "Ahorro de datos desactivado");
 
         view.findViewById(R.id.btnDeleteAccount).setOnClickListener(v -> {
             new AlertDialog.Builder(requireContext())
@@ -46,6 +51,16 @@ public class DriverSettingsFragment extends Fragment {
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
+        });
+    }
+
+    private void bindSwitch(View view, int switchId, String key, boolean defaultValue,
+                            String onMessage, String offMessage) {
+        Switch sw = view.findViewById(switchId);
+        sw.setChecked(DriverPreferences.get(requireContext(), key, defaultValue));
+        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            DriverPreferences.set(requireContext(), key, isChecked);
+            Toast.makeText(requireContext(), isChecked ? onMessage : offMessage, Toast.LENGTH_SHORT).show();
         });
     }
 }

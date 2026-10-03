@@ -1,8 +1,11 @@
 package com.example.hotelgo.driver;
 
+import android.Manifest;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
@@ -29,11 +32,19 @@ public class DriverActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.driverProfileFragment);
     }
 
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_driver);
         EdgeToEdgeUtils.apply(this);
+        DriverNotifications.createChannel(this);
+
+        if (savedInstanceState == null && !DriverNotifications.hasPermission(this)) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentDriver);

@@ -1,26 +1,33 @@
 package com.example.hotelgo.driver.fragments;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripHistoryAdapter;
-import com.example.hotelgo.model.TripRecord;
+import com.example.hotelgo.driver.viewmodel.DriverHistoryViewModel;
 
-
-import java.util.Arrays;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Locale;
 
 public class HistoryFragment extends Fragment {
+
+    private static final float MAX_BAR_DP = 100f;
+    private static final float MIN_BAR_DP = 4f;
 
     public HistoryFragment() {}
 
@@ -34,24 +41,51 @@ public class HistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        List<TripRecord> historial = Arrays.asList(
-                new TripRecord("TX-2025-0838", "Kuntur Wasi Boutique → Aeropuerto Alejandro Velasco Astete", "Hoy, 09:15 am • Completado", 45),
-                new TripRecord("TX-2025-0839", "Aeropuerto Alejandro Velasco Astete → Casa Andina Premium", "Hoy, 11:40 am • Completado", 50),
-                new TripRecord("TX-2025-0840", "Palacio del Inka → Aeropuerto Alejandro Velasco Astete", "Hoy, 02:30 pm • Completado", 50),
-                new TripRecord("TX-2025-0831", "Tierra Viva Cusco → Aeropuerto de Chinchero", "Ayer, 04:45 pm • Completado", 85),
-                new TripRecord("TX-2025-0829", "Aeropuerto Alejandro Velasco Astete → Mirador de los Apus", "Ayer, 10:20 am • Completado", 45),
-                new TripRecord("TX-2025-0824", "Kuntur Wasi Boutique → Aeropuerto Alejandro Velasco Astete", "Sáb, 06:10 pm • Completado", 45),
-                new TripRecord("TX-2025-0820", "Casa Andina Premium → Aeropuerto de Chinchero", "Sáb, 08:00 am • Completado", 60));
-
         view.findViewById(R.id.llRatingBadge).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(
                         R.id.action_driverHistoryFragment_to_driverRatingsFragment));
 
+        TripHistoryAdapter adapter = new TripHistoryAdapter(new ArrayList<>(), requireContext(), trip ->
+                Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), Toast.LENGTH_SHORT).show());
+
         RecyclerView rvTripHistory = view.findViewById(R.id.rvTripHistory);
         rvTripHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvTripHistory.setAdapter(new TripHistoryAdapter(historial, requireContext(), trip -> {
-            // El Adapter dispara esta interfaz y el Fragment decide qué hacer (ej. mostrar detalle)
-            android.widget.Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), android.widget.Toast.LENGTH_SHORT).show();
-        }));
+        rvTripHistory.setAdapter(adapter);
+
+        DriverHistoryViewModel viewModel = new ViewModelProvider(this).get(DriverHistoryViewModel.class);
+        viewModel.getTrips().observe(getViewLifecycleOwner(), adapter::setTrips);
+        viewModel.getEarnings().observe(getViewLifecycleOwner(), earnings -> renderEarnings(view, earnings));
+    }
+
+    private void renderEarnings(View view, DriverHistoryViewModel.Earnings earnings) {
+        ((TextView) view.findViewById(R.id.tvEarningsToday)).setText(money(earnings.today));
+        ((TextView) view.findViewById(R.id.tvEarningsWeek)).setText(money(earnings.week));
+        ((TextView) view.findViewById(R.id.tvEarningsMonth)).setText(money(earnings.month));
+
+        double max = 0;
+        for (double d : earnings.daily) max = Math.max(max, d);
+
+        float density = getResources().getDisplayMetrics().density;
+        ViewGroup chart = view.findViewById(R.id.llWeeklyChart);
+        for (int i = 0; i < chart.getChildCount() && i < 7; i++) {
+            ViewGroup column = (ViewGroup) chart.getChildAt(i);
+            TextView value = (TextView) column.getChildAt(0);
+            View bar = column.getChildAt(1);
+            TextView label = (TextView) column.getChildAt(2);
+
+            value.setText(String.format(Locale.US, "%.0f", earnings.daily[i]));
+            label.setText(earnings.dailyLabels[i]);
+
+            float heightDp = max == 0 ? MIN_BAR_DP : Math.max(MIN_BAR_DP, (float) (earnings.daily[i] / max * MAX_BAR_DP));
+            ViewGroup.LayoutParams lp = bar.getLayoutParams();
+            lp.height = Math.round(heightDp * density);
+            bar.setLayoutParams(lp);
+            bar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(),
+                    i == 6 ? R.color.hg_gold_dark : R.color.hg_gold)));
+        }
+    }
+
+    private static String money(double amount) {
+        return String.format(Locale.US, "S/ %,.0f", amount);
     }
 }

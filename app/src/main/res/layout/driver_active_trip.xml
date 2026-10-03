@@ -163,6 +163,7 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
                     <TextView
+                        android:id="@+id/tvPickup"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Aeropuerto Velasco Astete"
@@ -205,6 +206,7 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
                     <TextView
+                        android:id="@+id/tvDropoff"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Kuntur Wasi Boutique, Calle Saphi 456"
