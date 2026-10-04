@@ -16,6 +16,13 @@ public class HotelService {
     // Veces que se consumió: base del reporte de ingresos por servicios adicionales
     private final int timesUsed;
 
+    // Constructor sin args para la deserialización con Gson (caché local Lab 5)
+    private HotelService() {
+        this.id = 0;
+        this.iconRes = 0;
+        this.timesUsed = 0;
+    }
+
     public HotelService(int id, String name, String description, double price, boolean paid, int iconRes, int timesUsed) {
         this.id = id;
         this.name = name;

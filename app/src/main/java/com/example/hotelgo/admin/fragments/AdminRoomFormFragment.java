@@ -22,6 +22,7 @@ import com.example.hotelgo.adapter.TypeChipAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.Arrays;
 
@@ -99,6 +100,9 @@ public class AdminRoomFormFragment extends Fragment {
             }
 
             RoomRepository.addAdminRoom(new Room(label, selectedType, "S/ " + price, "available", adults, children, area));
+            // Lab 5: mantener el caché local en sync con el inventario
+            StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
+                    StorageHelper.HABITACIONES_CACHE, RoomRepository.getAdminRooms());
             Toast.makeText(requireContext(), label + " registrada", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(v).navigateUp();
         });

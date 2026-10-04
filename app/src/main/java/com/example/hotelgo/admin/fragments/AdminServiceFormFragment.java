@@ -25,6 +25,7 @@ import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelPhoto;
 import com.example.hotelgo.model.HotelService;
+import com.example.hotelgo.storage.StorageHelper;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
@@ -137,6 +138,10 @@ public class AdminServiceFormFragment extends Fragment {
             service.setPrice(price);
             service.getImageUris().clear();
             service.getImageUris().addAll(imageUris);
+
+            // Lab 5: mantener el caché local en sync con los servicios
+            StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
+                    StorageHelper.SERVICIOS_CACHE, AdminHotelRepository.getServices());
 
             Toast.makeText(requireContext(), editing == null ? "Servicio creado" : "Servicio actualizado",
                     Toast.LENGTH_SHORT).show();

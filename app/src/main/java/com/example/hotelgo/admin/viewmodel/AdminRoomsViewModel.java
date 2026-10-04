@@ -1,5 +1,7 @@
 package com.example.hotelgo.admin.viewmodel;
 
+import android.content.Context;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -7,16 +9,19 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Habitaciones del admin: lista estática cargada en hilo de fondo,
- * con filtro por estado + búsqueda por número combinados vía MediatorLiveData.
+ * Habitaciones del admin: lista cargada en hilo de fondo (primero desde el
+ * caché JSON local; si no existe, desde la data estática que además se guarda
+ * en caché), con filtro por estado + búsqueda por número combinados vía MediatorLiveData.
  */
 public class AdminRoomsViewModel extends ViewModel {
 
@@ -32,7 +37,6 @@ public class AdminRoomsViewModel extends ViewModel {
         visibles.addSource(rooms, r -> recalcular());
         visibles.addSource(estado, e -> recalcular());
         visibles.addSource(query, q -> recalcular());
-        cargarDatos();
     }
 
     public LiveData<List<Room>> getVisibles() { return visibles; }
@@ -44,7 +48,7 @@ public class AdminRoomsViewModel extends ViewModel {
     }
 
     /** Simula la consulta de habitaciones al servidor en segundo plano. */
-    public void cargarDatos() {
+    public void cargarDatos(Context appContext) {
         executor.execute(() -> {
             try {
                 Thread.sleep(700); // latencia simulada
@@ -52,7 +56,16 @@ public class AdminRoomsViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
+            // Lab 5: caché local primero; TODO(Lab6-Firebase) reemplazar por Firebase
+            Room[] cached = StorageHelper.leerJsonInterno(
+                    appContext, StorageHelper.HABITACIONES_CACHE, Room[].class);
+            if (cached != null) {
+                rooms.postValue(new ArrayList<>(Arrays.asList(cached)));
+                return;
+            }
+
             List<Room> lista = RoomRepository.getAdminRooms();
+            StorageHelper.guardarJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, lista);
             rooms.postValue(lista);
         });
     }

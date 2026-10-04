@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ChatAdapter;
+import com.example.hotelgo.admin.AdminNotifications;
+import com.example.hotelgo.client.ClientSession;
 import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.model.ChatMessage;
@@ -86,6 +88,10 @@ public class ChatFragment extends Fragment {
             adapter.addMessage(ChatRepository.send(code, viewer, text));
             etMessage.setText("");
             rvMessages.scrollToPosition(adapter.getItemCount() - 1);
+            // Si escribió el cliente, el hotel recibe la notificación en su canal default
+            if (ChatMessage.FROM_CLIENT.equals(viewer)) {
+                AdminNotifications.notifyNewChatMessage(requireContext(), ClientSession.NAME, code);
+            }
         });
     }
 }

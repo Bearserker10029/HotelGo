@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.RoomAdapter;
+import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.admin.viewmodel.AdminRoomsViewModel;
 
 import java.util.Collections;
@@ -65,10 +66,15 @@ public class RoomsFragment extends Fragment {
         view.findViewById(R.id.btnAddRoom).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_adminRoomsFragment_to_adminRoomFormFragment));
 
-        view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); viewModel.setEstado("all"); });
-        view.findViewById(R.id.chipAvailable).setOnClickListener(v -> { selectChip(view, R.id.chipAvailable); viewModel.setEstado("available"); });
-        view.findViewById(R.id.chipOccupied).setOnClickListener(v -> { selectChip(view, R.id.chipOccupied); viewModel.setEstado("occupied"); });
-        view.findViewById(R.id.chipMaintenance).setOnClickListener(v -> { selectChip(view, R.id.chipMaintenance); viewModel.setEstado("maintenance"); });
+        view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); viewModel.setEstado("all"); persistFilter("all"); });
+        view.findViewById(R.id.chipAvailable).setOnClickListener(v -> { selectChip(view, R.id.chipAvailable); viewModel.setEstado("available"); persistFilter("available"); });
+        view.findViewById(R.id.chipOccupied).setOnClickListener(v -> { selectChip(view, R.id.chipOccupied); viewModel.setEstado("occupied"); persistFilter("occupied"); });
+        view.findViewById(R.id.chipMaintenance).setOnClickListener(v -> { selectChip(view, R.id.chipMaintenance); viewModel.setEstado("maintenance"); persistFilter("maintenance"); });
+
+        // Restaurar el último filtro usado en el panel admin (SharedPreferences)
+        String lastFilter = AdminSession.getLastRoomsFilter(requireContext());
+        viewModel.setEstado(lastFilter);
+        selectChip(view, chipIdFor(lastFilter));
 
         // Buscador en vivo: filtra por número o tipo de habitación
         EditText etSearch = view.findViewById(R.id.etSearchRoom);
@@ -90,7 +96,20 @@ public class RoomsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         // Vuelve a leer el inventario por si se registró una habitación nueva
-        viewModel.cargarDatos();
+        viewModel.cargarDatos(requireContext().getApplicationContext());
+    }
+
+    private void persistFilter(String estado) {
+        AdminSession.setLastRoomsFilter(requireContext(), estado);
+    }
+
+    private static int chipIdFor(String estado) {
+        switch (estado) {
+            case "available": return R.id.chipAvailable;
+            case "occupied": return R.id.chipOccupied;
+            case "maintenance": return R.id.chipMaintenance;
+            default: return R.id.chipAll;
+        }
     }
 
     private static String estadoLabel(String estado) {

@@ -17,6 +17,12 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelServiceAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.model.HotelService;
+import com.example.hotelgo.storage.StorageHelper;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /** Servicios que ofrece el hotel (wifi, desayuno, spa…) y si tienen costo. */
 public class AdminServicesFragment extends Fragment {
@@ -36,7 +42,7 @@ public class AdminServicesFragment extends Fragment {
         NavController nav = NavHostFragment.findNavController(this);
         RecyclerView rv = view.findViewById(R.id.rvServices);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rv.setAdapter(new HotelServiceAdapter(AdminHotelRepository.getServices(), service -> {
+        rv.setAdapter(new HotelServiceAdapter(loadServices(), service -> {
             Bundle args = new Bundle();
             args.putInt(AdminServiceFormFragment.ARG_SERVICE_ID, service.getId());
             nav.navigate(R.id.action_adminServicesFragment_to_adminServiceFormFragment, args);
@@ -44,5 +50,18 @@ public class AdminServicesFragment extends Fragment {
 
         view.findViewById(R.id.btnAddService).setOnClickListener(v ->
                 nav.navigate(R.id.action_adminServicesFragment_to_adminServiceFormFragment));
+    }
+
+    /** Lab 5: lee el caché local; si no existe, usa la data estática y la guarda. */
+    private List<HotelService> loadServices() {
+        // TODO(Lab6-Firebase): el caché local se reemplazará por Firebase
+        HotelService[] cached = StorageHelper.leerJsonInterno(
+                requireContext(), StorageHelper.SERVICIOS_CACHE, HotelService[].class);
+        if (cached != null) {
+            return new ArrayList<>(Arrays.asList(cached));
+        }
+        List<HotelService> services = AdminHotelRepository.getServices();
+        StorageHelper.guardarJsonInterno(requireContext(), StorageHelper.SERVICIOS_CACHE, services);
+        return services;
     }
 }

@@ -9,6 +9,7 @@ import java.util.List;
 /**
  * Salidas del día pendientes de cobro. Cuando el cliente hace checkout desde la app se
  * agrega aquí y el admin recibe la alerta; al cobrar se registra cada cargo adicional.
+ * TODO(Lab6-Firebase): la lista estática se reemplazará por persistencia en Firebase.
  */
 public class CheckoutChargeRepository {
 
