@@ -18,7 +18,6 @@ import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.model.MenuRow;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public class ProfileFragment extends Fragment {
@@ -47,10 +46,13 @@ public class ProfileFragment extends Fragment {
                 new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", soon),
                 new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon)));
 
-        bindMenu(view, R.id.rvPreferencesMenu, Collections.singletonList(
+        bindMenu(view, R.id.rvPreferencesMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_bell, "Notificaciones", () ->
                         Navigation.findNavController(view)
-                                .navigate(R.id.action_profileFragment_to_notificationsFragment))));
+                                .navigate(R.id.action_profileFragment_to_notificationsFragment)),
+                new MenuRow(R.drawable.ic_document, "Almacenamiento local", () ->
+                        Navigation.findNavController(view)
+                                .navigate(R.id.action_profileFragment_to_storageFragment))));
 
         bindMenu(view, R.id.rvSupportMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_help, "Ayuda y soporte", soon),

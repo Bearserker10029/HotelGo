@@ -5,7 +5,9 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -29,8 +31,44 @@ public final class ClientNotifications {
     public static final String CHANNEL_PAYMENTS = "hg_payments";
     public static final String CHANNEL_TAXI = "hg_taxi";
     public static final String CHANNEL_GENERAL = "hg_general";
+    /** Canal de la clase de notificaciones (Lab 5): avisos de almacenamiento local. */
+    public static final String CHANNEL_DEFAULT_PRI = "channelDefaultPri";
+
+    private static final String TAG = "ClientNotifications";
+    private static final int ID_ARCHIVO_GUARDADO = 2001;
 
     private ClientNotifications() {
+    }
+
+    /**
+     * Notificación "Archivo guardado": al tocarla abre SegundaActivity con el texto guardado.
+     * No pasa por la bandeja (NotificationRepository): es un aviso del sistema, no un evento de reserva.
+     */
+    public static void notifyFileSaved(Context context, String texto) {
+        if (!hasPermission(context)) {
+            Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se muestra la notificación de archivo guardado");
+            return;
+        }
+
+        Intent intent = new Intent(context, SegundaActivity.class)
+                .putExtra(SegundaActivity.EXTRA_TEXTO, texto);
+        // UPDATE_CURRENT: con el mismo requestCode, sin esto el extra del primer guardado quedaría fijo
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT_PRI)
+                .setSmallIcon(R.drawable.ic_hotel)
+                .setContentTitle("Archivo guardado")
+                .setContentText(texto)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true);
+
+        try {
+            NotificationManagerCompat.from(context).notify(ID_ARCHIVO_GUARDADO, builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "El permiso se revocó antes de publicar la notificación", e);
+        }
     }
 
     public static void createChannels(Context context) {
