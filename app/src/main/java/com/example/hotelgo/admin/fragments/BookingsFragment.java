@@ -108,6 +108,8 @@ public class BookingsFragment extends Fragment {
             @Override
             public void afterTextChanged(Editable s) {}
         });
+
+        restaurarFiltrosGuardados(view);
     }
 
     @Override
@@ -122,6 +124,31 @@ public class BookingsFragment extends Fragment {
         for (int id : tabIds) {
             root.findViewById(id).setBackgroundResource(id == selectedId ? R.drawable.bg_tab_active : 0);
         }
+    }
+    private void restaurarFiltrosGuardados(View view) {
+        String est = viewModel.getEstadoActual();
+        int tabId;
+        switch (est) {
+            case "pending":   tabId = R.id.tabPending;   break;
+            case "confirmed": tabId = R.id.tabConfirmed; break;
+            case "cancelled": tabId = R.id.tabCancelled; break;
+            default:          tabId = R.id.tabAll;       break;
+        }
+        selectTab(view, tabId);
+
+        TextView tv = view.findViewById(R.id.tvDateRange);
+        String iniIso = viewModel.getFechaInicioActual();
+        String finIso = viewModel.getFechaFinActual();
+        if (iniIso == null || finIso == null) {
+            tv.setText("Todas las fechas");
+        } else {
+            LocalDate ini = LocalDate.parse(iniIso, ISO);
+            LocalDate fin = LocalDate.parse(finIso, ISO);
+            tv.setText("Del " + ini.format(DISPLAY) + " al " + fin.format(DISPLAY));
+        }
+        View tabSeleccionado = view.findViewById(tabId);
+        android.widget.HorizontalScrollView tabsScroll = view.findViewById(R.id.tabsScroll);
+        tabSeleccionado.post(() -> tabsScroll.smoothScrollTo(tabSeleccionado.getLeft(), 0));
     }
 
     /**

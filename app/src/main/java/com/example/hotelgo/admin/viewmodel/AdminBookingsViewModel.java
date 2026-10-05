@@ -1,10 +1,14 @@
 package com.example.hotelgo.admin.viewmodel;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.model.Booking;
 
@@ -21,7 +25,7 @@ import java.util.concurrent.Executors;
  * Las fechas del rango y las de cada reserva se comparan en ISO "yyyy-MM-dd"
  * (String.compareTo es cronológicamente correcto con ese formato).
  */
-public class AdminBookingsViewModel extends ViewModel {
+public class AdminBookingsViewModel extends AndroidViewModel {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -35,7 +39,13 @@ public class AdminBookingsViewModel extends ViewModel {
 
     private final MediatorLiveData<List<Booking>> visibles = new MediatorLiveData<>();
 
-    public AdminBookingsViewModel() {
+    public AdminBookingsViewModel(@NonNull Application application) {
+        super(application);
+
+        estado.setValue(AdminSession.getBookingsEstado(application));
+        fechaInicio.setValue(AdminSession.getBookingsFechaIni(application));
+        fechaFin.setValue(AdminSession.getBookingsFechaFin(application));
+
         visibles.addSource(bookings, b -> recalcular());
         visibles.addSource(estado, e -> recalcular());
         visibles.addSource(query, q -> recalcular());
@@ -46,7 +56,20 @@ public class AdminBookingsViewModel extends ViewModel {
 
     public LiveData<List<Booking>> getVisibles() { return visibles; }
 
-    public void setEstado(String nuevoEstado) { estado.setValue(nuevoEstado); }
+    /** Valor actual del tab */
+    public String getEstadoActual() {
+        String e = estado.getValue();
+        return e == null ? "all" : e;
+    }
+
+    public String getFechaInicioActual() { return fechaInicio.getValue(); }
+    public String getFechaFinActual()   { return fechaFin.getValue(); }
+
+    public void setEstado(String nuevoEstado) {
+        String valor = nuevoEstado == null ? "all" : nuevoEstado;
+        estado.setValue(valor);
+        AdminSession.saveBookingsEstado(getApplication(), valor);
+    }
 
     public void setQuery(String nuevaQuery) {
         query.setValue(nuevaQuery == null ? "" : nuevaQuery);
@@ -57,11 +80,13 @@ public class AdminBookingsViewModel extends ViewModel {
     public void setRangoFechas(String inicio, String fin) {
         fechaInicio.setValue(inicio);
         fechaFin.setValue(fin);
+        AdminSession.saveBookingsRangoFechas(getApplication(), inicio, fin);
     }
 
     public void limpiarRango() {
         fechaInicio.setValue(null);
         fechaFin.setValue(null);
+        AdminSession.saveBookingsRangoFechas(getApplication(), null, null);
     }
 
     /** Simula la consulta de reservas al servidor en segundo plano. */

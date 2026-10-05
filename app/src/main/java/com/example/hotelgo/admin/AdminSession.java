@@ -5,8 +5,9 @@ import android.content.SharedPreferences;
 
 /**
  * Sesión local del administrador de hotel (SharedPreferences). Guarda el rol
- * activo, el hotel administrado, el último filtro usado en Cuartos y un
- * contador de aperturas. Todas las escrituras usan apply() (asíncrono).
+ * activo, el hotel administrado, los últimos filtros usados en Cuartos y
+ * Reservas (estado + rango de fechas) y un contador de aperturas.
+ * Todas las escrituras usan apply() (asíncrono).
  */
 public final class AdminSession {
 
@@ -16,6 +17,9 @@ public final class AdminSession {
     private static final String KEY_HOTEL_ID = "hotel_id";
     private static final String KEY_LAST_ROOMS_FILTER = "last_rooms_filter";
     private static final String KEY_OPEN_COUNT = "app_open_count";
+    private static final String KEY_BOOKINGS_ESTADO = "bookings_estado";
+    private static final String KEY_BOOKINGS_FECHA_INI = "bookings_fecha_ini";
+    private static final String KEY_BOOKINGS_FECHA_FIN = "bookings_fecha_fin";
 
     public static final String ROLE_ADMIN_HOTEL = "admin_hotel";
     private static final String DEFAULT_FILTER = "all";
@@ -54,8 +58,30 @@ public final class AdminSession {
     public static String getLastRoomsFilter(Context context) {
         return prefs(context).getString(KEY_LAST_ROOMS_FILTER, DEFAULT_FILTER);
     }
+    public static void saveBookingsEstado(Context context, String estado) {
+        prefs(context).edit().putString(KEY_BOOKINGS_ESTADO, estado).apply();
+    }
 
-    /** Incrementa el contador de aperturas y devuelve el nuevo valor. */
+    public static String getBookingsEstado(Context context) {
+        return prefs(context).getString(KEY_BOOKINGS_ESTADO, DEFAULT_FILTER);
+    }
+    public static void saveBookingsRangoFechas(Context context, String fechaIni, String fechaFin) {
+        SharedPreferences.Editor editor = prefs(context).edit();
+        if (fechaIni == null || fechaFin == null) {
+            editor.remove(KEY_BOOKINGS_FECHA_INI)
+                    .remove(KEY_BOOKINGS_FECHA_FIN);
+        } else {
+            editor.putString(KEY_BOOKINGS_FECHA_INI, fechaIni)
+                    .putString(KEY_BOOKINGS_FECHA_FIN, fechaFin);
+        }
+        editor.apply();
+    }
+    public static String getBookingsFechaIni(Context context) {
+        return prefs(context).getString(KEY_BOOKINGS_FECHA_INI, null);
+    }
+    public static String getBookingsFechaFin(Context context) {
+        return prefs(context).getString(KEY_BOOKINGS_FECHA_FIN, null);
+    }
     public static int incrementAndGetOpenCount(Context context) {
         SharedPreferences p = prefs(context);
         int count = p.getInt(KEY_OPEN_COUNT, 0) + 1;
