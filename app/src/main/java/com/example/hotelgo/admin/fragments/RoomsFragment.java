@@ -23,6 +23,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.RoomAdapter;
 import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.admin.viewmodel.AdminRoomsViewModel;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.Collections;
 
@@ -35,7 +36,7 @@ public class RoomsFragment extends Fragment {
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                              Bundle savedInstanceState) {
+                             Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_rooms, container, false);
     }
 
@@ -63,8 +64,11 @@ public class RoomsFragment extends Fragment {
         viewModel.getVisibles().observe(getViewLifecycleOwner(),
                 lista -> adapter.setItems(lista));
 
-        view.findViewById(R.id.btnAddRoom).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_adminRoomsFragment_to_adminRoomFormFragment));
+        // NUEVO: FAB "+ Nueva habitación" (misma navegación que el botón del encabezado)
+        FloatingActionButton fabAddRoom = view.findViewById(R.id.fabAddRoom);
+        fabAddRoom.setOnClickListener(v ->
+                Navigation.findNavController(v)
+                        .navigate(R.id.action_adminRoomsFragment_to_adminRoomFormFragment));
 
         view.findViewById(R.id.chipAll).setOnClickListener(v -> { selectChip(view, R.id.chipAll); viewModel.setEstado("all"); persistFilter("all"); });
         view.findViewById(R.id.chipAvailable).setOnClickListener(v -> { selectChip(view, R.id.chipAvailable); viewModel.setEstado("available"); persistFilter("available"); });

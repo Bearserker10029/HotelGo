@@ -186,7 +186,8 @@ public class AdminCheckoutChargeFragment extends Fragment {
                                 AdminHotelRepository.getHotel().getName(), checkout);
                     }
                     Toast.makeText(requireContext(), "Cobro realizado", Toast.LENGTH_SHORT).show();
-                    refresh();
+                    // Volver a la lista de reservas (el badge se recalcula en onResume)
+                    androidx.navigation.Navigation.findNavController(requireView()).popBackStack();
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();

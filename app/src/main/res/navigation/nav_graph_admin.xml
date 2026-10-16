@@ -36,6 +36,10 @@
         <action
             android:id="@+id/action_adminBookingsFragment_to_adminReservationDetailFragment"
             app:destination="@id/adminReservationDetailFragment" />
+        <!-- NUEVO: el FAB de "checkout pendiente" va directo a la pantalla de cobro -->
+        <action
+            android:id="@+id/action_adminBookingsFragment_to_adminCheckoutChargeFragment"
+            app:destination="@id/adminCheckoutChargeFragment" />
     </fragment>
 
     <fragment

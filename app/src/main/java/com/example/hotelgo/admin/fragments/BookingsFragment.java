@@ -23,7 +23,11 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.BookingAdapter;
 import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
 import com.example.hotelgo.model.Booking;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -109,6 +113,9 @@ public class BookingsFragment extends Fragment {
             public void afterTextChanged(Editable s) {}
         });
 
+        // NUEVO: FAB "Checkout pendiente" con badge (alerta de checkout del plan)
+        configurarFabCheckout(view);
+
         restaurarFiltrosGuardados(view);
     }
 
@@ -117,6 +124,45 @@ public class BookingsFragment extends Fragment {
         super.onResume();
         // Refleja confirmaciones o cancelaciones hechas en el detalle
         viewModel.cargarDatos();
+    }
+
+    /**
+     * NUEVO: FAB flotante con BadgeDrawable que muestra cuántos checkouts reportados
+     * por los clientes desde la app aún no se cobran. Tap → navega a la pantalla de
+     * cobro (AdminCheckoutChargeFragment) con el primero.
+     */
+    private void configurarFabCheckout(View view) {
+        FloatingActionButton fabCheckout = view.findViewById(R.id.fabCheckoutPendiente);
+
+        // Badge rojo con el número de pendientes (máx 2 dígitos)
+        BadgeDrawable badge = BadgeDrawable.create(requireContext());
+        badge.setBackgroundColor(getResources().getColor(R.color.hg_red, null));
+        badge.setBadgeTextColor(android.graphics.Color.WHITE);
+        badge.setMaxCharacterCount(2);
+        BadgeUtils.attachBadgeDrawable(badge, fabCheckout);
+
+        // El FAB solo es visible cuando hay checkouts pendientes
+        viewModel.getPendientesCheckout().observe(getViewLifecycleOwner(), n -> {
+            if (n == null || n == 0) {
+                fabCheckout.hide();
+            } else {
+                badge.setNumber(n);
+                fabCheckout.show();
+            }
+        });
+
+        fabCheckout.setOnClickListener(v -> {
+            int id = viewModel.getPrimeraPendienteId();
+            if (id == -1) {
+                Snackbar.make(v, "No hay checkouts pendientes", Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+            // NUEVO: va a la pantalla de COBRO (admin_checkout_charge), no al detalle de reserva
+            Bundle args = new Bundle();
+            args.putInt(AdminCheckoutChargeFragment.ARG_CHECKOUT_ID, id);
+            Navigation.findNavController(v)
+                    .navigate(R.id.action_adminBookingsFragment_to_adminCheckoutChargeFragment, args);
+        });
     }
 
     private void selectTab(View root, int selectedId) {

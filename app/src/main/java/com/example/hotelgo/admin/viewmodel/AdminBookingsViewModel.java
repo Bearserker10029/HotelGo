@@ -10,7 +10,9 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.data.BookingRepository;
+import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.model.Booking;
+import com.example.hotelgo.model.PendingCheckout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +41,10 @@ public class AdminBookingsViewModel extends AndroidViewModel {
 
     private final MediatorLiveData<List<Booking>> visibles = new MediatorLiveData<>();
 
+    // NUEVO: número de checkouts pendientes + id de la primera reserva lista para cobrar
+    private final MediatorLiveData<Integer> pendientesCheckout = new MediatorLiveData<>();
+    private int primeraPendienteId = -1;
+
     public AdminBookingsViewModel(@NonNull Application application) {
         super(application);
 
@@ -51,10 +57,20 @@ public class AdminBookingsViewModel extends AndroidViewModel {
         visibles.addSource(query, q -> recalcular());
         visibles.addSource(fechaInicio, f -> recalcular());
         visibles.addSource(fechaFin, f -> recalcular());
+
+        // NUEVO: el badge del FAB se recalcula cada vez que llegan reservas
+        pendientesCheckout.addSource(bookings, b -> recalcularPendientesCheckout());
+
         cargarDatos();
     }
 
     public LiveData<List<Booking>> getVisibles() { return visibles; }
+
+    /** NUEVO: cantidad de reservas confirmadas cuya estadía ya terminó (checkout pendiente). */
+    public LiveData<Integer> getPendientesCheckout() { return pendientesCheckout; }
+
+    /** NUEVO: id de la primera reserva con checkout pendiente; -1 si no hay ninguna. */
+    public int getPrimeraPendienteId() { return primeraPendienteId; }
 
     /** Valor actual del tab */
     public String getEstadoActual() {
@@ -132,6 +148,18 @@ public class AdminBookingsViewModel extends AndroidViewModel {
             if (pasaEstado && pasaQuery && pasaFecha) resultado.add(b);
         }
         visibles.setValue(resultado);
+    }
+
+    /**
+     * NUEVO: "alerta de checkout" del plan de proyecto.
+     * Usa CheckoutChargeRepository (misma fuente que el dashboard): checkouts que el
+     * cliente hizo desde la app y que el admin aún no cobra. Guarda el id del primero
+     * para que el FAB navegue directo a la pantalla de cobro.
+     */
+    private void recalcularPendientesCheckout() {
+        List<PendingCheckout> alertas = CheckoutChargeRepository.getAppAlerts();
+        primeraPendienteId = alertas.isEmpty() ? -1 : alertas.get(0).getId();
+        pendientesCheckout.setValue(alertas.size());
     }
 
     @Override

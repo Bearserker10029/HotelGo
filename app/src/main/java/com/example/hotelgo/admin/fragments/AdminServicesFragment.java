@@ -19,6 +19,7 @@ import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.storage.StorageHelper;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,7 +31,7 @@ public class AdminServicesFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_services, container, false);
     }
 
@@ -48,7 +49,9 @@ public class AdminServicesFragment extends Fragment {
             nav.navigate(R.id.action_adminServicesFragment_to_adminServiceFormFragment, args);
         }));
 
-        view.findViewById(R.id.btnAddService).setOnClickListener(v ->
+        // NUEVO: FAB "+ Nuevo servicio" (misma navegación que el botón inferior anterior)
+        FloatingActionButton fabAddService = view.findViewById(R.id.fabAddService);
+        fabAddService.setOnClickListener(v ->
                 nav.navigate(R.id.action_adminServicesFragment_to_adminServiceFormFragment));
     }
 
