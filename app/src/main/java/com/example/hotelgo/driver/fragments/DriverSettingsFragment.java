@@ -36,6 +36,7 @@ public class DriverSettingsFragment extends Fragment {
                 "Notificaciones activadas", "Notificaciones desactivadas");
         bindSwitch(view, R.id.switchPromo, DriverPreferences.KEY_PROMO, false,
                 "Recibirás promociones", "No recibirás promociones");
+        // Modo oscuro y ahorro de datos: solo se guardan; se aplican en el Hito 6 (ver HITO5_TAXISTA.md §5.6)
         bindSwitch(view, R.id.switchDark, DriverPreferences.KEY_DARK, false,
                 "Modo oscuro activado", "Modo oscuro desactivado");
         bindSwitch(view, R.id.switchData, DriverPreferences.KEY_DATA_SAVER, false,

@@ -17,6 +17,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
 import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.driver.DriverActivity;
+import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.TaxiService;
 import com.google.android.material.switchmaterial.SwitchMaterial;
@@ -73,12 +75,24 @@ public class HomeFragment extends Fragment {
             renderOnline(isChecked, dot, tvStatus);
             if (isChecked) {
                 NewTripWorker.schedule(requireContext());
+                if (!DriverNotifications.hasPermission(requireContext())) {
+                    Toast.makeText(requireContext(),
+                            "Estás en línea, pero sin permiso de notificaciones no recibirás alertas de viajes",
+                            Toast.LENGTH_LONG).show();
+                    if (getActivity() instanceof DriverActivity) {
+                        ((DriverActivity) getActivity()).askNotificationPermission();
+                    }
+                } else if (!DriverPreferences.isPushEnabled(requireContext())) {
+                    Toast.makeText(requireContext(),
+                            "Estás en línea, pero las notificaciones push están desactivadas en Configuración",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(requireContext(), "Ahora recibirás pedidos de taxi", Toast.LENGTH_SHORT).show();
+                }
             } else {
                 NewTripWorker.cancel(requireContext());
+                Toast.makeText(requireContext(), "Dejaste de recibir pedidos", Toast.LENGTH_SHORT).show();
             }
-            Toast.makeText(requireContext(),
-                    isChecked ? "Ahora recibirás pedidos de taxi" : "Dejaste de recibir pedidos",
-                    Toast.LENGTH_SHORT).show();
         });
     }
 

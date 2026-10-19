@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
+import android.util.Log;
 
 import androidx.annotation.IdRes;
 import androidx.core.app.NotificationCompat;
@@ -21,6 +23,8 @@ import java.util.Locale;
 /** Notificaciones del taxista. Respetan el switch "Notificaciones push" de Configuración. */
 public final class DriverNotifications {
 
+    private static final String TAG = "DriverNotifications";
+
     public static final String CHANNEL_TRIPS = "hg_driver_trips";
 
     private static final int ID_NEW_TRIP = 2001;
@@ -29,9 +33,15 @@ public final class DriverNotifications {
     private DriverNotifications() {}
 
     public static void createChannel(Context context) {
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL_TRIPS,
-                "Viajes del taxista", NotificationManager.IMPORTANCE_HIGH));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) {
+                NotificationChannel channel = new NotificationChannel(CHANNEL_TRIPS,
+                        "Viajes del taxista", NotificationManager.IMPORTANCE_HIGH);
+                channel.setDescription("Alertas de solicitudes de viajes y confirmaciones de traslados");
+                manager.createNotificationChannel(channel);
+            }
+        }
     }
 
     public static boolean hasPermission(Context context) {
@@ -52,7 +62,14 @@ public final class DriverNotifications {
     }
 
     private static void show(Context context, int id, @IdRes int destination, String title, String message) {
-        if (!DriverPreferences.isPushEnabled(context) || !hasPermission(context)) return;
+        if (!hasPermission(context)) {
+            Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se puede mostrar la notificación de viajes");
+            return;
+        }
+        if (!DriverPreferences.isPushEnabled(context)) {
+            Log.d(TAG, "Notificaciones push desactivadas en configuración");
+            return;
+        }
         createChannel(context);
 
         PendingIntent openApp = new NavDeepLinkBuilder(context)
@@ -73,8 +90,8 @@ public final class DriverNotifications {
 
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build());
-        } catch (SecurityException ignored) {
-            // El permiso se revocó entre la verificación y la publicación
+        } catch (SecurityException e) {
+            Log.e(TAG, "El permiso de notificación se revocó antes de publicar", e);
         }
     }
 }

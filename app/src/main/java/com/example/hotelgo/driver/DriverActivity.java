@@ -1,12 +1,19 @@
 package com.example.hotelgo.driver;
 
 import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
+import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
@@ -23,6 +30,9 @@ import java.util.Set;
  */
 public class DriverActivity extends AppCompatActivity {
 
+    private static final String TAG = "DriverActivity";
+    private static final int REQ_NOTIFICATIONS = 101;
+
     private static final Set<Integer> TAB_ROOT_DESTINATIONS = new HashSet<>();
 
     static {
@@ -32,19 +42,16 @@ public class DriverActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.driverProfileFragment);
     }
 
-    private final ActivityResultLauncher<String> notificationPermission =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_driver);
         EdgeToEdgeUtils.apply(this);
+
+        // Lab 5: canal de notificaciones del taxista
         DriverNotifications.createChannel(this);
 
-        if (savedInstanceState == null && !DriverNotifications.hasPermission(this)) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
-        }
+        askNotificationPermission();
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentDriver);
@@ -58,5 +65,47 @@ public class DriverActivity extends AppCompatActivity {
             boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
             bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
         });
+    }
+
+    /** Flujo de clase: verificar → pedir con código 101 → onRequestPermissionsResult. */
+    public void askNotificationPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_NOTIFICATIONS) return;
+
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            Log.d(TAG, "Permiso de notificaciones concedido");
+            return;
+        }
+
+        if (ActivityCompat.shouldShowRequestPermissionRationale(this,
+                Manifest.permission.POST_NOTIFICATIONS)) {
+            // Denegado una vez: se puede volver a pedir en el próximo ingreso
+            Toast.makeText(this, "Sin notificaciones no recibirás las alertas de nuevos viajes",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            // Denegado permanentemente: guiar a los ajustes del sistema
+            new AlertDialog.Builder(this)
+                    .setTitle("Activar notificaciones")
+                    .setMessage("El permiso está bloqueado. Actívalo en Ajustes para recibir "
+                            + "las alertas de nuevos viajes.")
+                    .setPositiveButton("Abrir ajustes", (d, w) -> {
+                        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(intent);
+                    })
+                    .setNegativeButton("Ahora no", null)
+                    .show();
+        }
     }
 }

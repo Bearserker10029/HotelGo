@@ -14,6 +14,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.MenuRow;
 
 import java.util.Arrays;
@@ -47,7 +49,11 @@ public class ProfileFragment extends Fragment {
                         Navigation.findNavController(view)
                                 .navigate(R.id.action_driverProfileFragment_to_driverSettingsFragment)))));
 
-        view.findViewById(R.id.btnLogout).setOnClickListener(v ->
-                requireActivity().finish());
+        // Logout: dejar de estar en línea y cancelar el pedido simulado pendiente
+        view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
+            DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, false);
+            NewTripWorker.cancel(requireContext());
+            requireActivity().finish();
+        });
     }
 }

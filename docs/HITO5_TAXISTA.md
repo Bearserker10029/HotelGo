@@ -84,13 +84,14 @@ Todo se basa en las clases del curso (Prof. Oscar Díaz).
 **Por qué:** es la segunda mitad del Hito 5.
 
 **Cómo funcionan:**
-1. Se crea un **canal** (`hg_driver_trips`). Desde Android 8, toda notificación debe pertenecer a un canal.
-2. Se pide el **permiso** `POST_NOTIFICATIONS`, obligatorio desde Android 13. Se pide al entrar al rol Taxista.
-3. Se construye la notificación y, al tocarla, abre la pantalla correspondiente de la app.
-
-**Detalle importante:** las notificaciones **respetan el switch "Notificaciones push"** de Configuración. Si el taxista lo apaga, no le llegan.
-
-> Usamos el mismo estilo que `ClientNotifications` (rol Cliente) para que el código del grupo sea uniforme.
+1. Se crea el **canal** (`hg_driver_trips`) con validación de versión `Build.VERSION.SDK_INT >= Build.VERSION_CODES.O`, asignándole nombre ("Viajes del taxista"), importancia alta (`IMPORTANCE_HIGH`) y descripción explícita con `setDescription()` ("Alertas de solicitudes de viajes y confirmaciones de traslados") según las pautas de la Clase 08.1.
+2. Se gestiona el **permiso** `POST_NOTIFICATIONS` (obligatorio desde Android 13) usando el flujo oficial del curso (código de solicitud `REQ_NOTIFICATIONS = 101` y callback `onRequestPermissionsResult` idéntico a `AdminActivity`):
+   - Si se concede: se registra en el log.
+   - Si se deniega temporalmente (`shouldShowRequestPermissionRationale`): se muestra un Toast educativo advirtiendo que no recibirá solicitudes de viajes.
+   - Si se deniega permanentemente: se despliega un `AlertDialog` que guía al taxista a la pantalla de Ajustes del sistema (`Settings.ACTION_APP_NOTIFICATION_SETTINGS`).
+3. Antes de publicar (`notify`), se valida `hasPermission()`; si falta el permiso, se emite un `Log.e` explicativo en consola y se aborta el envío de forma segura.
+4. Las notificaciones respetan el switch **"Notificaciones push"** de Configuración (`DriverPreferences.isPushEnabled`). Si el taxista lo apaga, se registra en log y no se emite la notificación.
+5. Al tocar la notificación, un `PendingIntent` con `NavDeepLinkBuilder` abre directamente la pantalla correspondiente en `DriverActivity` (`HomeFragment` para nuevo viaje o `HistoryFragment` para viaje finalizado).
 
 ### 3.6 WorkManager — *Clase 04.1: Background jobs*
 
@@ -204,20 +205,42 @@ hotelgo.db
 | Admin | | |
 | Superadmin | | |
 
+### 5.5 ¿Por qué archivos internos y Storage Access Framework (SAF) NO aplican en el rol Taxista?
+
+En la **Clase 07 (Storage)** se presentan cuatro alternativas de persistencia:
+1. **SharedPreferences:** Pares clave-valor ligeros en XML privado (ideal para flags y configuraciones).
+2. **Archivos en almacenamiento interno (`openFileOutput` / `openFileInput` con `MODE_PRIVATE`):** Archivos planos dentro del sandbox privado de la aplicación (usados p.ej. en el rol Administrador para cachear respuestas JSON completas de habitaciones y servicios vía `StorageHelper`).
+3. **Storage Access Framework (SAF / `Intent.ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`):** Permite al usuario seleccionar un destino en el almacenamiento compartido o externo para exportar o importar archivos visibles (usado p.ej. en Cliente y Superadmin para descargar comprobantes de reserva o reportes de hoteles a la carpeta Descargas).
+4. **Base de datos (Room / SQLite):** tablas estructuradas con consultas (`@Query`), ordenamiento y observación reactiva mediante `LiveData`.
+
+**Justificación para el Taxista:**
+- **No se usan archivos internos (JSON plano):** el historial de viajes es una lista que crece. En un archivo `trips.json`, cada viaje finalizado obligaría a leer el archivo completo, agregar el registro y reescribirlo todo. Con Room, `insert()` agrega solo la fila nueva, la consulta `ORDER BY finished_at DESC` entrega la lista ordenada y el `LiveData` refresca el Historial solo. Las ganancias (Hoy, últimos 7 días, Mes) y el gráfico se calculan en `DriverHistoryViewModel` a partir de esa lista.
+- **No se usa SAF:** SAF sirve para que el usuario **exporte o importe** un archivo visible en su teléfono (p. ej. descargar un comprobante). El taxista no necesita exportar nada: sus datos se consultan dentro de la app. Agregar SAF aquí sería forzar una función que el rol no pide.
+
+> En resumen: el taxista cubre el Storage local con **SharedPreferences** (valores sueltos) + **Room** (historial). Archivos internos y SAF ya se demuestran en otros roles.
+
+### 5.6 Modo oscuro y Ahorro de datos (alcance en el Hito 5)
+
+Los switches **Modo oscuro** (`KEY_DARK`) y **Ahorro de datos** (`KEY_DATA_SAVER`) de Configuración **solo se guardan** en SharedPreferences y se restauran al volver a la pantalla. **En este hito no cambian el comportamiento de la app**, y es a propósito:
+
+- **Modo oscuro:** aplicar `AppCompatDelegate.setDefaultNightMode(...)` no tendría efecto visible, porque el tema `Theme.HotelGo.Client` hereda de `MaterialComponents.Light` (no de `DayNight`) y el proyecto no tiene `values-night/` con colores oscuros. Además, ese método cambia el modo de **toda la app** (los 4 roles), no solo del taxista. Para hacerlo bien se necesita un tema `DayNight` y una paleta `hg_*` nocturna, que es trabajo compartido del grupo.
+- **Ahorro de datos:** hoy no hay red que ahorrar (los datos son locales). Se usará en el Hito 6, cuando el taxista consulte la API REST (p. ej. espaciar las consultas de nuevos pedidos y no cargar imágenes).
+
+El único switch que sí actúa en el Hito 5 es **Notificaciones push** (`KEY_PUSH`).
+
 ---
 
 ## 6. Cómo fluye todo (de principio a fin)
 
 ### Flujo A — Ponerse en línea
-
 1. El taxista activa el switch **"En línea"** en Inicio.
-2. Se guarda `online = true` en **SharedPreferences**.
-3. Se programa un **WorkManager** para dentro de 10 segundos.
-4. A los 10 segundos llega la notificación **"Nueva solicitud de traslado"**.
-5. Si cierra y vuelve a abrir la app, el switch **sigue encendido**.
+2. Si el permiso de notificaciones no ha sido concedido, se muestra un Toast educativo de advertencia y se solicita automáticamente el permiso. Si las notificaciones push están apagadas en Configuración, también se le advierte.
+3. Se guarda `online = true` en **SharedPreferences**.
+4. Se programa un **WorkManager** para simular la llegada de un pedido dentro de 10 segundos (`NewTripWorker`).
+5. A los 10 segundos llega la notificación de alta prioridad **"Nueva solicitud de traslado"**.
+6. Si cierra y vuelve a abrir la app, el switch **sigue encendido**.
 
 ### Flujo B — Finalizar un viaje
-
 1. El taxista acepta un viaje en Inicio.
 2. Pasa a la pantalla **"En curso"** con los datos de **ese** viaje (pasajero, origen, destino).
 3. Toca "Llegué al punto de recojo" y luego "Finalizar viaje".
@@ -228,16 +251,22 @@ hotelgo.db
 8. Si cierra y vuelve a abrir la app, el viaje **sigue ahí**.
 
 ### Flujo C — Viaje en curso que no se pierde
-
 1. Al aceptar un viaje, sus datos (pasajero, origen, destino) se guardan en **SharedPreferences**.
 2. Si el taxista cambia de pestaña o **cierra la app a mitad del viaje**, al volver a "En curso" lo recupera, incluso si ya estaba "En traslado".
 3. Al finalizarlo, se borra de SharedPreferences.
 4. Si no hay viaje aceptado, "En curso" muestra **"Sin viaje en curso"** y un botón para ir a los viajes disponibles.
 
 ### Flujo D — Configuración
+1. En **Perfil → Configuración**, los 4 switches se guardan en **SharedPreferences**:
+   - **Notificaciones push (`KEY_PUSH`):** si se apaga, `DriverNotifications` no publica notificaciones (queda registrado en Logcat).
+   - **Promociones (`KEY_PROMO`), Modo oscuro (`KEY_DARK`) y Ahorro de datos (`KEY_DATA_SAVER`):** solo se guardan; se aplicarán en el Hito 6 (ver sección 5.6).
+2. Al volver a entrar, los switches aparecen como se dejaron.
 
-1. En **Perfil → Configuración**, los 4 switches (Notificaciones push, Promociones, Modo oscuro, Ahorro de datos) se guardan en **SharedPreferences**.
-2. Al volver a entrar, aparecen como se dejaron.
+### Flujo E — Cierre de sesión (Logout limpio)
+1. En **Perfil**, al presionar **"Cerrar sesión"**:
+2. Se cambia automáticamente el estado a desconectado (`online = false` en `DriverPreferences`).
+3. Se cancela cualquier tarea pendiente en `WorkManager` (`NewTripWorker.cancel()`) para evitar notificaciones huérfanas con la sesión cerrada.
+4. Se finaliza la actividad de forma limpia retornando a la pantalla de selección.
 
 ---
 
@@ -248,25 +277,26 @@ hotelgo.db
 | Archivo | Qué hace |
 |---|---|
 | `ApplicationThreads.java` | Crea el pool de hilos una sola vez para toda la app |
-| `data/local/DriverPreferences.java` | Lee y guarda las preferencias del taxista y su viaje en curso |
+| `data/local/DriverPreferences.java` | Lee y guarda las preferencias del taxista (en línea y switches de Configuración) y su viaje en curso |
 | `data/local/DriverTripEntity.java` | La tabla `driver_trips` |
 | `data/local/DriverTripDao.java` | Operaciones sobre la tabla |
 | `data/local/HotelGoDatabase.java` | La base de datos `hotelgo.db` (Singleton) |
 | `data/DriverTripRepository.java` | Puente entre la app y Room; trabaja en segundo plano. Carga ~3 semanas de viajes de ejemplo la primera vez |
 | `driver/viewmodel/DriverHistoryViewModel.java` | Entrega los 20 viajes más recientes, calcula las ganancias (Hoy, últimos 7 días, mes) y los datos del gráfico |
-| `driver/DriverNotifications.java` | Canal y notificaciones del taxista |
+| `driver/DriverNotifications.java` | Canal (con `SDK_INT >= O` y `setDescription`), verificación de permiso con `Log.e` y notificaciones del taxista |
 | `driver/NewTripWorker.java` | Tarea de WorkManager que simula un pedido nuevo |
 
 ### Modificados
 
 | Archivo | Cambio |
 |---|---|
-| `driver/DriverActivity.java` | Crea el canal y pide el permiso de notificaciones |
-| `driver/fragments/HomeFragment.java` | El switch "En línea" se guarda y programa el Worker; al aceptar un viaje envía sus datos |
+| `driver/DriverActivity.java` | Crea el canal y pide el permiso con el flujo de clase (código 101 + `onRequestPermissionsResult`, igual que `AdminActivity`): aviso si se deniega y diálogo a Ajustes si es permanente |
+| `driver/fragments/HomeFragment.java` | El switch "En línea" se guarda y programa el Worker; avisa si no hay permiso o si push está apagado; al aceptar un viaje envía sus datos |
 | `driver/fragments/ActiveTripFragment.java` | Muestra y recuerda el viaje aceptado; al finalizar lo guarda en Room y notifica |
 | `driver/fragments/HistoryFragment.java` | Ya no usa datos fijos: lista, tarjetas de ganancias y gráfico salen del ViewModel |
 | `res/layout/driver_history.xml` | IDs en las tarjetas de ganancias |
-| `driver/fragments/DriverSettingsFragment.java` | Los 4 switches se guardan en SharedPreferences |
+| `driver/fragments/DriverSettingsFragment.java` | Los 4 switches se guardan en SharedPreferences (modo oscuro y ahorro de datos: ver sección 5.6) |
+| `driver/fragments/ProfileFragment.java` | Al cerrar sesión pone `online = false` y cancela `NewTripWorker` |
 | `adapter/TripHistoryAdapter.java` | Nuevo método `setTrips()` para refrescar la lista |
 | `res/layout/driver_active_trip.xml` | IDs para mostrar origen y destino reales |
 | `AndroidManifest.xml` | Registra `ApplicationThreads` |
@@ -314,7 +344,10 @@ hotelgo.db
 5. Llega "Viaje finalizado" → al tocarla abre **Historial** con el viaje arriba y "Hoy" aumentado en S/ 45.
 6. Cerrar y abrir la app → el viaje **sigue en el Historial**.
 7. Aceptar otro viaje, tocar "Llegué al punto de recojo", **cerrar la app** y volver a "En curso" → el viaje sigue "En traslado".
-8. En **Configuración**, apagar "Notificaciones push" y repetir el paso 2 → ya no llega la notificación.
+8. En **Configuración**, apagar "Notificaciones push" y repetir el paso 2 → ya no llega la notificación y al ponerse en línea se avisa que push está apagado.
+9. **Permiso denegado:** desinstalar la app (o quitar el permiso en Ajustes), entrar como Taxista y **denegar** → aparece el Toast. Volver a entrar y denegar otra vez → aparece el diálogo **"Abrir ajustes"**, que lleva a las notificaciones de la app.
+10. **En línea sin permiso:** con el permiso denegado, activar "En línea" → aparece el aviso y se vuelve a pedir el permiso. En Logcat (filtro `DriverNotifications`) aparece el `Log.e` a los 10 s.
+11. **Logout:** activar "En línea" y antes de 10 s ir a Perfil → "Cerrar sesión" → no llega la notificación; al volver a entrar como Taxista el switch aparece **desconectado**.
 
 ---
 
