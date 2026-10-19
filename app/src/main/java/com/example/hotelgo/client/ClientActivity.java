@@ -23,6 +23,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -63,6 +64,7 @@ public class ClientActivity extends AppCompatActivity {
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
         createNotificationChannel();
+        NotificationRepository.init(this);
         registrarApertura(savedInstanceState);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()

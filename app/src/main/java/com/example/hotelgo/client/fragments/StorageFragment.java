@@ -169,7 +169,7 @@ public class StorageFragment extends Fragment {
     /** Escribe el texto en el documento elegido; solo si termina bien muestra la notificación. */
     private void escribirDocumento(Uri uri) {
         String texto = textoPendiente;
-        if (texto == null) return;
+        if (texto == null || !isAdded()) return; // el resultado puede llegar con el fragment ya desacoplado
 
         try (ParcelFileDescriptor pfd = requireContext().getContentResolver().openFileDescriptor(uri, "w");
              FileWriter writer = new FileWriter(pfd.getFileDescriptor())) {

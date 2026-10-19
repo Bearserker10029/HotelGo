@@ -35,7 +35,8 @@ public final class ClientNotifications {
     public static final String CHANNEL_DEFAULT_PRI = "channelDefaultPri";
 
     private static final String TAG = "ClientNotifications";
-    private static final int ID_ARCHIVO_GUARDADO = 2001;
+    // Fuera de los rangos de otros roles: checkouts del admin desde 100, taxista 2001-2002, bandeja desde 10000
+    private static final int ID_ARCHIVO_GUARDADO = 9001;
 
     private ClientNotifications() {
     }
@@ -73,12 +74,21 @@ public final class ClientNotifications {
 
     public static void createChannels(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL_PAYMENTS,
-                "Cobros y pagos", NotificationManager.IMPORTANCE_HIGH));
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL_TAXI,
-                "Servicio de taxi", NotificationManager.IMPORTANCE_HIGH));
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL_GENERAL,
-                "Reservas y mensajes", NotificationManager.IMPORTANCE_DEFAULT));
+
+        NotificationChannel payments = new NotificationChannel(CHANNEL_PAYMENTS,
+                "Cobros y pagos", NotificationManager.IMPORTANCE_HIGH);
+        payments.setDescription("Cobros de estadía y cargos adicionales que registra el hotel");
+        manager.createNotificationChannel(payments);
+
+        NotificationChannel taxi = new NotificationChannel(CHANNEL_TAXI,
+                "Servicio de taxi", NotificationManager.IMPORTANCE_HIGH);
+        taxi.setDescription("Estado de tu traslado al aeropuerto: taxista asignado, en camino y finalizado");
+        manager.createNotificationChannel(taxi);
+
+        NotificationChannel general = new NotificationChannel(CHANNEL_GENERAL,
+                "Reservas y mensajes", NotificationManager.IMPORTANCE_DEFAULT);
+        general.setDescription("Confirmaciones de reserva y mensajes del hotel");
+        manager.createNotificationChannel(general);
     }
 
     public static boolean hasPermission(Context context) {
@@ -88,8 +98,12 @@ public final class ClientNotifications {
 
     /** Registra la notificación en la bandeja y la muestra en el sistema. Se puede llamar desde cualquier hilo. */
     public static void notify(Context context, String type, String title, String message) {
+        NotificationRepository.init(context); // el admin puede cobrar antes de que se abra el rol cliente
         AppNotification notification = NotificationRepository.add(type, title, message);
-        if (!hasPermission(context)) return;
+        if (!hasPermission(context)) {
+            Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: la notificación solo queda en la bandeja");
+            return;
+        }
         createChannels(context); // idempotente: el admin puede cobrar antes de que se abra el rol cliente
 
         PendingIntent openInbox = new NavDeepLinkBuilder(context)
@@ -109,8 +123,9 @@ public final class ClientNotifications {
 
         try {
             NotificationManagerCompat.from(context).notify(notification.getId(), builder.build());
-        } catch (SecurityException ignored) {
+        } catch (SecurityException e) {
             // El permiso se revocó entre la verificación y la publicación
+            Log.e(TAG, "El permiso se revocó antes de publicar la notificación", e);
         }
     }
 
