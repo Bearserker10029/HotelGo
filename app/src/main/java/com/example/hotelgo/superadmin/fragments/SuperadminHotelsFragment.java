@@ -18,6 +18,7 @@ import com.example.hotelgo.adapter.SuperadminHotelAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.superadmin.ChipFilter;
+import com.example.hotelgo.superadmin.SuperadminSession;
 
 import java.util.List;
 
@@ -48,8 +49,12 @@ public class SuperadminHotelsFragment extends Fragment {
         rvHotels.setLayoutManager(new LinearLayoutManager(requireContext()));
         etSearch = view.findViewById(R.id.etSearch);
 
+        // En onViewCreated antes de ChipFilter.bindChips:
+        chipSeleccionado = SuperadminSession.getLastHotelFilter(requireContext());
+
         ChipFilter.bindChips(view.findViewById(R.id.layoutFilterChips), chipSeleccionado, index -> {
             chipSeleccionado = index;
+            SuperadminSession.saveLastHotelFilter(requireContext(), index);
             mostrarHoteles();
         });
         ChipFilter.bindSearch(etSearch, this::mostrarHoteles);

@@ -32,7 +32,12 @@ public class UserRepository {
             new User(11, "Valeria Quispe", "valeria.q@email.com", "Cliente", false,
                     null, "15 Jun 2026", "Hace 2 meses"),
             new User(12, "Luis Camacho", "luis@paracasbay.com", "Admin Hotel", true,
-                    "Paracas Bay Resort", "27 Oct 2025", "Ayer")
+                    "Paracas Bay Resort", "27 Oct 2025", "Ayer"),
+            // Administradores libres de prueba (hotelAsignado en null)
+            new User(13, "Ricardo Mendoza", "ricardo.m@email.com", "Admin Hotel", true,
+                    null, "18 Oct 2026", "Hace 1 hora"),
+            new User(14, "Valeria Benavides", "valeria.b@email.com", "Admin Hotel", true,
+                    null, "19 Oct 2026", "Hace 15 min")
     );
 
     public static List<User> getUsers() {

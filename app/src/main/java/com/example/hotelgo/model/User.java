@@ -31,6 +31,9 @@ public class User {
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
     public String getHotelAsignado() { return hotelAsignado; }
+    public void setHotelAsignado(String hotelAsignado) {
+        this.hotelAsignado = hotelAsignado;
+    }
     public String getFechaRegistro() { return fechaRegistro; }
     public String getUltimoLogin() { return ultimoLogin; }
 }

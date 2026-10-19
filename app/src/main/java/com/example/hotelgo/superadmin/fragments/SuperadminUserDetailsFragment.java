@@ -16,6 +16,7 @@ import androidx.navigation.Navigation;
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.UserRepository;
 import com.example.hotelgo.model.User;
+import com.example.hotelgo.superadmin.SuperadminNotifications;
 
 public class SuperadminUserDetailsFragment extends Fragment {
 
@@ -63,9 +64,12 @@ public class SuperadminUserDetailsFragment extends Fragment {
         pintarEstado(tvAccountStatus, user.isActivo());
 
         switchUserStatus.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // El Superadmin activa o desactiva la cuenta; la lista lo refleja al volver
             user.setActivo(isChecked);
             pintarEstado(tvAccountStatus, isChecked);
+
+            //Notificación al suspender / activar usuario
+            SuperadminNotifications.notifyUserStatusChanged(requireContext(), user.getNombre(), isChecked);
+
             Toast.makeText(requireContext(), isChecked ? "Usuario activado" : "Usuario suspendido",
                     Toast.LENGTH_SHORT).show();
         });

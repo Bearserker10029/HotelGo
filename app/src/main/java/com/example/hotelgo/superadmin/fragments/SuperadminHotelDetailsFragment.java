@@ -15,6 +15,15 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import java.io.FileWriter;
+import java.io.IOException;
+
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminReservationAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
@@ -48,6 +57,17 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         args.putInt(ARG_HOTEL_ID, hotelId);
         return args;
     }
+    private String reportePendiente;
+    private String hotelNombreReporte;
+
+    private final ActivityResultLauncher<Intent> crearDocumentoLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null
+                        || result.getData().getData() == null) {
+                    return;
+                }
+                escribirReporteEnDocumento(result.getData().getData());
+            });
 
     @Nullable
     @Override
@@ -80,9 +100,25 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                 Navigation.findNavController(v).navigateUp());
 
         // Acción del botón flotante "Extraer Reporte"
-        view.findViewById(R.id.btnExtractReport).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Generando reporte de reservas de " + hotel.getNombre() + "...",
-                        Toast.LENGTH_SHORT).show());
+        view.findViewById(R.id.btnExtractReport).setOnClickListener(v -> {
+            hotelNombreReporte = hotel.getNombre();
+            reportePendiente = "====================================\n"
+                    + "REPORTE DETALLADO - HOTELGO\n"
+                    + "====================================\n\n"
+                    + "Hotel: " + hotel.getNombre() + "\n"
+                    + "Ciudad: " + hotel.getCiudad() + "\n"
+                    + "Habitaciones: " + hotel.getHabitaciones() + "\n"
+                    + "Reservas del mes: " + hotel.getReservasMes() + "\n"
+                    + "Ocupación: " + hotel.getOcupacion() + "%\n"
+                    + "Ingreso mensual: S/ " + hotel.getIngresoMes() + "\n"
+                    + "Generado el: 20/10/2026\n";
+
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TITLE, "reporte_" + hotel.getNombre().toLowerCase().replaceAll("\\s+", "_") + ".txt");
+            crearDocumentoLauncher.launch(intent);
+        });
 
         // Configuración del RecyclerView de reservas (solo las de este hotel)
         rvReservations = view.findViewById(R.id.rvSuperadminReservations);
@@ -110,5 +146,17 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         boolean sinReservas = SuperadminReservationRepository.getByHotel(hotelId).isEmpty();
         ChipFilter.showEmpty(rvReservations, requireView().findViewById(R.id.tvEmpty), reservas.size(),
                 sinReservas ? "Este hotel aún no tiene reservas." : "Ninguna reserva coincide con el filtro.");
+    }
+    private void escribirReporteEnDocumento(Uri uri) {
+        if (reportePendiente == null || !isAdded()) return;
+
+        try (ParcelFileDescriptor pfd = requireContext().getContentResolver().openFileDescriptor(uri, "w");
+             FileWriter writer = new FileWriter(pfd.getFileDescriptor())) {
+            writer.write(reportePendiente);
+            Toast.makeText(requireContext(), "Reporte de " + hotelNombreReporte + " exportado con éxito", Toast.LENGTH_SHORT).show();
+        } catch (IOException | NullPointerException e) {
+            Toast.makeText(requireContext(), "No se pudo guardar el archivo", Toast.LENGTH_SHORT).show();
+        }
+        reportePendiente = null;
     }
 }

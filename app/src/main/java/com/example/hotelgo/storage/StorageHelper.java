@@ -24,6 +24,8 @@ public final class StorageHelper {
     public static final String HABITACIONES_CACHE = "habitaciones_cache.json";
     public static final String SERVICIOS_CACHE = "servicios_cache.json";
 
+    public static final String HOTELES_CACHE = "hoteles_cache.json";
+
     private static final Gson GSON = new Gson();
 
     private StorageHelper() {
