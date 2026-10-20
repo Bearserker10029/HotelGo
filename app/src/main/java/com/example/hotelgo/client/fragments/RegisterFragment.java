@@ -25,9 +25,12 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.AuthRepository;
 
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class RegisterFragment extends Fragment {
 
@@ -102,10 +105,38 @@ public class RegisterFragment extends Fragment {
 
         view.findViewById(R.id.btnRegister).setOnClickListener(v -> {
             if (!validate(view)) return;
+            v.setEnabled(false);
             // El cliente queda habilitado automáticamente al registrarse
-            Toast.makeText(requireContext(), "¡Cuenta creada! Bienvenido a HotelGo", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(v).navigate(R.id.action_registerFragment_to_homeFragment);
+            AuthRepository.registerClient(text(view.findViewById(R.id.etEmail)),
+                    text(view.findViewById(R.id.etPassword)), buildProfile(view), new AuthRepository.Callback() {
+                        @Override
+                        public void onSuccess() {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(), "¡Cuenta creada! Bienvenido a HotelGo", Toast.LENGTH_SHORT).show();
+                            Navigation.findNavController(v).navigate(R.id.action_registerFragment_to_homeFragment);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (!isAdded()) return;
+                            v.setEnabled(true);
+                            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                        }
+                    });
         });
+    }
+
+    /** Datos del formulario que se guardan en Firestore (la foto queda para cuando haya Firebase Storage). */
+    private Map<String, Object> buildProfile(View view) {
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("nombres", text(view.findViewById(R.id.etFirstName)));
+        profile.put("apellidos", text(view.findViewById(R.id.etLastName)));
+        profile.put("tipoDocumento", docType == DOC_DNI ? "DNI" : docType == DOC_PASSPORT ? "PASAPORTE" : "CARNET_EXTRANJERIA");
+        profile.put("numeroDocumento", text(etDocNumber));
+        profile.put("fechaNacimiento", tvBirthDate.getText().toString());
+        profile.put("telefono", text(view.findViewById(R.id.etPhone)));
+        profile.put("domicilio", text(view.findViewById(R.id.etAddress)));
+        return profile;
     }
 
     private void selectDocType(int type) {
