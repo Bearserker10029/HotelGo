@@ -12,7 +12,6 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
-import androidx.navigation.NavDeepLinkBuilder;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.NotificationRepository;
@@ -37,6 +36,7 @@ public final class ClientNotifications {
     private static final String TAG = "ClientNotifications";
     // Fuera de los rangos de otros roles: checkouts del admin desde 100, taxista 2001-2002, bandeja desde 10000
     private static final int ID_ARCHIVO_GUARDADO = 9001;
+    private static final int REQ_OPEN_INBOX = 1;
 
     private ClientNotifications() {
     }
@@ -106,11 +106,12 @@ public final class ClientNotifications {
         }
         createChannels(context); // idempotente: el admin puede cobrar antes de que se abra el rol cliente
 
-        PendingIntent openInbox = new NavDeepLinkBuilder(context)
-                .setComponentName(ClientActivity.class)
-                .setGraph(R.navigation.nav_graph_client)
-                .setDestination(R.id.notificationsFragment)
-                .createPendingIntent();
+        // Intent explícito (no NavDeepLinkBuilder): este arma una pila artificial que parte del Login y "Atrás"
+        // volvía a esa pantalla. ClientActivity decide cómo llegar a la bandeja (ver handleNotificationIntent).
+        Intent inboxIntent = new Intent(context, ClientActivity.class)
+                .putExtra(ClientActivity.EXTRA_OPEN_INBOX, true);
+        PendingIntent openInbox = PendingIntent.getActivity(context, REQ_OPEN_INBOX, inboxIntent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelFor(type))
                 .setSmallIcon(R.drawable.ic_hotel)

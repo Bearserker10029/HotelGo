@@ -19,6 +19,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
@@ -44,6 +46,9 @@ public class ClientActivity extends AppCompatActivity {
     public static final String KEY_APERTURAS = "aperturas";
     public static final String KEY_RESERVAS_TAB = "reservas_tab";
 
+    /** Extra con el que las notificaciones del cliente piden abrir la bandeja. */
+    public static final String EXTRA_OPEN_INBOX = "com.example.hotelgo.client.EXTRA_OPEN_INBOX";
+
     private static final String TAG = "ClientActivity";
     private static final int REQ_NOTIFICATIONS = 101;
 
@@ -59,6 +64,7 @@ public class ClientActivity extends AppCompatActivity {
     private static final String STATE_PERMISSION_ASKED = "permission_asked";
 
     private boolean permissionAsked = false;
+    private NavController navController;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,7 +80,7 @@ public class ClientActivity extends AppCompatActivity {
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentClient);
-        NavController navController = navHostFragment.getNavController();
+        navController = navHostFragment.getNavController();
 
         BottomNavigationView bottomNav = findViewById(R.id.bottomNavClient);
         NavigationUI.setupWithNavController(bottomNav, navController);
@@ -90,6 +96,36 @@ public class ClientActivity extends AppCompatActivity {
                 askPermission();
             }
         });
+
+        // Si la Activity se recrea (rotación) el extra ya se atendió y se eliminó del intent
+        handleNotificationIntent(getIntent());
+    }
+
+    /** La Activity ya estaba abierta y el usuario tocó una notificación (launchMode singleTop). */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    /**
+     * Abre la bandeja de notificaciones cuando el usuario toca una notificación del cliente.
+     * - App ya abierta: la bandeja se apila sobre la pantalla actual, así "Atrás" vuelve a donde estaba.
+     * - App abierta desde cero: no hay sesión previa, así que primero se entra al Home (como al iniciar sesión,
+     *   sacando el Login de la pila) y encima la bandeja; "Atrás" lleva al Home y no al Login.
+     */
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_OPEN_INBOX, false)) return;
+        intent.removeExtra(EXTRA_OPEN_INBOX); // se atiende una sola vez
+
+        NavDestination current = navController.getCurrentDestination();
+        if (current != null && current.getId() == R.id.notificationsFragment) return;
+        if (current != null && (current.getId() == R.id.loginFragment || current.getId() == R.id.registerFragment)) {
+            navController.navigate(R.id.homeFragment, null,
+                    new NavOptions.Builder().setPopUpTo(R.id.loginFragment, true).build());
+        }
+        navController.navigate(R.id.notificationsFragment);
     }
 
     @Override
