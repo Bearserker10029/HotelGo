@@ -9,10 +9,8 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
-import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -56,17 +54,11 @@ public class AdminRoomsViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            // Lab 5: caché local primero; TODO(Lab6-Firebase) reemplazar por Firebase
-            Room[] cached = StorageHelper.leerJsonInterno(
-                    appContext, StorageHelper.HABITACIONES_CACHE, Room[].class);
-            if (cached != null) {
-                rooms.postValue(new ArrayList<>(Arrays.asList(cached)));
-                return;
-            }
-
-            List<Room> lista = RoomRepository.getAdminRooms();
-            StorageHelper.guardarJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, lista);
-            rooms.postValue(lista);
+            // Lab 5: el repositorio ya fue hidratado desde el caché local (idempotente: es un
+            // respaldo por si esta pantalla se abre sin pasar por AdminActivity).
+            // TODO(Lab6-Firebase) reemplazar por Firebase
+            RoomRepository.initAdminRooms(appContext);
+            rooms.postValue(RoomRepository.getAdminRooms());
         });
     }
 

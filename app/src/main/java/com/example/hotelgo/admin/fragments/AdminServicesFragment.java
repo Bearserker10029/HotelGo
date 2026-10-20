@@ -18,11 +18,8 @@ import com.example.hotelgo.adapter.HotelServiceAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelService;
-import com.example.hotelgo.storage.StorageHelper;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /** Servicios que ofrece el hotel (wifi, desayuno, spa…) y si tienen costo. */
@@ -55,16 +52,13 @@ public class AdminServicesFragment extends Fragment {
                 nav.navigate(R.id.action_adminServicesFragment_to_adminServiceFormFragment));
     }
 
-    /** Lab 5: lee el caché local; si no existe, usa la data estática y la guarda. */
+    /**
+     * Lab 5: los servicios salen del repositorio, que se hidrata desde el caché local al abrir
+     * AdminActivity (idempotente: aquí es solo un respaldo). Así la lista, la edición y el reporte
+     * de ingresos comparten la misma fuente. TODO(Lab6-Firebase): reemplazar por Firebase.
+     */
     private List<HotelService> loadServices() {
-        // TODO(Lab6-Firebase): el caché local se reemplazará por Firebase
-        HotelService[] cached = StorageHelper.leerJsonInterno(
-                requireContext(), StorageHelper.SERVICIOS_CACHE, HotelService[].class);
-        if (cached != null) {
-            return new ArrayList<>(Arrays.asList(cached));
-        }
-        List<HotelService> services = AdminHotelRepository.getServices();
-        StorageHelper.guardarJsonInterno(requireContext(), StorageHelper.SERVICIOS_CACHE, services);
-        return services;
+        AdminHotelRepository.initServices(requireContext());
+        return AdminHotelRepository.getServices();
     }
 }

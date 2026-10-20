@@ -1,9 +1,13 @@
 package com.example.hotelgo.data;
 
+import android.content.Context;
+
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class RoomRepository {
@@ -82,6 +86,28 @@ public class RoomRepository {
         adminRooms.add(new Room("Hab. 205", "Doble Superior", "S/ 280", "available", 2, 1, 28));
         adminRooms.add(new Room("Hab. 302", "Suite", "S/ 450", "available", 2, 2, 45));
         adminRooms.add(new Room("Hab. 303", "Lux", "S/ 520", "maintenance", 3, 1, 52));
+    }
+
+    private static boolean adminRoomsLoaded = false;
+
+    /**
+     * Lab 5: carga las habitaciones del admin desde el caché local (una sola vez por proceso).
+     * Sin esto el repositorio arranca siempre con la semilla y, al registrar una habitación,
+     * el caché se sobrescribía con semilla + la nueva, perdiendo las de sesiones anteriores.
+     * Si no hay caché todavía, la semilla se guarda como caché inicial.
+     */
+    public static synchronized void initAdminRooms(Context context) {
+        if (adminRoomsLoaded) return;
+        adminRoomsLoaded = true;
+
+        Context appContext = context.getApplicationContext();
+        Room[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, Room[].class);
+        if (cached != null) {
+            adminRooms.clear();
+            adminRooms.addAll(Arrays.asList(cached));
+        } else {
+            StorageHelper.guardarJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, adminRooms);
+        }
     }
 
     public static synchronized List<Room> getAdminRooms() {

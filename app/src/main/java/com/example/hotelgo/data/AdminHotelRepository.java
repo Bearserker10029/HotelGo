@@ -1,12 +1,16 @@
 package com.example.hotelgo.data;
 
+import android.content.Context;
+
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.HotelPhoto;
 import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.model.NearbyPlace;
+import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -80,6 +84,30 @@ public class AdminHotelRepository {
     public static synchronized void removePhoto(HotelPhoto photo) { photos.remove(photo); }
 
     // ---- Servicios ----
+    private static boolean servicesLoaded = false;
+
+    /**
+     * Lab 5: carga los servicios desde el caché local (una sola vez por proceso). Antes la lista
+     * arrancaba siempre con la semilla: editar un servicio creado en otra sesión no lo encontraba
+     * (findService devolvía null y se creaba un duplicado), nextServiceId se repetía y el reporte
+     * de ingresos no incluía los servicios nuevos. Si no hay caché, la semilla se guarda como inicial.
+     */
+    public static synchronized void initServices(Context context) {
+        if (servicesLoaded) return;
+        servicesLoaded = true;
+
+        Context appContext = context.getApplicationContext();
+        HotelService[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.SERVICIOS_CACHE, HotelService[].class);
+        if (cached != null) {
+            services.clear();
+            services.addAll(Arrays.asList(cached));
+            // Los ids nuevos continúan después del mayor id cacheado (nunca por debajo del valor inicial)
+            for (HotelService s : services) nextServiceId = Math.max(nextServiceId, s.getId() + 1);
+        } else {
+            StorageHelper.guardarJsonInterno(appContext, StorageHelper.SERVICIOS_CACHE, services);
+        }
+    }
+
     public static synchronized List<HotelService> getServices() { return new ArrayList<>(services); }
 
     public static synchronized HotelService findService(int id) {

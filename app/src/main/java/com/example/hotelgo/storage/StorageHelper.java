@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -54,7 +55,8 @@ public final class StorageHelper {
             return GSON.fromJson(sb.toString(), tipo);
         } catch (FileNotFoundException e) {
             return null;
-        } catch (IOException e) {
+        } catch (IOException | JsonParseException e) {
+            // JsonParseException: JSON corrupto o de otra versión; se trata como "sin caché" en vez de tumbar la app
             Log.e(TAG, "Error al leer " + nombreArchivo, e);
             return null;
         }

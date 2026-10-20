@@ -23,6 +23,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.admin.fragments.AdminCheckoutChargeFragment;
 import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.ChatMessage;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
@@ -58,6 +59,11 @@ public class AdminActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Lab 5: restaurar el inventario guardado ANTES de que cualquier pantalla lo consulte
+        RoomRepository.initAdminRooms(this);
+        AdminHotelRepository.initServices(this);
+
         setContentView(R.layout.activity_admin);
         EdgeToEdgeUtils.apply(this);
 
