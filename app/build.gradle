@@ -59,6 +59,7 @@ dependencies {
     implementation libs.androidx.work.runtime
     implementation libs.gson
     implementation libs.mpandroidchart
+    implementation libs.maplibre.android
     testImplementation libs.junit
     androidTestImplementation platform(libs.androidx.compose.bom)
     androidTestImplementation libs.androidx.compose.ui.test.junit4

@@ -94,20 +94,15 @@
             <FrameLayout
                 android:id="@+id/mapPreview"
                 android:layout_width="match_parent"
-                android:layout_height="150dp"
+                android:layout_height="260dp"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_map_placeholder"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="center"
-                    android:layout_marginBottom="24dp"
-                    android:contentDescription="Ubicación del hotel"
-                    android:src="@drawable/ic_location"
-                    app:tint="@color/hg_gold_dark" />
+                android:background="@drawable/bg_card"
+                android:clipToOutline="true">
+                <org.maplibre.android.maps.MapView
+                    android:id="@+id/mapView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:maplibre_renderTextureMode="true" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -119,7 +114,7 @@
                     android:paddingEnd="12dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="Ver en Google Maps"
+                    android:text="Toca el mapa para fijar la ubicación"
                     android:textColor="@color/hg_ink"
                     android:textSize="12sp"
                     android:textStyle="bold" />

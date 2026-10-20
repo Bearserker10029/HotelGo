@@ -26,6 +26,8 @@ import com.example.hotelgo.adapter.InfoRowAdapter;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.data.ExtraServiceRepository;
 import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.map.HotelMap;
+import com.example.hotelgo.map.MapConfig;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.ExtraService;
@@ -47,6 +49,7 @@ public class ReservationDetailFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                               @Nullable Bundle savedInstanceState) {
+        MapConfig.init(requireContext()); // MapView exige MapLibre inicializado ANTES de inflar el layout
         return inflater.inflate(R.layout.client_reservation_detail, container, false);
     }
 
@@ -105,7 +108,13 @@ public class ReservationDetailFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        view.findViewById(R.id.mapPreview).setOnClickListener(v -> openInGoogleMaps());
+        // Mapa de solo lectura con el hotel; al tocarlo se abre la app de mapas para ir ("Cómo llegar")
+        view.findViewById(R.id.mapTouchOverlay).setOnClickListener(v -> openInGoogleMaps());
+        HotelMap.attach(view.findViewById(R.id.mapView), getViewLifecycleOwner(), savedInstanceState, map -> {
+            map.setPoint("hotel", ContextCompat.getColor(requireContext(), R.color.hg_gold_dark), 11f,
+                    hotel.getLatitude(), hotel.getLongitude());
+            map.moveTo(hotel.getLatitude(), hotel.getLongitude(), 15);
+        });
 
         view.findViewById(R.id.btnContactHotel).setOnClickListener(v -> {
             Bundle chatArgs = new Bundle();

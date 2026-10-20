@@ -22,6 +22,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TaxiStepAdapter;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
+import com.example.hotelgo.map.MapConfig;
+import com.example.hotelgo.map.HotelMap;
+import com.example.hotelgo.map.TaxiMapController;
 import com.example.hotelgo.model.TaxiService;
 import com.example.hotelgo.model.TaxiStep;
 
@@ -41,11 +44,15 @@ public class TaxiTrackingFragment extends Fragment {
     };
 
     private TaxiStepAdapter stepAdapter;
+    private HotelMap hotelMap;
+    private TaxiMapController taxiMap;
+    private TaxiService lastService;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                               @Nullable Bundle savedInstanceState) {
+        MapConfig.init(requireContext()); // MapView exige MapLibre inicializado ANTES de inflar el layout
         return inflater.inflate(R.layout.client_taxi_tracking, container, false);
     }
 
@@ -55,6 +62,12 @@ public class TaxiTrackingFragment extends Fragment {
 
         NavController nav = NavHostFragment.findNavController(this);
         setupSteps(view);
+
+        // Mapa del recorrido (MapLibre). Hasta que llegue la API REST, la posición del taxi es simulada
+        HotelMap.attach(view.findViewById(R.id.mapView), getViewLifecycleOwner(), savedInstanceState, map -> {
+            hotelMap = map;
+            syncMap();
+        });
 
         view.findViewById(R.id.btnBack).setOnClickListener(v -> nav.navigateUp());
         view.findViewById(R.id.btnShowQr).setOnClickListener(v ->
@@ -87,7 +100,26 @@ public class TaxiTrackingFragment extends Fragment {
         rvSteps.setAdapter(stepAdapter);
     }
 
+    /** Dibuja o reubica el taxi cuando ya hay mapa y servicio (llegan en orden indeterminado). */
+    private void syncMap() {
+        if (hotelMap == null || lastService == null) return;
+        if (taxiMap == null) {
+            taxiMap = new TaxiMapController(requireContext(), hotelMap, lastService.getHotel(), lastService.getAirport());
+        }
+        taxiMap.update(lastService.getStatus(), lastService.hasDriver());
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (taxiMap != null) taxiMap.stop();
+        taxiMap = null;
+        hotelMap = null;
+    }
+
     private void bind(View view, TaxiService service) {
+        lastService = service;
+        syncMap();
         ((TextView) view.findViewById(R.id.tvServiceCode)).setText("Servicio " + service.getCode());
         ((TextView) view.findViewById(R.id.tvRoute)).setText(service.getHotel().getName() + " → "
                 + service.getAirport().getName() + " (" + service.getAirport().getCode() + ")");

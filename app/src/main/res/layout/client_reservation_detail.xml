@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -214,20 +215,23 @@
             <FrameLayout
                 android:id="@+id/mapPreview"
                 android:layout_width="match_parent"
-                android:layout_height="160dp"
+                android:layout_height="180dp"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_map_placeholder"
-                android:clickable="true"
-                android:focusable="true">
+                android:background="@drawable/bg_card"
+                android:clipToOutline="true">
+                <org.maplibre.android.maps.MapView
+                    android:id="@+id/mapView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:maplibre_renderTextureMode="true" />
 
-                <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="center"
-                    android:layout_marginBottom="28dp"
-                    android:contentDescription="Ubicación del hotel"
-                    android:src="@drawable/ic_location"
-                    android:tint="@color/hg_gold_dark" />
+                <!-- Capa transparente: el mapa es de solo lectura, así la pantalla sigue desplazándose
+                     y el toque lo recibe esta vista -->
+                <View
+                    android:id="@+id/mapTouchOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clickable="true" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
