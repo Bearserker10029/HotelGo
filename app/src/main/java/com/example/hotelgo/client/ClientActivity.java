@@ -42,6 +42,7 @@ public class ClientActivity extends AppCompatActivity {
     public static final String PREFS_NAME = "cliente_storage";
     public static final String KEY_ULTIMO_TEXTO = "ultimo_texto";
     public static final String KEY_APERTURAS = "aperturas";
+    public static final String KEY_RESERVAS_TAB = "reservas_tab";
 
     private static final String TAG = "ClientActivity";
     private static final int REQ_NOTIFICATIONS = 101;
@@ -55,11 +56,15 @@ public class ClientActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.profileFragment);
     }
 
+    private static final String STATE_PERMISSION_ASKED = "permission_asked";
+
     private boolean permissionAsked = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Al rotar la pantalla la Activity se recrea: sin restaurar este flag se volvía a pedir el permiso
+        permissionAsked = savedInstanceState != null && savedInstanceState.getBoolean(STATE_PERMISSION_ASKED, false);
         setContentView(R.layout.activity_client);
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
@@ -85,6 +90,12 @@ public class ClientActivity extends AppCompatActivity {
                 askPermission();
             }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_PERMISSION_ASKED, permissionAsked);
     }
 
     /**

@@ -44,7 +44,10 @@ public class ProfileFragment extends Fragment {
         bindMenu(view, R.id.rvAccountMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_person, "Mis datos personales", soon),
                 new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", soon),
-                new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon)));
+                new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon),
+                new MenuRow(R.drawable.ic_bar_chart_24, "Mis estadísticas", () ->
+                        Navigation.findNavController(view)
+                                .navigate(R.id.action_profileFragment_to_clientStatsFragment))));
 
         bindMenu(view, R.id.rvPreferencesMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_bell, "Notificaciones", () ->

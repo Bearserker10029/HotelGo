@@ -49,6 +49,21 @@ public class ReservationRepository {
         return result;
     }
 
+    /** Reservas con un estado exacto (p. ej. COMPLETED o CANCELLED), de la más reciente a la más antigua. */
+    public static List<Reservation> getByStatus(String status) {
+        List<Reservation> result = new ArrayList<>();
+        for (Reservation r : reservations) {
+            if (r.getStatus().equals(status)) result.add(r);
+        }
+        result.sort((a, b) -> b.getCheckInDate().compareTo(a.getCheckInDate()));
+        return result;
+    }
+
+    /** Copia de todas las reservas del cliente (base de las estadísticas). */
+    public static List<Reservation> getAll() {
+        return new ArrayList<>(reservations);
+    }
+
     public static int count() {
         return reservations.size();
     }

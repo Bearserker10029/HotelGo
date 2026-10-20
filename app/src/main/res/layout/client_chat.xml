@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
     android:orientation="vertical">
 
     <!-- Top bar -->
@@ -142,9 +141,9 @@
 
             <EditText
                 android:id="@+id/etMessage"
-                android:layout_width="0dp"
+                android:importantForAutofill="no"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:background="@null"
                 android:hint="Escribe un mensaje..."
                 android:inputType="textCapSentences|textMultiLine"

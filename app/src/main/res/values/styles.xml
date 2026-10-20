@@ -97,6 +97,12 @@
         <item name="android:progressBackgroundTint">@color/hg_border</item>
     </style>
 
+    <!-- Texto de pestañas (TabLayout): sin mayúsculas forzadas para que "Completadas (3)" quepa en una línea -->
+    <style name="HgTabText" parent="TextAppearance.Design.Tab">
+        <item name="textAllCaps">false</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
     <style name="HgFilterChip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">34dp</item>

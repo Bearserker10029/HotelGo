@@ -244,6 +244,13 @@
     </fragment>
 
     <fragment
+        android:id="@+id/clientStatsFragment"
+        android:name="com.example.hotelgo.client.fragments.ClientStatsFragment"
+        android:label="Mis estadísticas"
+        tools:layout="@layout/client_stats"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <fragment
         android:id="@+id/storageFragment"
         android:name="com.example.hotelgo.client.fragments.StorageFragment"
         android:label="Almacenamiento local"
@@ -260,6 +267,9 @@
         <action
             android:id="@+id/action_profileFragment_to_notificationsFragment"
             app:destination="@id/notificationsFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_clientStatsFragment"
+            app:destination="@id/clientStatsFragment" />
         <action
             android:id="@+id/action_profileFragment_to_storageFragment"
             app:destination="@id/storageFragment" />

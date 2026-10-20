@@ -1,6 +1,7 @@
 package com.example.hotelgo.client.fragments;
 
-import android.graphics.Typeface;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,22 +12,25 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
-import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
-import com.example.hotelgo.adapter.ReservationAdapter;
+import com.example.hotelgo.client.ClientActivity;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
-import com.example.hotelgo.model.Reservation;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
-import java.util.List;
-
+/**
+ * Mis Reservas con 3 pestañas deslizables (ViewPager2 + TabLayout): Próximas, Completadas y
+ * Canceladas. Recuerda la última pestaña vista en SharedPreferences (Lab 5).
+ */
 public class ReservationsFragment extends Fragment {
 
-    private RecyclerView rvReservations;
-    private View root;
+    private static final String[] TAB_TITLES = {"Próximas", "Completadas", "Canceladas"};
+
+    private TabLayout tabs;
 
     @Nullable
     @Override
@@ -38,7 +42,6 @@ public class ReservationsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        root = view;
 
         view.findViewById(R.id.btnNotifications).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_reservationsFragment_to_notificationsFragment));
@@ -49,48 +52,57 @@ public class ReservationsFragment extends Fragment {
             tvBadge.setText(count > 9 ? "9+" : String.valueOf(count));
         });
 
-        ((TextView) view.findViewById(R.id.tvReservationsCount))
+        ViewPager2 pager = view.findViewById(R.id.pagerReservations);
+        pager.setAdapter(new ReservationsPagerAdapter(this));
+
+        tabs = view.findViewById(R.id.tabsReservations);
+        new TabLayoutMediator(tabs, pager, (tab, position) -> tab.setText(tabTitle(position))).attach();
+
+        // Última pestaña vista (por defecto "Próximas")
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(ClientActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        pager.setCurrentItem(prefs.getInt(ClientActivity.KEY_RESERVAS_TAB, ReservationsPageFragment.TAB_UPCOMING), false);
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                prefs.edit().putInt(ClientActivity.KEY_RESERVAS_TAB, position).apply();
+            }
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Los contadores cambian al cancelar o completar una reserva en el detalle
+        View root = getView();
+        if (root == null) return;
+        ((TextView) root.findViewById(R.id.tvReservationsCount))
                 .setText(ReservationRepository.count() + " reservas en total");
-
-        rvReservations = view.findViewById(R.id.rvReservations);
-        rvReservations.setLayoutManager(new LinearLayoutManager(requireContext()));
-        showReservations(false);
-
-        TextView tabUpcoming = view.findViewById(R.id.tabUpcoming);
-        TextView tabPast = view.findViewById(R.id.tabPast);
-        tabUpcoming.setOnClickListener(v -> {
-            selectTab(tabUpcoming, tabPast);
-            showReservations(false);
-        });
-        tabPast.setOnClickListener(v -> {
-            selectTab(tabPast, tabUpcoming);
-            showReservations(true);
-        });
+        for (int i = 0; i < ReservationsPageFragment.TAB_COUNT; i++) {
+            TabLayout.Tab tab = tabs.getTabAt(i);
+            if (tab != null) tab.setText(tabTitle(i));
+        }
     }
 
-    private void showReservations(boolean past) {
-        List<Reservation> reservations = ReservationRepository.get(past);
-        TextView tvEmpty = root.findViewById(R.id.tvNoReservations);
-        tvEmpty.setText(past ? "Aún no tienes reservas pasadas."
-                : "No tienes reservas próximas. ¡Explora hoteles y reserva tu próxima estadía!");
-        tvEmpty.setVisibility(reservations.isEmpty() ? View.VISIBLE : View.GONE);
-        rvReservations.setVisibility(reservations.isEmpty() ? View.GONE : View.VISIBLE);
-
-        rvReservations.setAdapter(new ReservationAdapter(reservations, reservation -> {
-            Bundle args = new Bundle();
-            args.putInt(ReservationDetailFragment.ARG_RESERVATION_ID, reservation.getId());
-            Navigation.findNavController(root)
-                    .navigate(R.id.action_reservationsFragment_to_reservationDetailFragment, args);
-        }));
+    private static String tabTitle(int position) {
+        return TAB_TITLES[position] + " (" + ReservationsPageFragment.reservationsFor(position).size() + ")";
     }
 
-    private void selectTab(TextView selected, TextView other) {
-        selected.setBackgroundResource(R.drawable.bg_segment_active);
-        selected.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_ink));
-        selected.setTypeface(null, Typeface.BOLD);
+    private static class ReservationsPagerAdapter extends FragmentStateAdapter {
 
-        other.setBackgroundResource(0);
-        other.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_orange));
-        other.setTypeface(null, Typeface.NORMAL);
+        ReservationsPagerAdapter(@NonNull Fragment fragment) {
+            super(fragment);
+        }
+
+        @NonNull
+        @Override
+        public Fragment createFragment(int position) {
+            return ReservationsPageFragment.newInstance(position);
+        }
+
+        @Override
+        public int getItemCount() {
+            return ReservationsPageFragment.TAB_COUNT;
+        }
     }
 }
