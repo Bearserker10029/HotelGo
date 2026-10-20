@@ -22,13 +22,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelPhotoAdapter;
-import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelPhoto;
 
 import java.util.List;
 
-/** Fotos del hotel y sus instalaciones; el enunciado exige un mínimo de 4. */
+/** Pestaña "Fotos" de Mi hotel; el enunciado exige un mínimo de 4 fotos. */
 public class AdminPhotosFragment extends Fragment {
 
     private static final int MAX_PICK = 10;
@@ -52,7 +51,7 @@ public class AdminPhotosFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_photos, container, false);
     }
 
@@ -60,7 +59,7 @@ public class AdminPhotosFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         root = view;
-        AdminUi.bindTopBar(view, "Fotos del hotel", "Hotel e instalaciones");
+        // FIX: es una pestaña del ViewPager de Mi hotel: no se dibuja barra superior propia
 
         rvPhotos = view.findViewById(R.id.rvPhotos);
         rvPhotos.setLayoutManager(new GridLayoutManager(requireContext(), 2));

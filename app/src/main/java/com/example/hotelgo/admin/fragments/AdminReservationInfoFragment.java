@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -22,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ExtraServiceAdapter;
 import com.example.hotelgo.adapter.InfoRowAdapter;
+import com.example.hotelgo.admin.viewmodel.AdminReservationDetailViewModel;
 import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.data.ExtraServiceRepository;
 import com.example.hotelgo.data.TaxiRepository;
@@ -32,10 +34,14 @@ import com.example.hotelgo.model.TaxiService;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AdminReservationDetailFragment extends Fragment {
+/**
+ * Pestaña "Datos" del detalle de reserva: banner de estado, datos del huésped,
+ * contacto, servicios adicionales, taxi vinculado y acciones de confirmación.
+ * Contenido migrado del antiguo AdminReservationDetailFragment.
+ */
+public class AdminReservationInfoFragment extends Fragment {
 
-    public static final String ARG_BOOKING_ID = "bookingId";
-
+    private AdminReservationDetailViewModel viewModel;
     private Booking booking;
     private View root;
 
@@ -43,7 +49,7 @@ public class AdminReservationDetailFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.admin_reservation_detail, container, false);
+        return inflater.inflate(R.layout.admin_reservation_info, container, false);
     }
 
     @Override
@@ -51,47 +57,41 @@ public class AdminReservationDetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         root = view;
 
+        int bookingId = 1;
         Bundle args = getArguments();
-        booking = BookingRepository.findById(args != null ? args.getInt(ARG_BOOKING_ID, 1) : 1);
+        if (args != null) bookingId = args.getInt(AdminReservationDetailHostFragment.ARG_BOOKING_ID, 1);
 
-        ((TextView) view.findViewById(R.id.tvGuestName)).setText(booking.getHuesped());
-        ((TextView) view.findViewById(R.id.tvRoomName)).setText(booking.getHabitacion());
-        ((TextView) view.findViewById(R.id.tvCheckInDate)).setText(booking.getFechaCheckin());
-        ((TextView) view.findViewById(R.id.tvCheckOutDate)).setText(booking.getFechaCheckout());
-
-        List<InfoRow> rows = new ArrayList<>();
-        rows.add(new InfoRow(R.drawable.ic_person, booking.getHuespedes()));
-        rows.add(new InfoRow(R.drawable.ic_phone, "+51 " + booking.getTelefono()));
-        if (booking.getTotal() > 0) {
-            rows.add(new InfoRow(R.drawable.ic_credit_card, "Total: S/ " + booking.getTotal() + " • Visa •••• 4242"));
-        }
-        RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
-        rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvInfo.setAdapter(new InfoRowAdapter(rows));
+        // Scope del host: mismo ViewModel que las demás pestañas del detalle
+        viewModel = new ViewModelProvider(requireParentFragment())
+                .get(AdminReservationDetailViewModel.class);
 
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
-        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         rvServices.setAdapter(new ExtraServiceAdapter(ExtraServiceRepository.getServices(), service ->
-                Toast.makeText(requireContext(), "Gestionando servicio: " + service.getName(), Toast.LENGTH_SHORT).show()));
+                Toast.makeText(requireContext(), "Gestionando servicio: " + service.getName(),
+                        Toast.LENGTH_SHORT).show()));
 
-        view.findViewById(R.id.btnBack).setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
-
-        view.findViewById(R.id.btnCallGuest).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + booking.getTelefono()))));
+        view.findViewById(R.id.btnCallGuest).setOnClickListener(v -> {
+            if (booking == null) return;
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + booking.getTelefono())));
+        });
 
         view.findViewById(R.id.btnChatGuest).setOnClickListener(v -> {
+            if (booking == null) return;
             // El chat solo está disponible con la reserva activa (confirmada)
             if (!BookingRepository.CONFIRMED.equals(booking.getEstado())) {
                 Toast.makeText(requireContext(), "El chat se habilita cuando la reserva está confirmada",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
-            Navigation.findNavController(v).navigate(R.id.action_adminReservationDetailFragment_to_adminChatFragment,
-                    AdminConversationsFragment.chatArgs(booking));
+            Navigation.findNavController(v)
+                    .navigate(R.id.action_adminReservationDetailFragment_to_adminChatFragment,
+                            AdminConversationsFragment.chatArgs(booking));
         });
 
         view.findViewById(R.id.btnConfirmAction).setOnClickListener(v -> {
+            if (booking == null) return;
             if (BookingRepository.PENDING.equals(booking.getEstado())) {
                 BookingRepository.setStatus(booking.getId(), BookingRepository.CONFIRMED);
                 Toast.makeText(requireContext(), "Reserva confirmada", Toast.LENGTH_SHORT).show();
@@ -99,34 +99,62 @@ public class AdminReservationDetailFragment extends Fragment {
                 Toast.makeText(requireContext(), "Llegada de " + booking.getHuesped() + " registrada",
                         Toast.LENGTH_SHORT).show();
             }
-            bindStatus();
+            viewModel.cargar(booking.getId());
         });
 
-        view.findViewById(R.id.btnCancelReservation).setOnClickListener(v ->
-                new AlertDialog.Builder(requireContext())
+        view.findViewById(R.id.btnCancelReservation).setOnClickListener(v -> {
+            if (booking == null) return;
+            new AlertDialog.Builder(requireContext())
                         .setTitle("Cancelar reserva")
-                        .setMessage("¿Cancelar la reserva " + booking.getCodigo() + " de " + booking.getHuesped() + "?")
+                        .setMessage("¿Cancelar la reserva " + booking.getCodigo() + " de "
+                                + booking.getHuesped() + "?")
                         .setPositiveButton("Sí, cancelar", (d, w) -> {
                             BookingRepository.setStatus(booking.getId(), BookingRepository.CANCELLED);
                             Toast.makeText(requireContext(), "Reserva cancelada", Toast.LENGTH_SHORT).show();
-                            bindStatus();
+                            viewModel.cargar(booking.getId());
                         })
                         .setNegativeButton("No", null)
-                        .show());
+                        .show();
+        });
 
         // Atajo al listado general de taxis del hotel
         view.findViewById(R.id.btnAllTaxis).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.adminTaxisFragment));
 
-        bindStatus();
-        bindTaxi(view);
+        viewModel.getBooking().observe(getViewLifecycleOwner(), b -> {
+            if (b == null) return;
+            booking = b;
+            bindBooking(view, b);
+            bindStatus();
+        });
+        viewModel.cargar(bookingId);
     }
 
     @Override
     public void onResume() {
         super.onResume();
         // Si el taxista cambió de estado en la pantalla de taxis, se refleja aquí al volver
-        if (root != null) bindTaxi(root);
+        if (root != null && booking != null) bindTaxi(root);
+    }
+
+    private void bindBooking(View view, Booking b) {
+        ((TextView) view.findViewById(R.id.tvGuestName)).setText(b.getHuesped());
+        ((TextView) view.findViewById(R.id.tvRoomName)).setText(b.getHabitacion());
+        ((TextView) view.findViewById(R.id.tvCheckInDate)).setText(b.getFechaCheckin());
+        ((TextView) view.findViewById(R.id.tvCheckOutDate)).setText(b.getFechaCheckout());
+
+        List<InfoRow> rows = new ArrayList<>();
+        rows.add(new InfoRow(R.drawable.ic_person, b.getHuespedes()));
+        rows.add(new InfoRow(R.drawable.ic_phone, "+51 " + b.getTelefono()));
+        if (b.getTotal() > 0) {
+            rows.add(new InfoRow(R.drawable.ic_credit_card,
+                    "Total: S/ " + b.getTotal() + " • Visa •••• 4242"));
+        }
+        RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
+        rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvInfo.setAdapter(new InfoRowAdapter(rows));
+
+        bindTaxi(view);
     }
 
     /**
@@ -194,7 +222,9 @@ public class AdminReservationDetailFragment extends Fragment {
         btnConfirm.setVisibility(cancelled ? View.GONE : View.VISIBLE);
         btnCancel.setVisibility(cancelled ? View.GONE : View.VISIBLE);
 
-        root.findViewById(R.id.bannerStatus).setBackgroundColor(ContextCompat.getColor(requireContext(), color));
-        ((TextView) root.findViewById(R.id.tvConfirmationCode)).setText("Código: " + booking.getCodigo());
+        root.findViewById(R.id.bannerStatus)
+                .setBackgroundColor(ContextCompat.getColor(requireContext(), color));
+        ((TextView) root.findViewById(R.id.tvConfirmationCode))
+                .setText("Código: " + booking.getCodigo());
     }
 }

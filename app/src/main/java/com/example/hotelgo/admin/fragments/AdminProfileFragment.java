@@ -26,7 +26,7 @@ public class AdminProfileFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_profile, container, false);
     }
 
@@ -45,11 +45,9 @@ public class AdminProfileFragment extends Fragment {
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(comingSoon);
         view.findViewById(R.id.btnEditProfile).setOnClickListener(comingSoon);
 
+        // FIX: se eliminó "Configuración del hotel" (la gestión del hotel vive en la pestaña Mi hotel)
         bindMenu(view, R.id.rvManagementMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_person, "Mis datos personales", soon),
-                new MenuRow(R.drawable.ic_hotel, "Configuración del hotel", () ->
-                        Navigation.findNavController(view)
-                                .navigate(R.id.action_adminProfileFragment_to_adminHotelFragment)),
                 new MenuRow(R.drawable.ic_list, "Gestión de personal", soon)));
 
         bindMenu(view, R.id.rvSupportMenu, Collections.singletonList(

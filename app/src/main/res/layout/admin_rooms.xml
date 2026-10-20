@@ -19,7 +19,6 @@
             android:paddingTop="24dp"
             android:paddingBottom="8dp">
 
-            <!-- Título (NUEVO: el botón "+ Nueva" del encabezado migró al FAB) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -30,7 +29,6 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
 
-            <!-- Filtros (Chips) -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -101,7 +99,6 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- Buscador -->
             <EditText
                 android:id="@+id/etSearchRoom"
                 android:layout_width="match_parent"
@@ -125,7 +122,6 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- RecyclerView: habitaciones -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvRooms"
             android:layout_width="match_parent"
@@ -139,18 +135,19 @@
 
     </LinearLayout>
 
-    <!-- NUEVO: FAB "+ Nueva habitación" (reemplaza al botón del encabezado) -->
+    <!-- FIX: gravity en vez de anchor inválido + clickable explícito -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddRoom"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="20dp"
+        android:clickable="true"
+        android:focusable="true"
         android:contentDescription="Nueva habitación"
         android:src="@drawable/ic_add"
         app:backgroundTint="@color/hg_gold_dark"
-        app:tint="@android:color/white"
-        app:layout_anchor="@id/rvRooms"
-        app:layout_anchorGravity="bottom|end" />
+        app:tint="@android:color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

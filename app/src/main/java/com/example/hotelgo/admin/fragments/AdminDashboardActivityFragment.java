@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,26 +21,25 @@ import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.admin.viewmodel.AdminDashboardViewModel;
 import com.example.hotelgo.model.PendingCheckout;
 
-public class DashboardFragment extends Fragment {
+/** Pestaña "Actividad": alerta de checkouts pendientes de cobro + actividad reciente. */
+public class AdminDashboardActivityFragment extends Fragment {
 
     private AdminDashboardViewModel viewModel;
     private ActivityAdapter adapter;
 
-    public DashboardFragment() {
-        // Required empty public constructor
-    }
-
+    @Nullable
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                              Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.admin_dashboard, container, false);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.admin_dashboard_activity, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        viewModel = new ViewModelProvider(this).get(AdminDashboardViewModel.class);
+        // Scope de activity: mismo ViewModel que el host y las demás pestañas
+        viewModel = new ViewModelProvider(requireActivity()).get(AdminDashboardViewModel.class);
 
         RecyclerView rvActivity = view.findViewById(R.id.rvActivity);
         rvActivity.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -53,28 +51,12 @@ public class DashboardFragment extends Fragment {
                         .show());
         rvActivity.setAdapter(adapter);
 
-        // LiveData: métricas del hotel
-        viewModel.getStats().observe(getViewLifecycleOwner(), stats -> {
-            if (stats == null) return;
-            TextView tvOccupation = view.findViewById(R.id.tvOccupationPct);
-            TextView tvIncome = view.findViewById(R.id.tvIncomeToday);
-            TextView tvCheckins = view.findViewById(R.id.tvCheckinsToday);
-            TextView tvCheckouts = view.findViewById(R.id.tvCheckoutsToday);
-
-            tvOccupation.setText(stats.ocupacion);
-            tvIncome.setText(stats.ingresosHoy);
-            tvCheckins.setText(String.valueOf(stats.checkinsHoy));
-            tvCheckouts.setText(String.valueOf(stats.checkoutsHoy));
-        });
-
-        // LiveData: actividad reciente
         viewModel.getActividades().observe(getViewLifecycleOwner(),
                 items -> adapter.setItems(items));
 
-        viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
-            // El gráfico semanal queda atenuado mientras "cargan" los datos
-            view.findViewById(R.id.rvActivity).setAlpha(Boolean.TRUE.equals(loading) ? 0.4f : 1f);
-        });
+        viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
+                view.findViewById(R.id.rvActivity)
+                        .setAlpha(Boolean.TRUE.equals(loading) ? 0.4f : 1f));
 
         // LiveData: alerta de checkout hecho desde la app, pendiente de cobro
         viewModel.getAlertasCheckout().observe(getViewLifecycleOwner(), alertas -> {
@@ -89,7 +71,8 @@ public class DashboardFragment extends Fragment {
                     ? "Checkout pendiente de cobro"
                     : alertas.size() + " checkouts pendientes de cobro");
             ((TextView) view.findViewById(R.id.tvCheckoutAlertBody)).setText(
-                    primera.getGuestName() + " hizo checkout desde la app • " + AdminUi.money(primera.getStayAmount()));
+                    primera.getGuestName() + " hizo checkout desde la app • "
+                            + AdminUi.money(primera.getStayAmount()));
             card.setOnClickListener(v -> {
                 Bundle args = new Bundle();
                 args.putInt(AdminCheckoutChargeFragment.ARG_CHECKOUT_ID, primera.getId());
@@ -97,15 +80,5 @@ public class DashboardFragment extends Fragment {
                         .navigate(R.id.action_adminDashboardFragment_to_adminCheckoutChargeFragment, args);
             });
         });
-
-        view.findViewById(R.id.btnAdminAvatar).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_adminDashboardFragment_to_adminProfileFragment));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Refresca la alerta: un cliente pudo hacer checkout o se pudo cobrar mientras tanto
-        viewModel.cargarDatos();
     }
 }

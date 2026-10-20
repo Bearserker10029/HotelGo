@@ -124,4 +124,15 @@ public class RoomRepository {
     public static synchronized void addAdminRoom(Room room) {
         adminRooms.add(0, room);
     }
+
+    /** Reemplaza la habitación con el mismo número (uso en modo edición). */
+    public static synchronized void updateAdminRoom(Room room) {
+        for (int i = 0; i < adminRooms.size(); i++) {
+            if (adminRooms.get(i).getNumero().equalsIgnoreCase(room.getNumero())) {
+                adminRooms.set(i, room);
+                return;
+            }
+        }
+        adminRooms.add(0, room);
+    }
 }

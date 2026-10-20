@@ -11,7 +11,6 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Encabezado fijo -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -19,7 +18,6 @@
             android:paddingTop="24dp"
             android:paddingBottom="8dp">
 
-            <!-- Título -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -30,7 +28,6 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
 
-            <!-- Selector de rango de fechas -->
             <LinearLayout
                 android:id="@+id/btnDateRange"
                 android:layout_width="match_parent"
@@ -72,7 +69,6 @@
                     app:tint="@color/hg_gold_dark" />
             </LinearLayout>
 
-            <!-- Botones de rango rápido -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -126,7 +122,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Buscador -->
             <EditText
                 android:id="@+id/etSearchBooking"
                 android:layout_width="match_parent"
@@ -149,7 +144,6 @@
                 android:textColorHint="@color/hg_gray"
                 android:textSize="14sp" />
 
-            <!-- Tabs de estado -->
             <HorizontalScrollView
                 android:id="@+id/tabsScroll"
                 android:layout_width="match_parent"
@@ -221,7 +215,6 @@
 
         </LinearLayout>
 
-        <!-- RecyclerView: bookings -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvBookings"
             android:layout_width="match_parent"
@@ -235,18 +228,19 @@
 
     </LinearLayout>
 
-    <!-- FAB: cobrar checkouts pendientes (alerta de checkout del plan) -->
+    <!-- FIX: gravity en vez de anchor inválido + clickable explícito -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabCheckoutPendiente"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="20dp"
+        android:clickable="true"
+        android:focusable="true"
         android:contentDescription="Cobrar checkout pendiente"
         android:src="@drawable/ic_credit_card"
         app:backgroundTint="@color/hg_gold_dark"
-        app:tint="@android:color/white"
-        app:layout_anchor="@id/rvBookings"
-        app:layout_anchorGravity="bottom|end" />
+        app:tint="@android:color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

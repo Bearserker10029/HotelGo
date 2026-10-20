@@ -66,7 +66,7 @@ public class BookingsFragment extends Fragment {
                     @Override
                     public void onBookingClick(Booking booking) {
                         Bundle args = new Bundle();
-                        args.putInt(AdminReservationDetailFragment.ARG_BOOKING_ID, booking.getId());
+                        args.putInt(AdminReservationDetailHostFragment.ARG_BOOKING_ID, booking.getId());
                         Navigation.findNavController(view).navigate(R.id.action_adminBookingsFragment_to_adminReservationDetailFragment, args);
                     }
 

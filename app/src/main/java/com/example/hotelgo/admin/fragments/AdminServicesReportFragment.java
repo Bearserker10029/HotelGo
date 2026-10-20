@@ -20,20 +20,20 @@ import com.example.hotelgo.model.HotelService;
 
 import java.util.List;
 
-/** Reporte de ingresos generados por los servicios adicionales, de menor a mayor. */
+/** Pestaña "Reportes": ingresos generados por los servicios adicionales, de menor a mayor. */
 public class AdminServicesReportFragment extends Fragment {
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_services_report, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        AdminUi.bindTopBar(view, "Reporte de servicios", AdminHotelRepository.getHotel().getName());
+        // FIX: es una pestaña del ViewPager de Servicios/Reportes: no se dibuja barra superior propia
 
         List<HotelService> report = AdminHotelRepository.getRevenueReport();
         double total = 0;

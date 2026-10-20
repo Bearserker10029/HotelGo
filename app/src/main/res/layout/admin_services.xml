@@ -11,7 +11,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <include layout="@layout/view_top_bar" />
+        <!-- FIX: se quitó <include layout="@layout/view_top_bar" />: es una pestaña del ViewPager -->
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvServices"
@@ -24,22 +24,20 @@
             android:paddingTop="16dp"
             android:paddingBottom="88dp" />
 
-        <!-- NUEVO: la barra inferior "Nuevo servicio" migró al FAB -->
-
     </LinearLayout>
 
-    <!-- NUEVO: FAB "+ Nuevo servicio" (reemplaza al botón inferior) -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddService"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="20dp"
+        android:clickable="true"
+        android:focusable="true"
         android:contentDescription="Nuevo servicio"
         android:src="@drawable/ic_add"
         app:backgroundTint="@color/hg_gold_dark"
-        app:tint="@android:color/white"
-        app:layout_anchor="@id/rvServices"
-        app:layout_anchorGravity="bottom|end" />
+        app:tint="@android:color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

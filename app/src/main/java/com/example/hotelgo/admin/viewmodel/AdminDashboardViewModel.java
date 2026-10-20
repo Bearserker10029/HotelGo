@@ -6,10 +6,15 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.DashboardRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.ActivityItem;
 import com.example.hotelgo.model.PendingCheckout;
+import com.example.hotelgo.model.Room;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,6 +45,12 @@ public class AdminDashboardViewModel extends ViewModel {
     private final MutableLiveData<DashboardStats> stats = new MutableLiveData<>();
     private final MutableLiveData<List<ActivityItem>> actividades = new MutableLiveData<>();
     private final MutableLiveData<List<PendingCheckout>> alertasCheckout = new MutableLiveData<>();
+    private final MutableLiveData<Map<String, Integer>> ocupacionPorTipo = new MutableLiveData<>();
+    private final MutableLiveData<List<Float>> ingresosPorMes = new MutableLiveData<>();
+
+    // FIX: sobreviven a los cambios de pestaña (scope de activity) para no repetir las animaciones
+    private boolean barChartAnimated = false;
+    private boolean lineChartAnimated = false;
 
     public LiveData<Boolean> getLoading() { return loading; }
     public LiveData<DashboardStats> getStats() { return stats; }
@@ -47,6 +58,17 @@ public class AdminDashboardViewModel extends ViewModel {
 
     /** Checkouts hechos por clientes desde la app que esperan el cobro del admin. */
     public LiveData<List<PendingCheckout>> getAlertasCheckout() { return alertasCheckout; }
+
+    /** Habitaciones del inventario admin agrupadas por tipo (para el BarChart de ocupación). */
+    public LiveData<Map<String, Integer>> getOcupacionPorTipo() { return ocupacionPorTipo; }
+
+    /** Ingresos mock de los últimos 6 meses (Ene..Jun) para el LineChart. */
+    public LiveData<List<Float>> getIngresosPorMes() { return ingresosPorMes; }
+
+    public boolean isBarChartAnimated() { return barChartAnimated; }
+    public void setBarChartAnimated(boolean animated) { this.barChartAnimated = animated; }
+    public boolean isLineChartAnimated() { return lineChartAnimated; }
+    public void setLineChartAnimated(boolean animated) { this.lineChartAnimated = animated; }
 
     public AdminDashboardViewModel() {
         cargarDatos();
@@ -68,9 +90,22 @@ public class AdminDashboardViewModel extends ViewModel {
 
             List<ActivityItem> lista = DashboardRepository.getRecentActivity();
 
+            Map<String, Integer> porTipo = new LinkedHashMap<>();
+            for (String tipo : RoomRepository.ADMIN_ROOM_TYPES) porTipo.put(tipo, 0);
+            for (Room room : RoomRepository.getAdminRooms()) {
+                Integer n = porTipo.get(room.getTipo());
+                porTipo.put(room.getTipo(), n == null ? 1 : n + 1);
+            }
+
+            List<Float> ingresos = new ArrayList<>();
+            float[] mock = {3240f, 3680f, 4150f, 3890f, 4420f, 4280f};
+            for (float m : mock) ingresos.add(m);
+
             stats.postValue(datos);
             actividades.postValue(lista);
             alertasCheckout.postValue(CheckoutChargeRepository.getAppAlerts());
+            ocupacionPorTipo.postValue(porTipo);
+            ingresosPorMes.postValue(ingresos);
             loading.postValue(false);
         });
     }

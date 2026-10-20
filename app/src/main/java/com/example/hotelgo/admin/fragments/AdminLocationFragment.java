@@ -22,13 +22,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.NearbyPlaceAdapter;
-import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.NearbyPlace;
 
 import java.util.Locale;
 
-/** El admin registra la ubicación del hotel y los lugares históricos cercanos. */
+/** Pestaña "Ubicación" de Mi hotel: dirección, coordenadas y lugares cercanos. */
 public class AdminLocationFragment extends Fragment {
 
     private EditText etAddress;
@@ -39,14 +38,14 @@ public class AdminLocationFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_location, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        AdminUi.bindTopBar(view, "Ubicación", AdminHotelRepository.getHotel().getName());
+        // FIX: es una pestaña del ViewPager de Mi hotel: no se dibuja barra superior propia
 
         etAddress = view.findViewById(R.id.etAddress);
         etLatitude = view.findViewById(R.id.etLatitude);
@@ -136,7 +135,6 @@ public class AdminLocationFragment extends Fragment {
                 .setPositiveButton("Agregar", null)
                 .setNegativeButton("Cancelar", null)
                 .create();
-        // Se valida antes de cerrar el diálogo
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String distance = etDistance.getText().toString().trim();

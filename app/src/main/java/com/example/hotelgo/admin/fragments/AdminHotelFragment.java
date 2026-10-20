@@ -34,7 +34,7 @@ public class AdminHotelFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.admin_hotel, container, false);
     }
 
@@ -50,24 +50,16 @@ public class AdminHotelFragment extends Fragment {
 
         NavController nav = NavHostFragment.findNavController(this);
 
-        int photos = AdminHotelRepository.getPhotos().size();
         int paidServices = 0;
         for (HotelService s : AdminHotelRepository.getServices()) {
             if (s.isPaid()) paidServices++;
         }
 
         bindMenu(view, R.id.rvInfoRows, Arrays.asList(
-                new MenuRow(R.drawable.ic_location, "Ubicación y lugares cercanos",
-                        AdminHotelRepository.getPlaces().size() + " lugares históricos registrados", 0,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminLocationFragment)),
-                new MenuRow(R.drawable.ic_camera, "Fotos del hotel",
-                        photos + " fotos" + (photos < AdminHotelRepository.MIN_PHOTOS
-                                ? " • faltan " + (AdminHotelRepository.MIN_PHOTOS - photos) + " (mínimo 4)"
-                                : " • mínimo 4 ✓"), 0,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminPhotosFragment)),
                 new MenuRow(R.drawable.ic_gift, "Servicios",
                         AdminHotelRepository.getServices().size() + " servicios • " + paidServices + " con costo", 0,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminServicesFragment))));
+                        // FIX: navegación por id de destino (robusta desde el ViewPager2)
+                        () -> nav.navigate(R.id.adminServicesHostFragment))));
 
         int activeTaxis = 0;
         for (TaxiService t : TaxiRepository.getHotelServices()) {
@@ -78,13 +70,16 @@ public class AdminHotelFragment extends Fragment {
         bindMenu(view, R.id.rvOperationRows, Arrays.asList(
                 new MenuRow(R.drawable.ic_chat_bubble, "Mensajes",
                         chats + " clientes con reserva activa", 0,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminConversationsFragment)),
+                        // FIX: navegación por id de destino
+                        () -> nav.navigate(R.id.adminConversationsFragment)),
                 new MenuRow(R.drawable.ic_taxi, "Taxis al aeropuerto",
                         "Estado de los taxistas asignados", activeTaxis,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminTaxisFragment)),
+                        // FIX: navegación por id de destino
+                        () -> nav.navigate(R.id.adminTaxisFragment)),
                 new MenuRow(R.drawable.ic_list, "Reporte de servicios adicionales",
                         "Ingresos por servicio, de menor a mayor", 0,
-                        () -> nav.navigate(R.id.action_adminHotelFragment_to_adminServicesReportFragment))));
+                        // FIX: navegación por id de destino
+                        () -> nav.navigate(R.id.adminServicesHostFragment))));
     }
 
     private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {
