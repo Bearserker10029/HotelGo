@@ -57,7 +57,7 @@ public class LoginFragment extends Fragment {
                 return;
             }
             btnLogin.setEnabled(false);
-            AuthRepository.login(email, password, new AuthRepository.Callback() {
+            AuthRepository.login(requireContext(), email, password, AuthRepository.ROLE_CLIENT, new AuthRepository.Callback() {
                 @Override
                 public void onSuccess() {
                     if (!isAdded()) return;

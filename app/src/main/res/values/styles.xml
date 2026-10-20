@@ -64,6 +64,20 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <!-- Campo de texto con la caja redondeada incluida (sin ícono), para formularios sencillos -->
+    <style name="HgFieldInputBoxed">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_search</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:textColorHint">@color/hg_gray</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <style name="HgSegment">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>

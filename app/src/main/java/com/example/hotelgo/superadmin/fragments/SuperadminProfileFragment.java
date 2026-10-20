@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.AuthRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.UserProfile;
 import com.example.hotelgo.profile.ProfileAvatar;
@@ -40,6 +41,7 @@ public class SuperadminProfileFragment extends Fragment {
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(edit);
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
+            AuthRepository.signOut(requireContext());
             Toast.makeText(requireContext(), "Cerrando sesión...", Toast.LENGTH_SHORT).show();
             requireActivity().finish();
         });

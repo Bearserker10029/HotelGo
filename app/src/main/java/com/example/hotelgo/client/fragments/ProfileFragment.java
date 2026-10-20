@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.data.AuthRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.MenuRow;
 import com.example.hotelgo.model.UserProfile;
@@ -67,8 +68,10 @@ public class ProfileFragment extends Fragment {
                 new MenuRow(R.drawable.ic_document, "Términos y condiciones", soon),
                 new MenuRow(R.drawable.ic_info, "Acerca de HotelGo", soon)));
 
-        view.findViewById(R.id.btnLogout).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_loginFragment));
+        view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
+            AuthRepository.signOut(requireContext());
+            Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_loginFragment);
+        });
     }
 
     @Override

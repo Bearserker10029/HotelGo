@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.data.AuthRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.MenuRow;
 import com.example.hotelgo.model.UserProfile;
@@ -59,7 +60,7 @@ public class AdminProfileFragment extends Fragment {
                 new MenuRow(R.drawable.ic_help, "Ayuda y soporte técnico", soon)));
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
-            // Reutilizamos el login general si existe, o volvemos atrás
+            AuthRepository.signOut(requireContext());
             Toast.makeText(requireContext(), "Cerrando sesión...", Toast.LENGTH_SHORT).show();
             requireActivity().finish();
         });

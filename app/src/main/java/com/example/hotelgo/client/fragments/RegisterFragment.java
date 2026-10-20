@@ -107,8 +107,9 @@ public class RegisterFragment extends Fragment {
             if (!validate(view)) return;
             v.setEnabled(false);
             // El cliente queda habilitado automáticamente al registrarse
-            AuthRepository.registerClient(text(view.findViewById(R.id.etEmail)),
-                    text(view.findViewById(R.id.etPassword)), buildProfile(view), new AuthRepository.Callback() {
+            AuthRepository.register(requireContext(), text(view.findViewById(R.id.etEmail)),
+                    text(view.findViewById(R.id.etPassword)), AuthRepository.ROLE_CLIENT, buildProfile(view),
+                    new AuthRepository.Callback() {
                         @Override
                         public void onSuccess() {
                             if (!isAdded()) return;

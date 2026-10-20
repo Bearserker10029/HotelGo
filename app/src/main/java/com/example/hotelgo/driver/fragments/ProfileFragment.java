@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.data.AuthRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.NewTripWorker;
@@ -72,6 +73,7 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
             DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, false);
             NewTripWorker.cancel(requireContext());
+            AuthRepository.signOut(requireContext());
             requireActivity().finish();
         });
     }

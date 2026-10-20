@@ -19,10 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.hotelgo.admin.AdminActivity
 import com.example.hotelgo.client.ClientActivity
-import com.example.hotelgo.driver.DriverActivity
-import com.example.hotelgo.superadmin.SuperadminActivity
+import com.example.hotelgo.data.AuthRepository
 import com.example.hotelgo.ui.theme.HotelGoTheme
 
 class MainActivity : ComponentActivity() {
@@ -63,7 +61,7 @@ fun RoleSelector(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(onClick = { 
-            context.startActivity(Intent(context, DriverActivity::class.java)) 
+            RoleLoginActivity.open(context, AuthRepository.ROLE_DRIVER)
         }) {
             Text(text = "Ir a Taxista")
         }
@@ -71,7 +69,7 @@ fun RoleSelector(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(onClick = { 
-            context.startActivity(Intent(context, SuperadminActivity::class.java)) 
+            RoleLoginActivity.open(context, AuthRepository.ROLE_SUPERADMIN)
         }) {
             Text(text = "Ir a Superadmin")
         }
@@ -79,7 +77,7 @@ fun RoleSelector(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(onClick = { 
-            context.startActivity(Intent(context, AdminActivity::class.java)) 
+            RoleLoginActivity.open(context, AuthRepository.ROLE_ADMIN)
         }) {
             Text(text = "Ir a Admin")
         }
