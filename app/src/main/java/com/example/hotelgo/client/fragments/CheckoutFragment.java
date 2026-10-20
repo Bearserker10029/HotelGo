@@ -21,7 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.admin.AdminNotifications;
-import com.example.hotelgo.client.ClientSession;
+import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
@@ -122,7 +122,7 @@ public class CheckoutFragment extends Fragment {
             ReservationRepository.complete(reservation.getId());
             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
             // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
-            PendingCheckout checkout = CheckoutChargeRepository.addFromApp(ClientSession.NAME, room.getName(), reservation.getCode(), total,
+            PendingCheckout checkout = CheckoutChargeRepository.addFromApp(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
                     card.getName() + " " + card.getLastDigits(), Math.round(ratingStay.getRating()),
                     etObservations.getText().toString().trim());
             // TODO(Lab6-Firebase): con backend real la alerta llegará vía Firebase; por ahora se notifica localmente

@@ -72,4 +72,24 @@
         android:label="Detalle del Evento"
         tools:layout="@layout/superadmin_log_details" />
 
+    <!-- Editar perfil: pantalla compartida por los 4 roles; el argumento "role" decide los campos -->
+    <fragment
+        android:id="@+id/profileEditFragment"
+        android:name="com.example.hotelgo.profile.ProfileEditFragment"
+        android:label="Editar perfil"
+        tools:layout="@layout/profile_edit"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <argument
+            android:name="role"
+            android:defaultValue="superadmin"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminProfileFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminProfileFragment"
+        android:label="Perfil"
+        tools:layout="@layout/superadmin_profile" />
+
 </navigation>

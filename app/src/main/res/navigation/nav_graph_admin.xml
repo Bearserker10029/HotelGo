@@ -147,4 +147,18 @@
         android:label="Chat"
         tools:layout="@layout/client_chat" />
 
+    <!-- Editar perfil: pantalla compartida por los 4 roles; el argumento "role" decide los campos -->
+    <fragment
+        android:id="@+id/profileEditFragment"
+        android:name="com.example.hotelgo.profile.ProfileEditFragment"
+        android:label="Editar perfil"
+        tools:layout="@layout/profile_edit"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <argument
+            android:name="role"
+            android:defaultValue="admin"
+            app:argType="string" />
+    </fragment>
+
 </navigation>

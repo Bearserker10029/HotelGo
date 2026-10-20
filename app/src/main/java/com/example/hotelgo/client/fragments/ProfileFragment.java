@@ -4,6 +4,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -15,7 +17,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.MenuRow;
+import com.example.hotelgo.model.UserProfile;
+import com.example.hotelgo.profile.ProfileAvatar;
 
 import java.util.Arrays;
 import java.util.List;
@@ -33,16 +38,16 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        View.OnClickListener comingSoon = v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
         Runnable soon = () ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
+        Runnable editProfile = () ->
+                Navigation.findNavController(view).navigate(R.id.profileEditFragment);
 
-        view.findViewById(R.id.btnEditPhoto).setOnClickListener(comingSoon);
-        view.findViewById(R.id.btnEditProfile).setOnClickListener(comingSoon);
+        view.findViewById(R.id.btnEditPhoto).setOnClickListener(v -> editProfile.run());
+        view.findViewById(R.id.btnEditProfile).setOnClickListener(v -> editProfile.run());
 
         bindMenu(view, R.id.rvAccountMenu, Arrays.asList(
-                new MenuRow(R.drawable.ic_person, "Mis datos personales", soon),
+                new MenuRow(R.drawable.ic_person, "Mis datos personales", editProfile),
                 new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", soon),
                 new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon),
                 new MenuRow(R.drawable.ic_bar_chart_24, "Mis estadísticas", () ->
@@ -64,6 +69,17 @@ public class ProfileFragment extends Fragment {
 
         view.findViewById(R.id.btnLogout).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_loginFragment));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Se refresca al volver de "Editar perfil"
+        View root = requireView();
+        UserProfile profile = ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT);
+        ((TextView) root.findViewById(R.id.tvProfileName)).setText(profile.getFullName());
+        ((TextView) root.findViewById(R.id.tvProfileEmail)).setText(profile.getEmail());
+        ProfileAvatar.apply((ImageView) root.findViewById(R.id.imgProfileAvatar), ProfileRepository.ROLE_CLIENT);
     }
 
     private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {
