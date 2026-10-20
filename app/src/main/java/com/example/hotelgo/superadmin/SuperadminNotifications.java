@@ -20,8 +20,11 @@ public final class SuperadminNotifications {
     private static final String TAG = "SuperadminNotif";
 
     public static final String CHANNEL_SUPERADMIN = "channelSuperadminAlerts";
-    public static final int NOTIF_HOTEL_ID = 2001;
-    public static final int NOTIF_USER_ID = 2002;
+    // Todos los roles comparten proceso, así que los ids no pueden repetirse entre roles:
+    // admin (checkouts) desde 100, taxista 2001-2002, superadmin 3001-3002,
+    // cliente 9001 (archivo guardado) y desde 10000 (bandeja).
+    public static final int NOTIF_HOTEL_ID = 3001;
+    public static final int NOTIF_USER_ID = 3002;
 
     private SuperadminNotifications() {
     }
