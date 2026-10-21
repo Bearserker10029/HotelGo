@@ -108,8 +108,11 @@ public final class ClientNotifications {
 
         // Intent explícito (no NavDeepLinkBuilder): este arma una pila artificial que parte del Login y "Atrás"
         // volvía a esa pantalla. ClientActivity decide cómo llegar a la bandeja (ver handleNotificationIntent).
+        // CLEAR_TOP|SINGLE_TOP: si ClientActivity ya está en la pila (aunque no arriba) se reutiliza en vez de
+        // crear una segunda que pase otra vez por Login → Home
         Intent inboxIntent = new Intent(context, ClientActivity.class)
-                .putExtra(ClientActivity.EXTRA_OPEN_INBOX, true);
+                .putExtra(ClientActivity.EXTRA_OPEN_INBOX, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openInbox = PendingIntent.getActivity(context, REQ_OPEN_INBOX, inboxIntent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
@@ -119,6 +122,7 @@ public final class ClientNotifications {
                 .setContentTitle(title)
                 .setContentText(message)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(openInbox)
                 .setAutoCancel(true);
 

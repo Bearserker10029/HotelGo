@@ -19,6 +19,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.util.Log;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import java.io.FileWriter;
@@ -32,8 +33,11 @@ import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.model.SuperadminReservation;
 import com.example.hotelgo.superadmin.ChipFilter;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public class SuperadminHotelDetailsFragment extends Fragment {
 
@@ -47,6 +51,8 @@ public class SuperadminHotelDetailsFragment extends Fragment {
             SuperadminReservation.STATUS_CANCELLED
     };
 
+    private static final String TAG = "SuperadminHotelDetail";
+
     private int hotelId;
     private int chipSeleccionado = 0;
     private RecyclerView rvReservations;
@@ -57,8 +63,6 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         args.putInt(ARG_HOTEL_ID, hotelId);
         return args;
     }
-    private String reportePendiente;
-    private String hotelNombreReporte;
 
     private final ActivityResultLauncher<Intent> crearDocumentoLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -101,18 +105,6 @@ public class SuperadminHotelDetailsFragment extends Fragment {
 
         // Acción del botón flotante "Extraer Reporte"
         view.findViewById(R.id.btnExtractReport).setOnClickListener(v -> {
-            hotelNombreReporte = hotel.getNombre();
-            reportePendiente = "====================================\n"
-                    + "REPORTE DETALLADO - HOTELGO\n"
-                    + "====================================\n\n"
-                    + "Hotel: " + hotel.getNombre() + "\n"
-                    + "Ciudad: " + hotel.getCiudad() + "\n"
-                    + "Habitaciones: " + hotel.getHabitaciones() + "\n"
-                    + "Reservas del mes: " + hotel.getReservasMes() + "\n"
-                    + "Ocupación: " + hotel.getOcupacion() + "%\n"
-                    + "Ingreso mensual: S/ " + hotel.getIngresoMes() + "\n"
-                    + "Generado el: 20/10/2026\n";
-
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("text/plain");
@@ -147,16 +139,42 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         ChipFilter.showEmpty(rvReservations, requireView().findViewById(R.id.tvEmpty), reservas.size(),
                 sinReservas ? "Este hotel aún no tiene reservas." : "Ninguna reserva coincide con el filtro.");
     }
-    private void escribirReporteEnDocumento(Uri uri) {
-        if (reportePendiente == null || !isAdded()) return;
+    /**
+     * El texto se arma recién al volver del selector a partir del hotel (hotelId viene de los argumentos),
+     * así el reporte no se pierde si la pantalla se recreó mientras el selector estaba abierto.
+     */
+    private String construirReporte(SuperadminHotel hotel) {
+        SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
+        formato.setTimeZone(TimeZone.getTimeZone("America/Lima"));
+        return "====================================\n"
+                + "REPORTE DETALLADO - HOTELGO\n"
+                + "====================================\n\n"
+                + "Hotel: " + hotel.getNombre() + "\n"
+                + "Ciudad: " + hotel.getCiudad() + "\n"
+                + "Habitaciones: " + hotel.getHabitaciones() + "\n"
+                + "Reservas del mes: " + hotel.getReservasMes() + "\n"
+                + "Ocupación: " + hotel.getOcupacion() + "%\n"
+                + "Ingreso mensual: S/ " + hotel.getIngresoMes() + "\n"
+                + "Generado el: " + formato.format(new Date()) + "\n";
+    }
 
-        try (ParcelFileDescriptor pfd = requireContext().getContentResolver().openFileDescriptor(uri, "w");
-             FileWriter writer = new FileWriter(pfd.getFileDescriptor())) {
-            writer.write(reportePendiente);
-            Toast.makeText(requireContext(), "Reporte de " + hotelNombreReporte + " exportado con éxito", Toast.LENGTH_SHORT).show();
-        } catch (IOException | NullPointerException e) {
+    private void escribirReporteEnDocumento(Uri uri) {
+        if (!isAdded()) return;
+        SuperadminHotel hotel = SuperadminHotelRepository.findById(hotelId);
+
+        // "wt": si se elige un archivo existente, se reemplaza su contenido completo
+        try (ParcelFileDescriptor pfd = requireContext().getContentResolver().openFileDescriptor(uri, "wt")) {
+            if (pfd == null) {
+                Toast.makeText(requireContext(), "No se pudo abrir el archivo", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try (FileWriter writer = new FileWriter(pfd.getFileDescriptor())) {
+                writer.write(construirReporte(hotel));
+            }
+            Toast.makeText(requireContext(), "Reporte de " + hotel.getNombre() + " exportado con éxito", Toast.LENGTH_SHORT).show();
+        } catch (IOException e) {
+            Log.e(TAG, "Error exportando reporte", e);
             Toast.makeText(requireContext(), "No se pudo guardar el archivo", Toast.LENGTH_SHORT).show();
         }
-        reportePendiente = null;
     }
 }

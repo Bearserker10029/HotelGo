@@ -7,7 +7,7 @@ public final class SuperadminSession {
 
     public static final String PREFS_NAME = "SuperadminPrefs";
     private static final String KEY_OPEN_COUNT = "open_count";
-    private static final String KEY_LAST_TAB = "last_tab_destination";
+    private static final String KEY_LAST_TAB_INDEX = "last_tab_index";
     private static final String KEY_LAST_HOTEL_FILTER = "last_hotel_filter";
 
     private SuperadminSession() {
@@ -27,12 +27,13 @@ public final class SuperadminSession {
         return count;
     }
 
-    public static void saveLastTab(Context context, int destinationId) {
-        getPrefs(context).edit().putInt(KEY_LAST_TAB, destinationId).apply();
+    /** Se guarda la posición de la pestaña (0-3), no el R.id, porque los ids cambian entre compilaciones. */
+    public static void saveLastTab(Context context, int tabIndex) {
+        getPrefs(context).edit().putInt(KEY_LAST_TAB_INDEX, tabIndex).apply();
     }
 
-    public static int getLastTab(Context context, int defaultDestinationId) {
-        return getPrefs(context).getInt(KEY_LAST_TAB, defaultDestinationId);
+    public static int getLastTab(Context context) {
+        return getPrefs(context).getInt(KEY_LAST_TAB_INDEX, 0);
     }
 
     public static void saveLastHotelFilter(Context context, int chipIndex) {

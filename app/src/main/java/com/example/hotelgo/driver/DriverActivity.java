@@ -19,6 +19,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -42,6 +43,8 @@ public class DriverActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.driverProfileFragment);
     }
 
+    private boolean askedBefore;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -51,7 +54,14 @@ public class DriverActivity extends AppCompatActivity {
         // Lab 5: canal de notificaciones del taxista
         DriverNotifications.createChannel(this);
 
-        askNotificationPermission();
+        // Al rotar no se vuelve a pedir (ni a mostrar el diálogo de Ajustes)
+        if (savedInstanceState == null) {
+            askNotificationPermission();
+            // El estado "en línea" se restaura de SharedPreferences: el Worker también debe quedar programado
+            if (DriverPreferences.isOnline(this)) {
+                NewTripWorker.scheduleIfAbsent(this);
+            }
+        }
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentDriver);
@@ -71,6 +81,8 @@ public class DriverActivity extends AppCompatActivity {
     public void askNotificationPermission() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
+            askedBefore = DriverPreferences.get(this, DriverPreferences.KEY_NOTIF_ASKED, false);
+            DriverPreferences.set(this, DriverPreferences.KEY_NOTIF_ASKED, true);
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
         }
@@ -80,15 +92,17 @@ public class DriverActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQ_NOTIFICATIONS) return;
+        // grantResults vacío = el diálogo se interrumpió (p. ej. rotación); no es una denegación
+        if (requestCode != REQ_NOTIFICATIONS || grantResults.length == 0) return;
 
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             Log.d(TAG, "Permiso de notificaciones concedido");
             return;
         }
 
+        // Sin "rationale" en el PRIMER pedido = el usuario cerró el diálogo, no que esté bloqueado
         if (ActivityCompat.shouldShowRequestPermissionRationale(this,
-                Manifest.permission.POST_NOTIFICATIONS)) {
+                Manifest.permission.POST_NOTIFICATIONS) || !askedBefore) {
             // Denegado una vez: se puede volver a pedir en el próximo ingreso
             Toast.makeText(this, "Sin notificaciones no recibirás las alertas de nuevos viajes",
                     Toast.LENGTH_LONG).show();

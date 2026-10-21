@@ -18,6 +18,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.MenuRow;
 import com.example.hotelgo.profile.ProfileAvatar;
@@ -72,6 +73,7 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
             DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, false);
             NewTripWorker.cancel(requireContext());
+            DriverNotifications.cancelNewTrip(requireContext());
             requireActivity().finish();
         });
     }

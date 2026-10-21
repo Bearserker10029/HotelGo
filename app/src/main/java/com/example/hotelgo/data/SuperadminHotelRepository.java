@@ -35,6 +35,8 @@ public class SuperadminHotelRepository {
                     31, 18, 9800)
     ));
 
+    public static final int DEFAULT_IMAGE = R.drawable.hotel_casa_andina;
+
     private static boolean initialized = false;
 
     /** Inicializa la lista desde la caché interna si existe; de lo contrario, guarda la inicial. */
@@ -43,11 +45,29 @@ public class SuperadminHotelRepository {
 
         SuperadminHotel[] cache = StorageHelper.leerJsonInterno(context, StorageHelper.HOTELES_CACHE, SuperadminHotel[].class);
         if (cache != null && cache.length > 0) {
+            // La foto no viaja en el JSON: se toma de la semilla por id, o una por defecto para los nuevos
+            for (SuperadminHotel h : cache) {
+                h.setImageRes(seedImageFor(h.getId()));
+            }
             hoteles = new ArrayList<>(Arrays.asList(cache));
         } else {
             StorageHelper.guardarJsonInterno(context, StorageHelper.HOTELES_CACHE, hoteles);
         }
         initialized = true;
+    }
+
+    private static int seedImageFor(int id) {
+        for (SuperadminHotel h : hoteles) {
+            if (h.getId() == id) return h.getImageRes();
+        }
+        return DEFAULT_IMAGE;
+    }
+
+    /** Siguiente id libre (no usa size()+1 para no repetir ids si algún día se eliminan hoteles). */
+    public static int nextId() {
+        int max = 0;
+        for (SuperadminHotel h : hoteles) max = Math.max(max, h.getId());
+        return max + 1;
     }
 
     public static List<SuperadminHotel> getHotels() {

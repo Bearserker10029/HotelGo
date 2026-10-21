@@ -131,7 +131,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Modo oscuro"
+                        android:text="Modo oscuro (próximamente)"
                         android:textColor="@color/hg_ink"
                         android:textSize="14sp" />
 

@@ -80,6 +80,7 @@ public class SuperadminAddHotelFragment extends Fragment {
 
         // 6. Botón Registrar Hotel
         btnRegisterHotel.setOnClickListener(v -> {
+            if (!v.isEnabled()) return;
             String hotelName = etHotelName.getText().toString().trim();
 
             if (hotelName.isEmpty()) {
@@ -94,21 +95,22 @@ public class SuperadminAddHotelFragment extends Fragment {
             }
 
             String estado = (switchStatus != null && switchStatus.isChecked()) ? "Activo" : "Pendiente";
-            int nuevoId = SuperadminHotelRepository.getHotels().size() + 1;
+            int nuevoId = SuperadminHotelRepository.nextId();
 
             // Guardar en repositorio (persiste en almacenamiento interno StorageHelper)
             SuperadminHotel nuevoHotel = new SuperadminHotel(
                     nuevoId, hotelName, "Lima", 25, 0.0, estado,
-                    R.drawable.hotel_casa_andina, 0, 0, 0
+                    SuperadminHotelRepository.DEFAULT_IMAGE, 0, 0, 0
             );
             SuperadminHotelRepository.addHotel(requireContext(), nuevoHotel);
 
-            // Asociar hotel al administrador elegido
-            adminSeleccionado.setHotelAsignado(hotelName);
+            // Asociar hotel al administrador elegido (se guarda para que no vuelva a figurar como libre)
+            UserRepository.assignHotel(requireContext(), adminSeleccionado, hotelName);
 
             // Notificación del Hito 5
             SuperadminNotifications.notifyHotelRegistered(requireContext(), hotelName);
 
+            v.setEnabled(false); // evita registrar el mismo hotel dos veces con un doble toque
             Toast.makeText(requireContext(), "Hotel registrado y asignado a " + adminSeleccionado.getNombre(), Toast.LENGTH_SHORT).show();
             Navigation.findNavController(v).navigateUp();
         });

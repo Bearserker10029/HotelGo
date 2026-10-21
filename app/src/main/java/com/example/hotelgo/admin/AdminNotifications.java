@@ -26,7 +26,11 @@ public final class AdminNotifications {
 
     private static final String TAG = "AdminNotifications";
 
-    public static final String CHANNEL_DEFAULT = "channelDefaultPri";
+    // Id propio: "channelDefaultPri" lo crea también el cliente con otra descripción y una pisaba a la otra
+    public static final String CHANNEL_DEFAULT = "channelAdminDefault";
+
+    /** Mensajes de chat: 4000-4999, fuera de los rangos de los demás roles (ver SuperadminNotifications). */
+    private static final int CHAT_ID_BASE = 4000;
     public static final String CHANNEL_ALERTS = "channelAdminAlerts";
 
     private AdminNotifications() {
@@ -60,9 +64,10 @@ public final class AdminNotifications {
         createChannels(context); // idempotente
 
         Intent intent = new Intent(context, AdminActivity.class)
-                .putExtra(AdminActivity.EXTRA_CHECKOUT_ID, checkout.getId());
+                .putExtra(AdminActivity.EXTRA_CHECKOUT_ID, checkout.getId())
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, checkout.getId(), intent, PendingIntent.FLAG_IMMUTABLE);
+                context, checkout.getId(), intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         String text = checkout.getGuestName() + " hizo checkout de la habitación "
                 + checkout.getRoomLabel() + ". Realiza el cobro.";
@@ -92,11 +97,13 @@ public final class AdminNotifications {
         }
         createChannels(context);
 
+        int notificationId = CHAT_ID_BASE + Math.floorMod(reservationCode.hashCode(), 1000);
         Intent intent = new Intent(context, AdminActivity.class)
                 .putExtra(AdminActivity.EXTRA_CHAT_CODE, reservationCode)
-                .putExtra(AdminActivity.EXTRA_CHAT_TITLE, clientName);
+                .putExtra(AdminActivity.EXTRA_CHAT_TITLE, clientName)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, reservationCode.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE);
+                context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         String text = "Te escribió sobre la reserva " + reservationCode + ".";
 
@@ -110,7 +117,7 @@ public final class AdminNotifications {
                 .setAutoCancel(true);
 
         try {
-            NotificationManagerCompat.from(context).notify(reservationCode.hashCode(), builder.build());
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build());
         } catch (SecurityException e) {
             Log.e(TAG, "Permiso revocado al publicar la notificación", e);
         }

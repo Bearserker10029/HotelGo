@@ -49,6 +49,11 @@ public final class DriverNotifications {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Al desconectarse o cerrar sesión: la solicitud pendiente ya no aplica. */
+    public static void cancelNewTrip(Context context) {
+        NotificationManagerCompat.from(context).cancel(ID_NEW_TRIP);
+    }
+
     public static void notifyNewTrip(Context context, String code, String guest, String origin, String destination) {
         show(context, ID_NEW_TRIP, R.id.driverHomeFragment,
                 "Nueva solicitud de traslado",

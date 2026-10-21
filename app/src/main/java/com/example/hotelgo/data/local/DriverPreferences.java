@@ -13,6 +13,8 @@ public final class DriverPreferences {
     public static final String KEY_PROMO = "promo_enabled";
     public static final String KEY_DARK = "dark_mode";
     public static final String KEY_DATA_SAVER = "data_saver";
+    /** true después del primer pedido de permiso: distingue "bloqueado" de "cerró el diálogo". */
+    public static final String KEY_NOTIF_ASKED = "notif_asked";
 
     private DriverPreferences() {}
 

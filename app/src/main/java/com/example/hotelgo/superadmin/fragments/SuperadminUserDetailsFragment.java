@@ -64,11 +64,11 @@ public class SuperadminUserDetailsFragment extends Fragment {
         pintarEstado(tvAccountStatus, user.isActivo());
 
         switchUserStatus.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            user.setActivo(isChecked);
+            UserRepository.setActivo(requireContext(), user, isChecked);
             pintarEstado(tvAccountStatus, isChecked);
 
             //Notificación al suspender / activar usuario
-            SuperadminNotifications.notifyUserStatusChanged(requireContext(), user.getNombre(), isChecked);
+            SuperadminNotifications.notifyUserStatusChanged(requireContext(), user.getId(), user.getNombre(), isChecked);
 
             Toast.makeText(requireContext(), isChecked ? "Usuario activado" : "Usuario suspendido",
                     Toast.LENGTH_SHORT).show();

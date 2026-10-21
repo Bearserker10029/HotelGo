@@ -29,6 +29,15 @@ public class DriverTripRepository {
         return dao.getAll();
     }
 
+    public LiveData<List<String>> getFinishedCodes() {
+        return dao.getFinishedCodes();
+    }
+
+    /** Consulta síncrona: llamar solo desde un hilo de fondo. */
+    public boolean isFinishedSync(String code) {
+        return dao.countByCode(code) > 0;
+    }
+
     public void insert(DriverTripEntity trip) {
         executorService.execute(() -> {
             seedIfEmptySync();

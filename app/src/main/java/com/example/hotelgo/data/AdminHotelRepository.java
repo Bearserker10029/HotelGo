@@ -67,10 +67,33 @@ public class AdminHotelRepository {
     public static synchronized double getLatitude() { return latitude; }
     public static synchronized double getLongitude() { return longitude; }
 
-    public static synchronized void setLocation(String newAddress, double lat, double lng) {
+    private static final String PREFS_LOCATION = "admin_hotel_ubicacion";
+    private static final String KEY_ADDRESS = "direccion";
+    private static final String KEY_LAT = "latitud";
+    private static final String KEY_LNG = "longitud";
+    private static boolean locationLoaded = false;
+
+    /** Lab 5: restaura la ubicación guardada (SharedPreferences no guarda double: se usan los bits en un long). */
+    public static synchronized void initLocation(Context context) {
+        if (locationLoaded) return;
+        locationLoaded = true;
+        android.content.SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE);
+        if (!prefs.contains(KEY_ADDRESS)) return;
+        address = prefs.getString(KEY_ADDRESS, address);
+        latitude = Double.longBitsToDouble(prefs.getLong(KEY_LAT, Double.doubleToRawLongBits(latitude)));
+        longitude = Double.longBitsToDouble(prefs.getLong(KEY_LNG, Double.doubleToRawLongBits(longitude)));
+    }
+
+    public static synchronized void setLocation(Context context, String newAddress, double lat, double lng) {
         address = newAddress;
         latitude = lat;
         longitude = lng;
+        context.getApplicationContext().getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE).edit()
+                .putString(KEY_ADDRESS, newAddress)
+                .putLong(KEY_LAT, Double.doubleToRawLongBits(lat))
+                .putLong(KEY_LNG, Double.doubleToRawLongBits(lng))
+                .apply();
     }
 
     // ---- Lugares históricos cercanos ----
@@ -99,6 +122,11 @@ public class AdminHotelRepository {
         Context appContext = context.getApplicationContext();
         HotelService[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.SERVICIOS_CACHE, HotelService[].class);
         if (cached != null) {
+            // El ícono no viaja en el JSON: se toma de la semilla por id, o el de "regalo" para los nuevos
+            for (HotelService s : cached) {
+                HotelService seed = findService(s.getId());
+                s.setIconRes(seed != null ? seed.getIconRes() : R.drawable.ic_gift);
+            }
             services.clear();
             services.addAll(Arrays.asList(cached));
             // Los ids nuevos continúan después del mayor id cacheado (nunca por debajo del valor inicial)

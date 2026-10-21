@@ -100,6 +100,8 @@ public class NotificationRepository {
     /** Restaura lo guardado. Idempotente: solo la primera llamada lee los archivos. */
     public static synchronized void init(Context context) {
         if (appContext != null) return;
+        // La bandeja referencia reservas por código: primero se restauran las reservas guardadas
+        ReservationRepository.init(context);
         appContext = context.getApplicationContext();
 
         AppNotification[] saved = StorageHelper.leerJsonInterno(appContext, FILE, AppNotification[].class);
@@ -159,8 +161,10 @@ public class NotificationRepository {
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putStringSet(KEY_READ_IDS, readIds).apply();
 
+        // El JSON se arma aquí (con el lock tomado): luego otro hilo puede marcar leídas sin afectar lo guardado
         Context context = appContext;
-        writer.execute(() -> StorageHelper.guardarJsonInterno(context, FILE, dynamic));
+        String json = StorageHelper.toJson(dynamic);
+        writer.execute(() -> StorageHelper.guardarTextoInterno(context, FILE, json));
     }
 
     /** Hora relativa para las notificaciones restauradas ("Ahora", "Hace 5 min", "Hace 2 h" o fecha). */

@@ -139,7 +139,7 @@ public class AdminLocationFragment extends Fragment {
             return;
         }
         if (lat == null || lng == null) return;
-        AdminHotelRepository.setLocation(address, lat, lng);
+        AdminHotelRepository.setLocation(requireContext(), address, lat, lng);
         Toast.makeText(requireContext(), "Ubicación guardada", Toast.LENGTH_SHORT).show();
     }
 

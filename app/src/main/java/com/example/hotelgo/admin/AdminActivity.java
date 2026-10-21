@@ -23,6 +23,8 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.admin.fragments.AdminCheckoutChargeFragment;
 import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.ChatMessage;
 import com.example.hotelgo.model.Hotel;
@@ -63,6 +65,9 @@ public class AdminActivity extends AppCompatActivity {
         // Lab 5: restaurar el inventario guardado ANTES de que cualquier pantalla lo consulte
         RoomRepository.initAdminRooms(this);
         AdminHotelRepository.initServices(this);
+        AdminHotelRepository.initLocation(this);
+        CheckoutChargeRepository.init(this);
+        ReservationRepository.init(this);
 
         setContentView(R.layout.activity_admin);
         EdgeToEdgeUtils.apply(this);
@@ -83,11 +88,13 @@ public class AdminActivity extends AppCompatActivity {
         // Lab 5: canales de notificación del administrador
         AdminNotifications.createChannels(this);
 
-        restoreSession();
-
-        askNotificationPermission();
-
-        handleNotificationIntent(getIntent());
+        // Solo en el primer arranque: al rotar no cuenta como apertura, no se vuelve a pedir el permiso
+        // y no se reabre la pantalla de la notificación (el NavController ya restauró su pila)
+        if (savedInstanceState == null) {
+            restoreSession();
+            askNotificationPermission();
+            handleNotificationIntent(getIntent());
+        }
     }
 
     /** Restaura la sesión del administrador; en el primer ingreso la guarda. */
@@ -116,7 +123,8 @@ public class AdminActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQ_NOTIFICATIONS) return;
+        // grantResults vacío = el diálogo se interrumpió (p. ej. rotación); no es una denegación
+        if (requestCode != REQ_NOTIFICATIONS || grantResults.length == 0) return;
 
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             Log.d(TAG, "Permiso de notificaciones concedido");
@@ -149,6 +157,8 @@ public class AdminActivity extends AppCompatActivity {
     private void handleNotificationIntent(Intent intent) {
         if (intent == null) return;
         int checkoutId = intent.getIntExtra(EXTRA_CHECKOUT_ID, -1);
+        // Se atiende una sola vez
+        intent.removeExtra(EXTRA_CHECKOUT_ID);
         if (checkoutId != -1) {
             Bundle args = new Bundle();
             args.putInt(AdminCheckoutChargeFragment.ARG_CHECKOUT_ID, checkoutId);
@@ -156,6 +166,7 @@ public class AdminActivity extends AppCompatActivity {
             return;
         }
         String chatCode = intent.getStringExtra(EXTRA_CHAT_CODE);
+        intent.removeExtra(EXTRA_CHAT_CODE);
         if (chatCode != null) {
             Bundle args = new Bundle();
             args.putString(ChatFragment.ARG_RESERVATION_CODE, chatCode);
@@ -170,6 +181,7 @@ public class AdminActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         handleNotificationIntent(intent);
     }
 }

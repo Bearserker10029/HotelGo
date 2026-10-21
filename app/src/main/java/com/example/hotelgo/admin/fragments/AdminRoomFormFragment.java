@@ -50,7 +50,8 @@ public class AdminRoomFormFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(AdminRoomFormViewModel.class);
+        // Alcance de este fragment (no de la Activity): cada "Nueva habitación" empieza con el formulario vacío
+        viewModel = new ViewModelProvider(this).get(AdminRoomFormViewModel.class);
 
         // Modo edición: precargar la habitación recibida como argumento roomId
         Bundle args = getArguments();

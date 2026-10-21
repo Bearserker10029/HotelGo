@@ -26,6 +26,12 @@ public final class SuperadminNotifications {
     public static final int NOTIF_HOTEL_ID = 3001;
     public static final int NOTIF_USER_ID = 3002;
 
+    /** Extras del Intent: a qué pantalla lleva el toque de la notificación. */
+    public static final String EXTRA_DESTINO = "destino";
+    public static final String EXTRA_USER_ID = "userId";
+    public static final String DESTINO_HOTELES = "hoteles";
+    public static final String DESTINO_USUARIO = "usuario";
+
     private SuperadminNotifications() {
     }
 
@@ -55,16 +61,17 @@ public final class SuperadminNotifications {
         }
         createChannels(context);
 
-        Intent intent = new Intent(context, SuperadminActivity.class);
+        Intent intent = new Intent(context, SuperadminActivity.class)
+                .putExtra(EXTRA_DESTINO, DESTINO_HOTELES);
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, NOTIF_HOTEL_ID, intent, PendingIntent.FLAG_IMMUTABLE);
+                context, NOTIF_HOTEL_ID, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         String text = "El hotel \"" + hotelName + "\" fue registrado exitosamente.";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_SUPERADMIN)
-                .setSmallIcon(R.drawable.ic_location)
+                .setSmallIcon(R.drawable.ic_hotel)
                 .setContentTitle("Nuevo hotel registrado")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -80,18 +87,21 @@ public final class SuperadminNotifications {
     }
 
     /** Evento: Usuario activado o suspendido. */
-    public static void notifyUserStatusChanged(Context context, String userName, boolean isActive) {
+    public static void notifyUserStatusChanged(Context context, int userId, String userName, boolean isActive) {
         if (!hasPermission(context)) {
             Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se muestra el cambio de estado de usuario");
             return;
         }
         createChannels(context);
 
-        Intent intent = new Intent(context, SuperadminActivity.class);
+        Intent intent = new Intent(context, SuperadminActivity.class)
+                .putExtra(EXTRA_DESTINO, DESTINO_USUARIO)
+                .putExtra(EXTRA_USER_ID, userId);
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
+        // FLAG_UPDATE_CURRENT: el mismo requestCode se reutiliza, así el toque lleva al último usuario cambiado
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, NOTIF_USER_ID, intent, PendingIntent.FLAG_IMMUTABLE);
+                context, NOTIF_USER_ID, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         String title = isActive ? "Usuario activado" : "Usuario suspendido";
         String text = "El usuario " + userName + " ahora se encuentra " + (isActive ? "activo." : "suspendido.");

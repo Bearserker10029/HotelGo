@@ -10,7 +10,8 @@ public class HotelService {
     private String description;
     private double price;
     private boolean paid;
-    private final int iconRes;
+    // transient: Gson no lo guarda en el caché; los ids de R.drawable cambian entre compilaciones
+    private transient int iconRes;
     private final List<String> imageUris = new ArrayList<>();
 
     // Veces que se consumió: base del reporte de ingresos por servicios adicionales
@@ -47,6 +48,7 @@ public class HotelService {
     public boolean isPaid() { return paid; }
     public void setPaid(boolean paid) { this.paid = paid; }
     public int getIconRes() { return iconRes; }
+    public void setIconRes(int iconRes) { this.iconRes = iconRes; }
     public List<String> getImageUris() { return imageUris; }
     public int getTimesUsed() { return timesUsed; }
 }

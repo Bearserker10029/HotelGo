@@ -12,6 +12,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Storage local del administrador: caché JSON en el almacenamiento interno
@@ -26,6 +27,7 @@ public final class StorageHelper {
     public static final String SERVICIOS_CACHE = "servicios_cache.json";
 
     public static final String HOTELES_CACHE = "hoteles_cache.json";
+    public static final String CHECKOUTS_CACHE = "checkouts_cache.json";
 
     private static final Gson GSON = new Gson();
 
@@ -34,9 +36,21 @@ public final class StorageHelper {
 
     /** Serializa data con Gson y la escribe en el almacenamiento interno. */
     public static void guardarJsonInterno(Context context, String nombreArchivo, Object data) {
-        String json = GSON.toJson(data);
+        guardarTextoInterno(context, nombreArchivo, GSON.toJson(data));
+    }
+
+    /**
+     * Convierte a JSON en el hilo que llama. Sirve para tomar una "foto" de la lista antes de mandar la
+     * escritura a un hilo de fondo, así otro hilo no la modifica mientras Gson la recorre.
+     */
+    public static String toJson(Object data) {
+        return GSON.toJson(data);
+    }
+
+    /** synchronized: dos hilos que guardan a la vez no mezclan el contenido de un archivo. */
+    public static synchronized void guardarTextoInterno(Context context, String nombreArchivo, String json) {
         try (FileOutputStream fos = context.openFileOutput(nombreArchivo, Context.MODE_PRIVATE);
-             OutputStreamWriter writer = new OutputStreamWriter(fos)) {
+             OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
             writer.write(json);
         } catch (IOException e) {
             Log.e(TAG, "Error al guardar " + nombreArchivo, e);
@@ -46,7 +60,7 @@ public final class StorageHelper {
     /** Lee y deserializa el archivo JSON; devuelve null si no existe o está corrupto. */
     public static <T> T leerJsonInterno(Context context, String nombreArchivo, Class<T> tipo) {
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(context.openFileInput(nombreArchivo)))) {
+                new InputStreamReader(context.openFileInput(nombreArchivo), StandardCharsets.UTF_8))) {
             StringBuilder sb = new StringBuilder();
             String linea;
             while ((linea = reader.readLine()) != null) {

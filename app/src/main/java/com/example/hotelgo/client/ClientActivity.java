@@ -25,6 +25,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -75,7 +76,8 @@ public class ClientActivity extends AppCompatActivity {
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
         createNotificationChannel();
-        NotificationRepository.init(this);
+        NotificationRepository.init(this); // también restaura las reservas guardadas
+        CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
@@ -97,8 +99,11 @@ public class ClientActivity extends AppCompatActivity {
             }
         });
 
-        // Si la Activity se recrea (rotación) el extra ya se atendió y se eliminó del intent
-        handleNotificationIntent(getIntent());
+        // Solo en el primer arranque: al rotar (o al restaurarse tras matar el proceso) el sistema vuelve a
+        // entregar el intent original con el extra y la bandeja se reabriría sin que el usuario lo pida
+        if (savedInstanceState == null) {
+            handleNotificationIntent(getIntent());
+        }
     }
 
     /** La Activity ya estaba abierta y el usuario tocó una notificación (launchMode singleTop). */
@@ -171,7 +176,8 @@ public class ClientActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQ_NOTIFICATIONS) return;
+        // grantResults vacío = el diálogo se interrumpió (p. ej. rotación); no es una denegación
+        if (requestCode != REQ_NOTIFICATIONS || grantResults.length == 0) return;
 
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             Log.d(TAG, "Permiso de notificaciones concedido");

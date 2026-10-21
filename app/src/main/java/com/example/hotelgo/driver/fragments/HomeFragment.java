@@ -9,21 +9,24 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
+import com.example.hotelgo.data.DriverTripRepository;
+import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.TaxiService;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 public class HomeFragment extends Fragment {
@@ -45,20 +48,53 @@ public class HomeFragment extends Fragment {
 
         setupOnlineSwitch(view);
 
-        List<TaxiService> viajes = com.example.hotelgo.data.TaxiRepository.getHotelServices();
-
         RecyclerView rvTrips = view.findViewById(R.id.rvTrips);
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), trip -> {
-            Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
-            Bundle args = new Bundle();
-            args.putString(ActiveTripFragment.ARG_CODE, trip.getCode());
-            args.putString(ActiveTripFragment.ARG_GUEST, trip.getGuestName());
-            args.putString(ActiveTripFragment.ARG_ORIGIN, trip.getHotel().getName());
-            args.putString(ActiveTripFragment.ARG_DESTINATION, trip.getAirport().getName());
-            Navigation.findNavController(view)
-                    .navigate(R.id.action_driverHomeFragment_to_driverActiveTripFragment, args);
-        }));
+        TextView tvEmpty = view.findViewById(R.id.tvEmptyTrips);
+
+        // Viajes disponibles = solicitados, que no estén ya finalizados (Room) ni en curso (SharedPreferences)
+        new DriverTripRepository(requireActivity().getApplication()).getFinishedCodes()
+                .observe(getViewLifecycleOwner(), finished -> {
+                    List<TaxiService> viajes = availableTrips(finished);
+                    rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), this::acceptTrip));
+                    tvEmpty.setVisibility(viajes.isEmpty() ? View.VISIBLE : View.GONE);
+                });
+    }
+
+    private List<TaxiService> availableTrips(List<String> finishedCodes) {
+        String active = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_CODE);
+        List<TaxiService> result = new ArrayList<>();
+        for (TaxiService t : TaxiRepository.getHotelServices()) {
+            if (TaxiService.SOLICITADO.equals(t.getStatus())
+                    && !finishedCodes.contains(t.getCode()) && !t.getCode().equals(active)) {
+                result.add(t);
+            }
+        }
+        return result;
+    }
+
+    private void acceptTrip(TaxiService trip) {
+        if (DriverPreferences.hasActiveTrip(requireContext())) {
+            // Antes se sobrescribía el viaje en curso aunque el pasajero ya estuviera a bordo
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Ya tienes un viaje en curso")
+                    .setMessage("Finaliza el viaje actual antes de aceptar otro.")
+                    .setPositiveButton("Ver viaje en curso", (d, w) -> openActiveTripTab())
+                    .setNegativeButton("Cerrar", null)
+                    .show();
+            return;
+        }
+        DriverPreferences.saveActiveTrip(requireContext(), trip.getCode(), trip.getGuestName(),
+                trip.getHotel().getName(), trip.getAirport().getName());
+        DriverNotifications.cancelNewTrip(requireContext());
+        Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
+        openActiveTripTab();
+    }
+
+    /** Se cambia de pestaña (sin argumentos): el viaje en curso vive en SharedPreferences. */
+    private void openActiveTripTab() {
+        BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavDriver);
+        bottomNav.setSelectedItemId(R.id.driverActiveTripFragment);
     }
 
     private void setupOnlineSwitch(View view) {
@@ -91,6 +127,7 @@ public class HomeFragment extends Fragment {
                 }
             } else {
                 NewTripWorker.cancel(requireContext());
+                DriverNotifications.cancelNewTrip(requireContext());
                 Toast.makeText(requireContext(), "Dejaste de recibir pedidos", Toast.LENGTH_SHORT).show();
             }
         });

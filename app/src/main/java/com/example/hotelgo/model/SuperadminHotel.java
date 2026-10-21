@@ -7,7 +7,8 @@ public class SuperadminHotel {
     private int habitaciones;
     private double valoracion;
     private String estado;
-    private int imageRes; // Nueva variable para la foto
+    // transient: Gson no lo guarda en el caché; los ids de R.drawable cambian entre compilaciones
+    private transient int imageRes;
 
     // Métricas del mes que se muestran en el detalle del hotel
     private int reservasMes;
@@ -35,6 +36,7 @@ public class SuperadminHotel {
     public double getValoracion() { return valoracion; }
     public String getEstado() { return estado; }
     public int getImageRes() { return imageRes; }
+    public void setImageRes(int imageRes) { this.imageRes = imageRes; }
     public int getReservasMes() { return reservasMes; }
     public int getOcupacion() { return ocupacion; }
     public double getIngresoMes() { return ingresoMes; }

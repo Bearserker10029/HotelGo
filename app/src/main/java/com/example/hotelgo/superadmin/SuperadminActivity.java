@@ -20,25 +20,23 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.SuperadminHotelRepository;
+import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-
-import java.util.HashSet;
-import java.util.Set;
 
 public class SuperadminActivity extends AppCompatActivity {
 
     private static final String TAG = "SuperadminActivity";
     private static final int REQ_NOTIFICATIONS = 101;
 
-    private static final Set<Integer> TAB_ROOT_DESTINATIONS = new HashSet<>();
-
-    static {
-        TAB_ROOT_DESTINATIONS.add(R.id.superadminDashboardFragment);
-        TAB_ROOT_DESTINATIONS.add(R.id.superadminHotelsFragment);
-        TAB_ROOT_DESTINATIONS.add(R.id.superadminUsersFragment);
-        TAB_ROOT_DESTINATIONS.add(R.id.superadminLogsFragment);
-    }
+    // Pestañas en el orden del menú inferior; en SharedPreferences se guarda la posición, no el R.id
+    private static final int[] TABS = {
+            R.id.superadminDashboardFragment,
+            R.id.superadminHotelsFragment,
+            R.id.superadminUsersFragment,
+            R.id.superadminLogsFragment
+    };
 
     private NavController navController;
 
@@ -48,15 +46,18 @@ public class SuperadminActivity extends AppCompatActivity {
         setContentView(R.layout.activity_superadmin);
         EdgeToEdgeUtils.apply(this);
 
-        // 1. Inicializar caché interna de hoteles
+        // 1. Inicializar caché interna de hoteles y los cambios guardados de usuarios
         SuperadminHotelRepository.init(this);
+        UserRepository.init(this);
 
         // 2. Canales de notificación
         SuperadminNotifications.createChannels(this);
 
-        // 3. Restaurar sesión (contador de aperturas)
-        int opens = SuperadminSession.incrementAndGetOpenCount(this);
-        Log.d(TAG, "Sesión Superadmin restaurada. Aperturas: " + opens);
+        // 3. Restaurar sesión (contador de aperturas; una rotación no cuenta como apertura)
+        if (savedInstanceState == null) {
+            int opens = SuperadminSession.incrementAndGetOpenCount(this);
+            Log.d(TAG, "Sesión Superadmin restaurada. Aperturas: " + opens);
+        }
 
         // 4. Controlador de navegación y BottomNav
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
@@ -70,22 +71,63 @@ public class SuperadminActivity extends AppCompatActivity {
             EdgeToEdgeUtils.applyBottomInset(bottomNav);
 
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-                boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
-                bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
-                if (isTabRoot) {
-                    SuperadminSession.saveLastTab(this, destination.getId());
+                int tab = tabIndexOf(destination.getId());
+                bottomNav.setVisibility(tab >= 0 ? View.VISIBLE : View.GONE);
+                if (tab >= 0) {
+                    SuperadminSession.saveLastTab(this, tab);
                 }
             });
 
-            // Restaurar última pestaña navegada
-            int lastTabId = SuperadminSession.getLastTab(this, R.id.superadminDashboardFragment);
-            if (lastTabId != R.id.superadminDashboardFragment) {
-                bottomNav.setSelectedItemId(lastTabId);
+            // Solo en el primer arranque: al rotar, el NavController ya restauró su pila
+            if (savedInstanceState == null) {
+                // Restaurar última pestaña navegada
+                int lastTab = SuperadminSession.getLastTab(this);
+                if (lastTab > 0 && lastTab < TABS.length) {
+                    bottomNav.setSelectedItemId(TABS[lastTab]);
+                }
+                // Si se abrió tocando una notificación, ir a la pantalla que corresponde
+                handleNotificationIntent(getIntent());
             }
         }
 
-        // 5. Pedir permiso de notificaciones (código 101)
-        askNotificationPermission();
+        // 5. Pedir permiso de notificaciones (código 101), no de nuevo en cada rotación
+        if (savedInstanceState == null) {
+            askNotificationPermission();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    /** Notificación de hotel registrado → Hoteles; de usuario suspendido/activado → detalle del usuario. */
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null || navController == null) return;
+        String destino = intent.getStringExtra(SuperadminNotifications.EXTRA_DESTINO);
+        if (destino == null) return;
+        intent.removeExtra(SuperadminNotifications.EXTRA_DESTINO);
+
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNavSuperadmin);
+        if (SuperadminNotifications.DESTINO_HOTELES.equals(destino)) {
+            bottomNav.setSelectedItemId(R.id.superadminHotelsFragment);
+        } else if (SuperadminNotifications.DESTINO_USUARIO.equals(destino)) {
+            int userId = intent.getIntExtra(SuperadminNotifications.EXTRA_USER_ID, -1);
+            bottomNav.setSelectedItemId(R.id.superadminUsersFragment);
+            if (userId > 0) {
+                navController.navigate(R.id.superadminUserDetailsFragment,
+                        SuperadminUserDetailsFragment.args(userId));
+            }
+        }
+    }
+
+    private static int tabIndexOf(int destinationId) {
+        for (int i = 0; i < TABS.length; i++) {
+            if (TABS[i] == destinationId) return i;
+        }
+        return -1;
     }
 
     private void askNotificationPermission() {
@@ -100,7 +142,8 @@ public class SuperadminActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQ_NOTIFICATIONS) return;
+        // grantResults vacío = el diálogo se interrumpió (p. ej. rotación); no es una denegación
+        if (requestCode != REQ_NOTIFICATIONS || grantResults.length == 0) return;
 
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             Log.d(TAG, "Permiso de notificaciones concedido");

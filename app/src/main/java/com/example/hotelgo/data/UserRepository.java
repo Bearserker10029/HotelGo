@@ -1,12 +1,25 @@
 package com.example.hotelgo.data;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
 import com.example.hotelgo.model.User;
 import com.example.hotelgo.superadmin.ChipFilter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Usuarios de ejemplo. Lo que cambia el superadmin (suspender/activar y el hotel asignado a un admin)
+ * se guarda en SharedPreferences y se vuelve a aplicar al iniciar, para que no se pierda al cerrar la app.
+ */
 public class UserRepository {
+
+    private static final String PREFS_NAME = "superadmin_usuarios";
+    private static final String KEY_ACTIVO = "activo_";
+    private static final String KEY_HOTEL = "hotel_";
+
+    private static boolean initialized = false;
 
     private static final List<User> usuarios = Arrays.asList(
             new User(1, "Rodrigo Huamán", "rodrigo@email.com", "Cliente", true,
@@ -39,6 +52,35 @@ public class UserRepository {
             new User(14, "Valeria Benavides", "valeria.b@email.com", "Admin Hotel", true,
                     null, "19 Oct 2026", "Hace 15 min")
     );
+
+    /** Aplica sobre la semilla los cambios guardados. Idempotente. */
+    public static void init(Context context) {
+        if (initialized) return;
+        SharedPreferences prefs = prefs(context);
+        for (User u : usuarios) {
+            if (prefs.contains(KEY_ACTIVO + u.getId())) {
+                u.setActivo(prefs.getBoolean(KEY_ACTIVO + u.getId(), u.isActivo()));
+            }
+            if (prefs.contains(KEY_HOTEL + u.getId())) {
+                u.setHotelAsignado(prefs.getString(KEY_HOTEL + u.getId(), u.getHotelAsignado()));
+            }
+        }
+        initialized = true;
+    }
+
+    public static void setActivo(Context context, User user, boolean activo) {
+        user.setActivo(activo);
+        prefs(context).edit().putBoolean(KEY_ACTIVO + user.getId(), activo).apply();
+    }
+
+    public static void assignHotel(Context context, User admin, String hotelName) {
+        admin.setHotelAsignado(hotelName);
+        prefs(context).edit().putString(KEY_HOTEL + admin.getId(), hotelName).apply();
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
 
     public static List<User> getUsers() {
         return usuarios;

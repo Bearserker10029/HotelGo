@@ -36,11 +36,13 @@ public class DriverSettingsFragment extends Fragment {
                 "Notificaciones activadas", "Notificaciones desactivadas");
         bindSwitch(view, R.id.switchPromo, DriverPreferences.KEY_PROMO, false,
                 "Recibirás promociones", "No recibirás promociones");
-        // Modo oscuro y ahorro de datos: solo se guardan; se aplican en el Hito 6 (ver HITO5_TAXISTA.md §5.6)
-        bindSwitch(view, R.id.switchDark, DriverPreferences.KEY_DARK, false,
-                "Modo oscuro activado", "Modo oscuro desactivado");
+        // Correos y datos de uso son preferencias de la cuenta: se guardan y se enviarán al backend (Lab 6)
         bindSwitch(view, R.id.switchData, DriverPreferences.KEY_DATA_SAVER, false,
-                "Ahorro de datos activado", "Ahorro de datos desactivado");
+                "Compartirás datos de uso anónimos", "No se compartirán datos de uso");
+        // Modo oscuro: la app aún no tiene tema oscuro, así que el switch queda deshabilitado (no finge un efecto)
+        Switch swDark = view.findViewById(R.id.switchDark);
+        swDark.setChecked(false);
+        swDark.setEnabled(false);
 
         view.findViewById(R.id.btnDeleteAccount).setOnClickListener(v -> {
             new AlertDialog.Builder(requireContext())

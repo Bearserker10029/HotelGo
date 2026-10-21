@@ -4,10 +4,11 @@ import androidx.annotation.NonNull;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
-/** Viaje finalizado por el taxista, guardado en la tabla driver_trips. */
-@Entity(tableName = "driver_trips")
+/** Viaje finalizado por el taxista, guardado en la tabla driver_trips (un registro por código de viaje). */
+@Entity(tableName = "driver_trips", indices = @Index(value = "code", unique = true))
 public class DriverTripEntity {
 
     @PrimaryKey(autoGenerate = true)

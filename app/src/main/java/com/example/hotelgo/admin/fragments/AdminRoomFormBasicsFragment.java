@@ -46,7 +46,8 @@ public class AdminRoomFormBasicsFragment extends Fragment implements StepValidat
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(AdminRoomFormViewModel.class);
+        // Mismo ViewModel que el formulario contenedor (los pasos son fragments hijos del ViewPager2)
+        viewModel = new ViewModelProvider(requireParentFragment()).get(AdminRoomFormViewModel.class);
 
         etNumber = view.findViewById(R.id.etRoomNumber);
         etArea = view.findViewById(R.id.etRoomArea);

@@ -45,7 +45,8 @@ public class AdminRoomFormPhotosFragment extends Fragment implements StepValidat
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(AdminRoomFormViewModel.class);
+        // Mismo ViewModel que el formulario contenedor (los pasos son fragments hijos del ViewPager2)
+        viewModel = new ViewModelProvider(requireParentFragment()).get(AdminRoomFormViewModel.class);
 
         RecyclerView rvPhotos = view.findViewById(R.id.rvRoomPhotos);
         rvPhotos.setLayoutManager(new LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false));

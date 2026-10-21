@@ -36,7 +36,8 @@ public class AdminRoomFormPricingFragment extends Fragment implements StepValida
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(AdminRoomFormViewModel.class);
+        // Mismo ViewModel que el formulario contenedor (los pasos son fragments hijos del ViewPager2)
+        viewModel = new ViewModelProvider(requireParentFragment()).get(AdminRoomFormViewModel.class);
 
         etBase = view.findViewById(R.id.etPriceBase);
         etExtra = view.findViewById(R.id.etPriceExtra);

@@ -47,7 +47,15 @@ public class AdminServiceFormFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES), uris -> {
                 if (uris == null) return;
                 for (Uri uri : uris) {
-                    if (imageUris.size() < MAX_IMAGES) imageUris.add(uri.toString());
+                    if (imageUris.size() >= MAX_IMAGES) break;
+                    try {
+                        // Sin esto, tras reiniciar la app la URI guardada en el caché ya no se puede abrir
+                        requireContext().getContentResolver().takePersistableUriPermission(uri,
+                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (SecurityException e) {
+                        android.util.Log.w("AdminServiceForm", "La URI no admite permiso persistente: " + uri, e);
+                    }
+                    imageUris.add(uri.toString());
                 }
                 showImages();
             });
