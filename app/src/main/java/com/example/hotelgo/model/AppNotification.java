@@ -14,6 +14,7 @@ public class AppNotification {
     private String time;
     private boolean read;
     private String reservationCode; // para abrir el chat de la reserva correcta (null si no aplica)
+    private long createdAt; // epoch ms; 0 en las notificaciones de ejemplo
 
     public AppNotification(int id, String type, String title, String message, String time, boolean read) {
         this.id = id;
@@ -32,6 +33,14 @@ public class AppNotification {
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
     public String getReservationCode() { return reservationCode; }
+    public long getCreatedAt() { return createdAt; }
+    public void setTime(String time) { this.time = time; }
+
+    /** Marca el momento de creación para poder recalcular la hora relativa al restaurarla. */
+    public AppNotification createdNow() {
+        this.createdAt = System.currentTimeMillis();
+        return this;
+    }
 
     /** Vincula la notificación a una reserva (p. ej. un mensaje del chat de esa reserva). */
     public AppNotification forReservation(String code) {

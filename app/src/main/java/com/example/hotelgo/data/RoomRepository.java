@@ -1,9 +1,13 @@
 package com.example.hotelgo.data;
 
+import android.content.Context;
+
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class RoomRepository {
@@ -84,6 +88,28 @@ public class RoomRepository {
         adminRooms.add(new Room("Hab. 303", "Lux", "S/ 520", "maintenance", 3, 1, 52));
     }
 
+    private static boolean adminRoomsLoaded = false;
+
+    /**
+     * Lab 5: carga las habitaciones del admin desde el caché local (una sola vez por proceso).
+     * Sin esto el repositorio arranca siempre con la semilla y, al registrar una habitación,
+     * el caché se sobrescribía con semilla + la nueva, perdiendo las de sesiones anteriores.
+     * Si no hay caché todavía, la semilla se guarda como caché inicial.
+     */
+    public static synchronized void initAdminRooms(Context context) {
+        if (adminRoomsLoaded) return;
+        adminRoomsLoaded = true;
+
+        Context appContext = context.getApplicationContext();
+        Room[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, Room[].class);
+        if (cached != null) {
+            adminRooms.clear();
+            adminRooms.addAll(Arrays.asList(cached));
+        } else {
+            StorageHelper.guardarJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, adminRooms);
+        }
+    }
+
     public static synchronized List<Room> getAdminRooms() {
         return new ArrayList<>(adminRooms);
     }
@@ -96,6 +122,17 @@ public class RoomRepository {
     }
 
     public static synchronized void addAdminRoom(Room room) {
+        adminRooms.add(0, room);
+    }
+
+    /** Reemplaza la habitación con el mismo número (uso en modo edición). */
+    public static synchronized void updateAdminRoom(Room room) {
+        for (int i = 0; i < adminRooms.size(); i++) {
+            if (adminRooms.get(i).getNumero().equalsIgnoreCase(room.getNumero())) {
+                adminRooms.set(i, room);
+                return;
+            }
+        }
         adminRooms.add(0, room);
     }
 }

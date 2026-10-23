@@ -1,9 +1,8 @@
 package com.example.hotelgo.admin.fragments;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -15,6 +14,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -22,31 +22,36 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.NearbyPlaceAdapter;
-import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.map.HotelMap;
+import com.example.hotelgo.map.MapConfig;
 import com.example.hotelgo.model.NearbyPlace;
+
+import org.maplibre.android.maps.MapView;
 
 import java.util.Locale;
 
-/** El admin registra la ubicación del hotel y los lugares históricos cercanos. */
+/** Pestaña "Ubicación" de Mi hotel: dirección, coordenadas y lugares cercanos. */
 public class AdminLocationFragment extends Fragment {
 
     private EditText etAddress;
     private EditText etLatitude;
     private EditText etLongitude;
     private RecyclerView rvPlaces;
+    private HotelMap hotelMap;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
+        MapConfig.init(requireContext()); // MapView exige MapLibre inicializado ANTES de inflar el layout
         return inflater.inflate(R.layout.admin_location, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        AdminUi.bindTopBar(view, "Ubicación", AdminHotelRepository.getHotel().getName());
+        // FIX: es una pestaña del ViewPager de Mi hotel: no se dibuja barra superior propia
 
         etAddress = view.findViewById(R.id.etAddress);
         etLatitude = view.findViewById(R.id.etLatitude);
@@ -55,7 +60,7 @@ public class AdminLocationFragment extends Fragment {
         etLatitude.setText(String.format(Locale.US, "%.4f", AdminHotelRepository.getLatitude()));
         etLongitude.setText(String.format(Locale.US, "%.4f", AdminHotelRepository.getLongitude()));
 
-        view.findViewById(R.id.mapPreview).setOnClickListener(v -> openInMaps());
+        setupMap(view, savedInstanceState);
         view.findViewById(R.id.btnSaveLocation).setOnClickListener(v -> saveLocation());
 
         rvPlaces = view.findViewById(R.id.rvPlaces);
@@ -63,6 +68,53 @@ public class AdminLocationFragment extends Fragment {
         showPlaces();
 
         view.findViewById(R.id.btnAddPlace).setOnClickListener(v -> showAddPlaceDialog());
+    }
+
+    /**
+     * Mapa interactivo: tocar fija la ubicación del hotel (rellena latitud y longitud) y escribir las
+     * coordenadas mueve el marcador. El Guardar de siempre sigue usando los campos.
+     */
+    private void setupMap(View view, @Nullable Bundle savedInstanceState) {
+        MapView mapView = view.findViewById(R.id.mapView);
+        HotelMap.claimTouchesFromParent(mapView); // la pestaña vive en un ViewPager y un ScrollView
+        HotelMap.attach(mapView, getViewLifecycleOwner(), savedInstanceState, map -> {
+            hotelMap = map;
+            drawHotelMarker(true);
+            map.setOnTap((lat, lng) -> {
+                etLatitude.setText(String.format(Locale.US, "%.6f", lat));
+                etLongitude.setText(String.format(Locale.US, "%.6f", lng));
+                etLatitude.setError(null);
+                etLongitude.setError(null);
+                drawHotelMarker(false);
+            });
+        });
+        TextWatcher redraw = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) { drawHotelMarker(false); }
+        };
+        etLatitude.addTextChangedListener(redraw);
+        etLongitude.addTextChangedListener(redraw);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        hotelMap = null;
+    }
+
+    /** Pone el marcador en las coordenadas escritas; si no son válidas no toca el mapa. */
+    private void drawHotelMarker(boolean centerCamera) {
+        if (hotelMap == null) return;
+        try {
+            double lat = Double.parseDouble(etLatitude.getText().toString().trim());
+            double lng = Double.parseDouble(etLongitude.getText().toString().trim());
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+            hotelMap.setPoint("hotel", ContextCompat.getColor(requireContext(), R.color.hg_gold_dark), 11f, lat, lng);
+            if (centerCamera) hotelMap.moveTo(lat, lng, 15);
+        } catch (NumberFormatException ignored) {
+            // mientras se escribe el valor puede estar incompleto ("-", "")
+        }
     }
 
     private void showPlaces() {
@@ -87,7 +139,7 @@ public class AdminLocationFragment extends Fragment {
             return;
         }
         if (lat == null || lng == null) return;
-        AdminHotelRepository.setLocation(address, lat, lng);
+        AdminHotelRepository.setLocation(requireContext(), address, lat, lng);
         Toast.makeText(requireContext(), "Ubicación guardada", Toast.LENGTH_SHORT).show();
     }
 
@@ -100,19 +152,6 @@ public class AdminLocationFragment extends Fragment {
         } catch (NumberFormatException e) {
             field.setError("Valor entre " + (int) min + " y " + (int) max);
             return null;
-        }
-    }
-
-    private void openInMaps() {
-        Double lat = parse(etLatitude, -90, 90);
-        Double lng = parse(etLongitude, -180, 180);
-        if (lat == null || lng == null) return;
-        String coords = lat + "," + lng;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + coords + "?q=" + coords)));
-        } catch (ActivityNotFoundException e) {
-            startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://www.google.com/maps/search/?api=1&query=" + coords)));
         }
     }
 
@@ -136,7 +175,6 @@ public class AdminLocationFragment extends Fragment {
                 .setPositiveButton("Agregar", null)
                 .setNegativeButton("Cancelar", null)
                 .create();
-        // Se valida antes de cerrar el diálogo
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String distance = etDistance.getText().toString().trim();

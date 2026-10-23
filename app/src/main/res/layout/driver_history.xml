@@ -77,9 +77,10 @@
                     android:textColor="@color/hg_gray_nav"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/tvEarningsToday"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="S/ 145"
+                    android:text="S/ 0"
                     android:textColor="@color/hg_gold_dark"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -101,9 +102,10 @@
                     android:textColor="@color/hg_gray_nav"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/tvEarningsWeek"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="S/ 890"
+                    android:text="S/ 0"
                     android:textColor="@color/hg_gold_dark"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -124,9 +126,10 @@
                     android:textColor="@color/hg_gray_nav"
                     android:textSize="12sp" />
                 <TextView
+                    android:id="@+id/tvEarningsMonth"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="S/ 3,240"
+                    android:text="S/ 0"
                     android:textColor="@color/hg_gold_dark"
                     android:textSize="20sp"
                     android:textStyle="bold"

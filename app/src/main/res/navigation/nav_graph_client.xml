@@ -244,6 +244,20 @@
     </fragment>
 
     <fragment
+        android:id="@+id/clientStatsFragment"
+        android:name="com.example.hotelgo.client.fragments.ClientStatsFragment"
+        android:label="Mis estadísticas"
+        tools:layout="@layout/client_stats"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <fragment
+        android:id="@+id/storageFragment"
+        android:name="com.example.hotelgo.client.fragments.StorageFragment"
+        android:label="Almacenamiento local"
+        tools:layout="@layout/client_storage"
+        xmlns:tools="http://schemas.android.com/tools" />
+
+    <fragment
         android:id="@+id/profileFragment"
         android:name="com.example.hotelgo.client.fragments.ProfileFragment"
         android:label="Perfil"
@@ -254,9 +268,30 @@
             android:id="@+id/action_profileFragment_to_notificationsFragment"
             app:destination="@id/notificationsFragment" />
         <action
+            android:id="@+id/action_profileFragment_to_clientStatsFragment"
+            app:destination="@id/clientStatsFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_storageFragment"
+            app:destination="@id/storageFragment" />
+        <action
             android:id="@+id/action_profileFragment_to_loginFragment"
             app:destination="@id/loginFragment"
             app:popUpTo="@id/homeFragment"
             app:popUpToInclusive="true" />
     </fragment>
+
+    <!-- Editar perfil: pantalla compartida por los 4 roles; el argumento "role" decide los campos -->
+    <fragment
+        android:id="@+id/profileEditFragment"
+        android:name="com.example.hotelgo.profile.ProfileEditFragment"
+        android:label="Editar perfil"
+        tools:layout="@layout/profile_edit"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <argument
+            android:name="role"
+            android:defaultValue="cliente"
+            app:argType="string" />
+    </fragment>
+
 </navigation>

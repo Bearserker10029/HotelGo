@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -52,6 +51,7 @@
                 android:background="@drawable/bg_circle_dark">
 
                 <ImageView
+                    android:id="@+id/ivBookmark"
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:layout_gravity="center"

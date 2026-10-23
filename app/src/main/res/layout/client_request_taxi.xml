@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
     android:orientation="vertical">
 
     <!-- Top bar -->
@@ -95,6 +94,7 @@
 
             <!-- Ruta -->
             <LinearLayout
+                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -187,6 +187,7 @@
 
             <!-- Costo / Recojo -->
             <LinearLayout
+                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -282,6 +283,7 @@
 
                 <EditText
                     android:id="@+id/etDriverNotes"
+                    android:importantForAutofill="no"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="@null"

@@ -7,9 +7,9 @@
 
     <fragment
         android:id="@+id/adminDashboardFragment"
-        android:name="com.example.hotelgo.admin.fragments.DashboardFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminDashboardHostFragment"
         android:label="Dashboard"
-        tools:layout="@layout/admin_dashboard" >
+        tools:layout="@layout/admin_dashboard_host" >
         <action
             android:id="@+id/action_adminDashboardFragment_to_adminProfileFragment"
             app:destination="@id/adminProfileFragment" />
@@ -36,13 +36,17 @@
         <action
             android:id="@+id/action_adminBookingsFragment_to_adminReservationDetailFragment"
             app:destination="@id/adminReservationDetailFragment" />
+        <!-- NUEVO: el FAB de "checkout pendiente" va directo a la pantalla de cobro -->
+        <action
+            android:id="@+id/action_adminBookingsFragment_to_adminCheckoutChargeFragment"
+            app:destination="@id/adminCheckoutChargeFragment" />
     </fragment>
 
     <fragment
         android:id="@+id/adminReservationDetailFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminReservationDetailFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminReservationDetailHostFragment"
         android:label="Detalle de Reserva"
-        tools:layout="@layout/admin_reservation_detail" >
+        tools:layout="@layout/admin_reservation_detail_host" >
         <argument
             android:name="bookingId"
             app:argType="integer" />
@@ -53,9 +57,9 @@
 
     <fragment
         android:id="@+id/adminCheckinFragment"
-        android:name="com.example.hotelgo.admin.fragments.CheckinFragment"
-        android:label="Check-in"
-        tools:layout="@layout/admin_chekin" >
+        android:name="com.example.hotelgo.admin.fragments.AdminReceptionHostFragment"
+        android:label="Recepción"
+        tools:layout="@layout/admin_reception_host" >
         <action
             android:id="@+id/action_adminCheckinFragment_to_adminCheckoutChargeFragment"
             app:destination="@id/adminCheckoutChargeFragment" />
@@ -81,26 +85,25 @@
         android:id="@+id/adminRoomFormFragment"
         android:name="com.example.hotelgo.admin.fragments.AdminRoomFormFragment"
         android:label="Nueva habitación"
-        tools:layout="@layout/admin_room_form" />
+        tools:layout="@layout/admin_room_form_host" >
+        <argument
+            android:name="roomId"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
 
     <!-- Mi hotel: gestión de la información del hotel -->
     <fragment
         android:id="@+id/adminHotelFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminHotelFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminHotelHostFragment"
         android:label="Mi hotel"
-        tools:layout="@layout/admin_hotel" >
-        <action
-            android:id="@+id/action_adminHotelFragment_to_adminLocationFragment"
-            app:destination="@id/adminLocationFragment" />
-        <action
-            android:id="@+id/action_adminHotelFragment_to_adminPhotosFragment"
-            app:destination="@id/adminPhotosFragment" />
+        tools:layout="@layout/admin_hotel_host" >
         <action
             android:id="@+id/action_adminHotelFragment_to_adminServicesFragment"
-            app:destination="@id/adminServicesFragment" />
+            app:destination="@id/adminServicesHostFragment" />
         <action
             android:id="@+id/action_adminHotelFragment_to_adminServicesReportFragment"
-            app:destination="@id/adminServicesReportFragment" />
+            app:destination="@id/adminServicesHostFragment" />
         <action
             android:id="@+id/action_adminHotelFragment_to_adminTaxisFragment"
             app:destination="@id/adminTaxisFragment" />
@@ -110,38 +113,16 @@
     </fragment>
 
     <fragment
-        android:id="@+id/adminLocationFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminLocationFragment"
-        android:label="Ubicación"
-        tools:layout="@layout/admin_location" />
-
-    <fragment
-        android:id="@+id/adminPhotosFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminPhotosFragment"
-        android:label="Fotos"
-        tools:layout="@layout/admin_photos" />
-
-    <fragment
-        android:id="@+id/adminServicesFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminServicesFragment"
+        android:id="@+id/adminServicesHostFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminServicesHostFragment"
         android:label="Servicios"
-        tools:layout="@layout/admin_services" >
-        <action
-            android:id="@+id/action_adminServicesFragment_to_adminServiceFormFragment"
-            app:destination="@id/adminServiceFormFragment" />
-    </fragment>
+        tools:layout="@layout/admin_services_host" />
 
     <fragment
         android:id="@+id/adminServiceFormFragment"
         android:name="com.example.hotelgo.admin.fragments.AdminServiceFormFragment"
         android:label="Servicio"
         tools:layout="@layout/admin_service_form" />
-
-    <fragment
-        android:id="@+id/adminServicesReportFragment"
-        android:name="com.example.hotelgo.admin.fragments.AdminServicesReportFragment"
-        android:label="Reporte de servicios"
-        tools:layout="@layout/admin_services_report" />
 
     <fragment
         android:id="@+id/adminTaxisFragment"
@@ -165,5 +146,19 @@
         android:name="com.example.hotelgo.client.fragments.ChatFragment"
         android:label="Chat"
         tools:layout="@layout/client_chat" />
+
+    <!-- Editar perfil: pantalla compartida por los 4 roles; el argumento "role" decide los campos -->
+    <fragment
+        android:id="@+id/profileEditFragment"
+        android:name="com.example.hotelgo.profile.ProfileEditFragment"
+        android:label="Editar perfil"
+        tools:layout="@layout/profile_edit"
+        xmlns:tools="http://schemas.android.com/tools">
+
+        <argument
+            android:name="role"
+            android:defaultValue="admin"
+            app:argType="string" />
+    </fragment>
 
 </navigation>

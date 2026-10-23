@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
     android:orientation="vertical">
 
     <!-- Encabezado -->
@@ -15,6 +15,7 @@
         android:paddingTop="24dp">
 
         <LinearLayout
+            android:baselineAligned="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -81,63 +82,24 @@
                     android:textStyle="bold" />
             </FrameLayout>
         </LinearLayout>
-
-        <!-- Selector Próximas / Pasadas -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_segment_track"
-            android:orientation="horizontal"
-            android:padding="4dp">
-
-            <TextView
-                android:id="@+id/tabUpcoming"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_segment_active"
-                android:gravity="center"
-                android:text="Próximas"
-                android:textColor="@color/hg_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tabPast"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="Pasadas"
-                android:textColor="@color/hg_orange"
-                android:textSize="14sp" />
-        </LinearLayout>
     </LinearLayout>
 
-    <!-- RecyclerView: reservas -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvReservations"
+    <!-- Pestañas deslizables: Próximas / Completadas / Canceladas -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabsReservations"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="16dp"
-        android:clipToPadding="false" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@color/hg_bg"
+        app:tabIndicatorColor="@color/hg_gold"
+        app:tabSelectedTextColor="@color/hg_ink"
+        app:tabTextAppearance="@style/HgTabText"
+        app:tabTextColor="@color/hg_gray" />
 
-    <TextView
-        android:id="@+id/tvNoReservations"
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/pagerReservations"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:paddingStart="40dp"
-        android:paddingEnd="40dp"
-        android:text="No tienes reservas próximas. ¡Explora hoteles y reserva tu próxima estadía!"
-        android:textColor="@color/hg_gray"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:layout_weight="1" />
 
 </LinearLayout>

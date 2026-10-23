@@ -1,5 +1,7 @@
 package com.example.hotelgo.admin.viewmodel;
 
+import android.content.Context;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -15,8 +17,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Habitaciones del admin: lista estática cargada en hilo de fondo,
- * con filtro por estado + búsqueda por número combinados vía MediatorLiveData.
+ * Habitaciones del admin: lista cargada en hilo de fondo (primero desde el
+ * caché JSON local; si no existe, desde la data estática que además se guarda
+ * en caché), con filtro por estado + búsqueda por número combinados vía MediatorLiveData.
  */
 public class AdminRoomsViewModel extends ViewModel {
 
@@ -32,7 +35,6 @@ public class AdminRoomsViewModel extends ViewModel {
         visibles.addSource(rooms, r -> recalcular());
         visibles.addSource(estado, e -> recalcular());
         visibles.addSource(query, q -> recalcular());
-        cargarDatos();
     }
 
     public LiveData<List<Room>> getVisibles() { return visibles; }
@@ -44,7 +46,7 @@ public class AdminRoomsViewModel extends ViewModel {
     }
 
     /** Simula la consulta de habitaciones al servidor en segundo plano. */
-    public void cargarDatos() {
+    public void cargarDatos(Context appContext) {
         executor.execute(() -> {
             try {
                 Thread.sleep(700); // latencia simulada
@@ -52,8 +54,11 @@ public class AdminRoomsViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            List<Room> lista = RoomRepository.getAdminRooms();
-            rooms.postValue(lista);
+            // Lab 5: el repositorio ya fue hidratado desde el caché local (idempotente: es un
+            // respaldo por si esta pantalla se abre sin pasar por AdminActivity).
+            // TODO(Lab6-Firebase) reemplazar por Firebase
+            RoomRepository.initAdminRooms(appContext);
+            rooms.postValue(RoomRepository.getAdminRooms());
         });
     }
 

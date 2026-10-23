@@ -1,12 +1,18 @@
 package com.example.hotelgo.admin.viewmodel;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.data.BookingRepository;
+import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.model.Booking;
+import com.example.hotelgo.model.PendingCheckout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +27,7 @@ import java.util.concurrent.Executors;
  * Las fechas del rango y las de cada reserva se comparan en ISO "yyyy-MM-dd"
  * (String.compareTo es cronológicamente correcto con ese formato).
  */
-public class AdminBookingsViewModel extends ViewModel {
+public class AdminBookingsViewModel extends AndroidViewModel {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -35,18 +41,51 @@ public class AdminBookingsViewModel extends ViewModel {
 
     private final MediatorLiveData<List<Booking>> visibles = new MediatorLiveData<>();
 
-    public AdminBookingsViewModel() {
+    // NUEVO: número de checkouts pendientes + id de la primera reserva lista para cobrar
+    private final MediatorLiveData<Integer> pendientesCheckout = new MediatorLiveData<>();
+    private int primeraPendienteId = -1;
+
+    public AdminBookingsViewModel(@NonNull Application application) {
+        super(application);
+
+        estado.setValue(AdminSession.getBookingsEstado(application));
+        fechaInicio.setValue(AdminSession.getBookingsFechaIni(application));
+        fechaFin.setValue(AdminSession.getBookingsFechaFin(application));
+
         visibles.addSource(bookings, b -> recalcular());
         visibles.addSource(estado, e -> recalcular());
         visibles.addSource(query, q -> recalcular());
         visibles.addSource(fechaInicio, f -> recalcular());
         visibles.addSource(fechaFin, f -> recalcular());
+
+        // NUEVO: el badge del FAB se recalcula cada vez que llegan reservas
+        pendientesCheckout.addSource(bookings, b -> recalcularPendientesCheckout());
+
         cargarDatos();
     }
 
     public LiveData<List<Booking>> getVisibles() { return visibles; }
 
-    public void setEstado(String nuevoEstado) { estado.setValue(nuevoEstado); }
+    /** NUEVO: cantidad de reservas confirmadas cuya estadía ya terminó (checkout pendiente). */
+    public LiveData<Integer> getPendientesCheckout() { return pendientesCheckout; }
+
+    /** NUEVO: id de la primera reserva con checkout pendiente; -1 si no hay ninguna. */
+    public int getPrimeraPendienteId() { return primeraPendienteId; }
+
+    /** Valor actual del tab */
+    public String getEstadoActual() {
+        String e = estado.getValue();
+        return e == null ? "all" : e;
+    }
+
+    public String getFechaInicioActual() { return fechaInicio.getValue(); }
+    public String getFechaFinActual()   { return fechaFin.getValue(); }
+
+    public void setEstado(String nuevoEstado) {
+        String valor = nuevoEstado == null ? "all" : nuevoEstado;
+        estado.setValue(valor);
+        AdminSession.saveBookingsEstado(getApplication(), valor);
+    }
 
     public void setQuery(String nuevaQuery) {
         query.setValue(nuevaQuery == null ? "" : nuevaQuery);
@@ -57,11 +96,13 @@ public class AdminBookingsViewModel extends ViewModel {
     public void setRangoFechas(String inicio, String fin) {
         fechaInicio.setValue(inicio);
         fechaFin.setValue(fin);
+        AdminSession.saveBookingsRangoFechas(getApplication(), inicio, fin);
     }
 
     public void limpiarRango() {
         fechaInicio.setValue(null);
         fechaFin.setValue(null);
+        AdminSession.saveBookingsRangoFechas(getApplication(), null, null);
     }
 
     /** Simula la consulta de reservas al servidor en segundo plano. */
@@ -107,6 +148,18 @@ public class AdminBookingsViewModel extends ViewModel {
             if (pasaEstado && pasaQuery && pasaFecha) resultado.add(b);
         }
         visibles.setValue(resultado);
+    }
+
+    /**
+     * NUEVO: "alerta de checkout" del plan de proyecto.
+     * Usa CheckoutChargeRepository (misma fuente que el dashboard): checkouts que el
+     * cliente hizo desde la app y que el admin aún no cobra. Guarda el id del primero
+     * para que el FAB navegue directo a la pantalla de cobro.
+     */
+    private void recalcularPendientesCheckout() {
+        List<PendingCheckout> alertas = CheckoutChargeRepository.getAppAlerts();
+        primeraPendienteId = alertas.isEmpty() ? -1 : alertas.get(0).getId();
+        pendientesCheckout.setValue(alertas.size());
     }
 
     @Override

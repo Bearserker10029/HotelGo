@@ -18,6 +18,10 @@ public class Room {
     private String beds;
     private int imageRes;
 
+    // Constructor sin args para la deserialización con Gson (caché local Lab 5)
+    private Room() {
+    }
+
     // Admin constructor
     public Room(String numero, String tipo, String precio, String estado) {
         this.numero = numero;

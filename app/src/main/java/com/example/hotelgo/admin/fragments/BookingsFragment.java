@@ -23,7 +23,11 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.BookingAdapter;
 import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
 import com.example.hotelgo.model.Booking;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -62,7 +66,7 @@ public class BookingsFragment extends Fragment {
                     @Override
                     public void onBookingClick(Booking booking) {
                         Bundle args = new Bundle();
-                        args.putInt(AdminReservationDetailFragment.ARG_BOOKING_ID, booking.getId());
+                        args.putInt(AdminReservationDetailHostFragment.ARG_BOOKING_ID, booking.getId());
                         Navigation.findNavController(view).navigate(R.id.action_adminBookingsFragment_to_adminReservationDetailFragment, args);
                     }
 
@@ -108,6 +112,11 @@ public class BookingsFragment extends Fragment {
             @Override
             public void afterTextChanged(Editable s) {}
         });
+
+        // NUEVO: FAB "Checkout pendiente" con badge (alerta de checkout del plan)
+        configurarFabCheckout(view);
+
+        restaurarFiltrosGuardados(view);
     }
 
     @Override
@@ -117,11 +126,75 @@ public class BookingsFragment extends Fragment {
         viewModel.cargarDatos();
     }
 
+    /**
+     * NUEVO: FAB flotante con BadgeDrawable que muestra cuántos checkouts reportados
+     * por los clientes desde la app aún no se cobran. Tap → navega a la pantalla de
+     * cobro (AdminCheckoutChargeFragment) con el primero.
+     */
+    private void configurarFabCheckout(View view) {
+        FloatingActionButton fabCheckout = view.findViewById(R.id.fabCheckoutPendiente);
+
+        // Badge rojo con el número de pendientes (máx 2 dígitos)
+        BadgeDrawable badge = BadgeDrawable.create(requireContext());
+        badge.setBackgroundColor(getResources().getColor(R.color.hg_red, null));
+        badge.setBadgeTextColor(android.graphics.Color.WHITE);
+        badge.setMaxCharacterCount(2);
+        BadgeUtils.attachBadgeDrawable(badge, fabCheckout);
+
+        // El FAB solo es visible cuando hay checkouts pendientes
+        viewModel.getPendientesCheckout().observe(getViewLifecycleOwner(), n -> {
+            if (n == null || n == 0) {
+                fabCheckout.hide();
+            } else {
+                badge.setNumber(n);
+                fabCheckout.show();
+            }
+        });
+
+        fabCheckout.setOnClickListener(v -> {
+            int id = viewModel.getPrimeraPendienteId();
+            if (id == -1) {
+                Snackbar.make(v, "No hay checkouts pendientes", Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+            // NUEVO: va a la pantalla de COBRO (admin_checkout_charge), no al detalle de reserva
+            Bundle args = new Bundle();
+            args.putInt(AdminCheckoutChargeFragment.ARG_CHECKOUT_ID, id);
+            Navigation.findNavController(v)
+                    .navigate(R.id.action_adminBookingsFragment_to_adminCheckoutChargeFragment, args);
+        });
+    }
+
     private void selectTab(View root, int selectedId) {
         int[] tabIds = {R.id.tabAll, R.id.tabPending, R.id.tabConfirmed, R.id.tabCancelled};
         for (int id : tabIds) {
             root.findViewById(id).setBackgroundResource(id == selectedId ? R.drawable.bg_tab_active : 0);
         }
+    }
+    private void restaurarFiltrosGuardados(View view) {
+        String est = viewModel.getEstadoActual();
+        int tabId;
+        switch (est) {
+            case "pending":   tabId = R.id.tabPending;   break;
+            case "confirmed": tabId = R.id.tabConfirmed; break;
+            case "cancelled": tabId = R.id.tabCancelled; break;
+            default:          tabId = R.id.tabAll;       break;
+        }
+        selectTab(view, tabId);
+
+        TextView tv = view.findViewById(R.id.tvDateRange);
+        String iniIso = viewModel.getFechaInicioActual();
+        String finIso = viewModel.getFechaFinActual();
+        if (iniIso == null || finIso == null) {
+            tv.setText("Todas las fechas");
+        } else {
+            LocalDate ini = LocalDate.parse(iniIso, ISO);
+            LocalDate fin = LocalDate.parse(finIso, ISO);
+            tv.setText("Del " + ini.format(DISPLAY) + " al " + fin.format(DISPLAY));
+        }
+        View tabSeleccionado = view.findViewById(tabId);
+        android.widget.HorizontalScrollView tabsScroll = view.findViewById(R.id.tabsScroll);
+        tabSeleccionado.post(() -> tabsScroll.smoothScrollTo(tabSeleccionado.getLeft(), 0));
     }
 
     /**

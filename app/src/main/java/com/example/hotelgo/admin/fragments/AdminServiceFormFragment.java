@@ -25,6 +25,7 @@ import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelPhoto;
 import com.example.hotelgo.model.HotelService;
+import com.example.hotelgo.storage.StorageHelper;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
@@ -46,7 +47,15 @@ public class AdminServiceFormFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES), uris -> {
                 if (uris == null) return;
                 for (Uri uri : uris) {
-                    if (imageUris.size() < MAX_IMAGES) imageUris.add(uri.toString());
+                    if (imageUris.size() >= MAX_IMAGES) break;
+                    try {
+                        // Sin esto, tras reiniciar la app la URI guardada en el caché ya no se puede abrir
+                        requireContext().getContentResolver().takePersistableUriPermission(uri,
+                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (SecurityException e) {
+                        android.util.Log.w("AdminServiceForm", "La URI no admite permiso persistente: " + uri, e);
+                    }
+                    imageUris.add(uri.toString());
                 }
                 showImages();
             });
@@ -137,6 +146,10 @@ public class AdminServiceFormFragment extends Fragment {
             service.setPrice(price);
             service.getImageUris().clear();
             service.getImageUris().addAll(imageUris);
+
+            // Lab 5: mantener el caché local en sync con los servicios
+            StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
+                    StorageHelper.SERVICIOS_CACHE, AdminHotelRepository.getServices());
 
             Toast.makeText(requireContext(), editing == null ? "Servicio creado" : "Servicio actualizado",
                     Toast.LENGTH_SHORT).show();

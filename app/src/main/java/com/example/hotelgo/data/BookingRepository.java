@@ -41,7 +41,7 @@ public class BookingRepository {
         bookings.add(booking(6, "Jorge Mendoza", "Suite Imperial", t, t.plusDays(3), CONFIRMED, "2 Adultos", 1593.00));
         bookings.add(booking(7, "Patricia Ramos", "Simple", t.minusDays(2), t.minusDays(1), CANCELLED, "1 Adulto", 141.60));
         bookings.add(booking(8, "Sofía Ramírez", "Suite Imperial", t.plusDays(1), t.plusDays(4), CONFIRMED, "2 Adultos", 1593.00));
-        bookings.add(booking(9, "Diego Flores", "Deluxe Vista", t, t.plusDays(2), CONFIRMED, "1 Adulto", 896.80));
+        bookings.add(booking(9, "Diego Flores", "Deluxe Vista", t.minusDays(2), t, CONFIRMED, "1 Adulto", 896.80));
         bookings.add(booking(10, "Valeria Quispe", "Doble Superior", t.plusDays(5), t.plusDays(8), PENDING, "2 Adultos, 2 Niños", 885.00));
         bookings.add(booking(11, "Kenji Tanaka", "Simple", t.minusDays(15), t.minusDays(12), CANCELLED, "1 Adulto", 424.80));
         bookings.add(booking(12, "Emma Schneider", "Suite Imperial", t.plusDays(30), t.plusDays(34), PENDING, "2 Adultos", 2124.00));

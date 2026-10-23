@@ -2,7 +2,6 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
     android:orientation="vertical">
 
     <ScrollView
@@ -85,6 +84,7 @@
 
                     <EditText
                         android:id="@+id/etEmail"
+                        android:autofillHints="emailAddress"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
@@ -128,6 +128,7 @@
 
                     <EditText
                         android:id="@+id/etPassword"
+                        android:autofillHints="password"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"

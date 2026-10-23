@@ -1,49 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hg_bg"
-    android:orientation="vertical">
-
-    <include layout="@layout/view_top_bar" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvServices"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp" />
+    android:background="@color/hg_bg">
 
     <LinearLayout
-        android:id="@+id/btnAddService"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginStart="20dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- FIX: se quitó <include layout="@layout/view_top_bar" />: es una pestaña del ViewPager -->
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvServices"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="88dp" />
+
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAddService"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="20dp"
-        android:background="@drawable/bg_btn_gold"
-        android:gravity="center"
-        android:orientation="horizontal">
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="Nuevo servicio"
+        android:src="@drawable/ic_add"
+        app:backgroundTint="@color/hg_gold_dark"
+        app:tint="@android:color/white" />
 
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="Agregar"
-            android:src="@drawable/ic_add"
-            app:tint="@color/hg_ink" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Nuevo servicio"
-            android:textColor="@color/hg_ink"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-</LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -91,4 +91,18 @@
         app:layout_constraintTop_toBottomOf="@id/cardOnlineStatus"
         app:layout_constraintBottom_toBottomOf="parent" />
 
+    <TextView
+        android:id="@+id/tvEmptyTrips"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:gravity="center"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:text="No hay viajes disponibles por ahora.\nTe avisaremos cuando llegue una solicitud."
+        android:textColor="@color/hg_gray"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/cardOnlineStatus" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -32,6 +32,7 @@ android {
     }
     buildFeatures {
         compose true
+        viewBinding true
     }
 }
 
@@ -51,7 +52,14 @@ dependencies {
     implementation libs.androidx.fragment
     implementation libs.androidx.navigation.fragment
     implementation libs.androidx.navigation.ui
+    implementation libs.androidx.viewpager2
     implementation libs.zxing.core
+    implementation libs.androidx.room.runtime
+    annotationProcessor libs.androidx.room.compiler
+    implementation libs.androidx.work.runtime
+    implementation libs.gson
+    implementation libs.mpandroidchart
+    implementation libs.maplibre.android
     testImplementation libs.junit
     androidTestImplementation platform(libs.androidx.compose.bom)
     androidTestImplementation libs.androidx.compose.ui.test.junit4

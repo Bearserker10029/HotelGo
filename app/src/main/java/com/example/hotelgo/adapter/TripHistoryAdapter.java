@@ -20,7 +20,7 @@ public class TripHistoryAdapter extends RecyclerView.Adapter<TripHistoryAdapter.
         void onTripClick(TripRecord trip);
     }
 
-    private final List<TripRecord> lista;
+    private List<TripRecord> lista;
     private final Context context;
     private final OnTripClickListener listener;
 
@@ -28,6 +28,11 @@ public class TripHistoryAdapter extends RecyclerView.Adapter<TripHistoryAdapter.
         this.lista = lista;
         this.context = context;
         this.listener = listener;
+    }
+
+    public void setTrips(List<TripRecord> trips) {
+        this.lista = trips;
+        notifyDataSetChanged();
     }
 
     public class TripHistoryViewHolder extends RecyclerView.ViewHolder {

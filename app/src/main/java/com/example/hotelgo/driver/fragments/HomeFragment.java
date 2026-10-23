@@ -9,17 +9,24 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
+import com.example.hotelgo.data.DriverTripRepository;
+import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.driver.DriverActivity;
+import com.example.hotelgo.driver.DriverNotifications;
+import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.TaxiService;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 public class HomeFragment extends Fragment {
@@ -41,15 +48,53 @@ public class HomeFragment extends Fragment {
 
         setupOnlineSwitch(view);
 
-        List<TaxiService> viajes = com.example.hotelgo.data.TaxiRepository.getHotelServices();
-
         RecyclerView rvTrips = view.findViewById(R.id.rvTrips);
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), trip -> {
-            Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(view)
-                    .navigate(R.id.action_driverHomeFragment_to_driverActiveTripFragment);
-        }));
+        TextView tvEmpty = view.findViewById(R.id.tvEmptyTrips);
+
+        // Viajes disponibles = solicitados, que no estén ya finalizados (Room) ni en curso (SharedPreferences)
+        new DriverTripRepository(requireActivity().getApplication()).getFinishedCodes()
+                .observe(getViewLifecycleOwner(), finished -> {
+                    List<TaxiService> viajes = availableTrips(finished);
+                    rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), this::acceptTrip));
+                    tvEmpty.setVisibility(viajes.isEmpty() ? View.VISIBLE : View.GONE);
+                });
+    }
+
+    private List<TaxiService> availableTrips(List<String> finishedCodes) {
+        String active = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_CODE);
+        List<TaxiService> result = new ArrayList<>();
+        for (TaxiService t : TaxiRepository.getHotelServices()) {
+            if (TaxiService.SOLICITADO.equals(t.getStatus())
+                    && !finishedCodes.contains(t.getCode()) && !t.getCode().equals(active)) {
+                result.add(t);
+            }
+        }
+        return result;
+    }
+
+    private void acceptTrip(TaxiService trip) {
+        if (DriverPreferences.hasActiveTrip(requireContext())) {
+            // Antes se sobrescribía el viaje en curso aunque el pasajero ya estuviera a bordo
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Ya tienes un viaje en curso")
+                    .setMessage("Finaliza el viaje actual antes de aceptar otro.")
+                    .setPositiveButton("Ver viaje en curso", (d, w) -> openActiveTripTab())
+                    .setNegativeButton("Cerrar", null)
+                    .show();
+            return;
+        }
+        DriverPreferences.saveActiveTrip(requireContext(), trip.getCode(), trip.getGuestName(),
+                trip.getHotel().getName(), trip.getAirport().getName());
+        DriverNotifications.cancelNewTrip(requireContext());
+        Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
+        openActiveTripTab();
+    }
+
+    /** Se cambia de pestaña (sin argumentos): el viaje en curso vive en SharedPreferences. */
+    private void openActiveTripTab() {
+        BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavDriver);
+        bottomNav.setSelectedItemId(R.id.driverActiveTripFragment);
     }
 
     private void setupOnlineSwitch(View view) {
@@ -57,17 +102,39 @@ public class HomeFragment extends Fragment {
         View dot = view.findViewById(R.id.dotOnlineStatus);
         TextView tvStatus = view.findViewById(R.id.tvOnlineStatus);
 
+        boolean online = DriverPreferences.isOnline(requireContext());
+        switchOnline.setChecked(online);
+        renderOnline(online, dot, tvStatus);
+
         switchOnline.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, isChecked);
+            renderOnline(isChecked, dot, tvStatus);
             if (isChecked) {
-                dot.setBackgroundResource(R.drawable.bg_dot_green);
-                tvStatus.setText("Estás en línea");
+                NewTripWorker.schedule(requireContext());
+                if (!DriverNotifications.hasPermission(requireContext())) {
+                    Toast.makeText(requireContext(),
+                            "Estás en línea, pero sin permiso de notificaciones no recibirás alertas de viajes",
+                            Toast.LENGTH_LONG).show();
+                    if (getActivity() instanceof DriverActivity) {
+                        ((DriverActivity) getActivity()).askNotificationPermission();
+                    }
+                } else if (!DriverPreferences.isPushEnabled(requireContext())) {
+                    Toast.makeText(requireContext(),
+                            "Estás en línea, pero las notificaciones push están desactivadas en Configuración",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(requireContext(), "Ahora recibirás pedidos de taxi", Toast.LENGTH_SHORT).show();
+                }
             } else {
-                dot.setBackgroundResource(R.drawable.bg_dot_gray);
-                tvStatus.setText("Estás desconectado");
+                NewTripWorker.cancel(requireContext());
+                DriverNotifications.cancelNewTrip(requireContext());
+                Toast.makeText(requireContext(), "Dejaste de recibir pedidos", Toast.LENGTH_SHORT).show();
             }
-            Toast.makeText(requireContext(),
-                    isChecked ? "Ahora recibirás pedidos de taxi" : "Dejaste de recibir pedidos",
-                    Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private void renderOnline(boolean online, View dot, TextView tvStatus) {
+        dot.setBackgroundResource(online ? R.drawable.bg_dot_green : R.drawable.bg_dot_gray);
+        tvStatus.setText(online ? "Estás en línea" : "Estás desconectado");
     }
 }

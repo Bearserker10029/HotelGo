@@ -1,5 +1,6 @@
 package com.example.hotelgo.client.fragments;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,6 +11,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -21,6 +24,7 @@ import com.example.hotelgo.adapter.AmenityAdapter;
 import com.example.hotelgo.adapter.ReviewAdapter;
 import com.example.hotelgo.adapter.RoomPreviewAdapter;
 import com.example.hotelgo.data.AmenityRepository;
+import com.example.hotelgo.data.FavoritesRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReviewRepository;
 import com.example.hotelgo.data.RoomRepository;
@@ -67,8 +71,15 @@ public class HotelDetailFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        view.findViewById(R.id.btnBookmark).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Guardado en favoritos", Toast.LENGTH_SHORT).show());
+        // Favorito persistente: el icono se pinta dorado si el hotel ya estaba guardado
+        ImageView ivBookmark = view.findViewById(R.id.ivBookmark);
+        paintBookmark(ivBookmark, FavoritesRepository.isFavorite(requireContext(), hotel.getId()));
+        view.findViewById(R.id.btnBookmark).setOnClickListener(v -> {
+            boolean isFavorite = FavoritesRepository.toggle(requireContext(), hotel.getId());
+            paintBookmark(ivBookmark, isFavorite);
+            Toast.makeText(requireContext(),
+                    isFavorite ? "Guardado en favoritos" : "Quitado de favoritos", Toast.LENGTH_SHORT).show();
+        });
 
         view.findViewById(R.id.btnViewAllRooms).setOnClickListener(v -> openRoomSelection(view, hotel));
 
@@ -85,6 +96,12 @@ public class HotelDetailFragment extends Fragment {
         };
         view.findViewById(R.id.btnViewAllReviews).setOnClickListener(openReviews);
         view.findViewById(R.id.tvDetailReviews).setOnClickListener(openReviews);
+    }
+
+    private void paintBookmark(ImageView icon, boolean isFavorite) {
+        int color = isFavorite ? R.color.hg_gold_light : android.R.color.white;
+        ImageViewCompat.setImageTintList(icon,
+                ColorStateList.valueOf(ContextCompat.getColor(requireContext(), color)));
     }
 
     private void openRoomSelection(View view, Hotel hotel) {

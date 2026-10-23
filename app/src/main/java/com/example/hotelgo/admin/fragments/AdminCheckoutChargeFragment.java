@@ -11,6 +11,8 @@ import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.app.NotificationManagerCompat;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -54,6 +56,12 @@ public class AdminCheckoutChargeFragment extends Fragment {
 
         int id = getArguments() != null ? getArguments().getInt(ARG_CHECKOUT_ID, 1) : 1;
         checkout = CheckoutChargeRepository.findById(id);
+        if (checkout == null) {
+            // Notificación de un checkout que ya no existe: no se muestra (ni cobra) otro huésped
+            Toast.makeText(requireContext(), "Este checkout ya no está disponible", Toast.LENGTH_SHORT).show();
+            view.post(() -> androidx.navigation.Navigation.findNavController(view).popBackStack());
+            return;
+        }
         AdminUi.bindTopBar(view, "Cobro de checkout", checkout.getReservationCode());
 
         String[] parts = checkout.getGuestName().split(" ");
@@ -180,13 +188,16 @@ public class AdminCheckoutChargeFragment extends Fragment {
                 .setMessage(detail)
                 .setPositiveButton("Cobrar", (d, w) -> {
                     CheckoutChargeRepository.markCharged(checkout.getId());
+                    // Ya cobrado: se quita la alerta de la barra aunque se haya cobrado sin tocarla
+                    NotificationManagerCompat.from(requireContext()).cancel(checkout.getId());
                     // Si el huésped es el cliente de esta app, recibe la notificación del cobro
                     if (ReservationRepository.findByCode(checkout.getReservationCode()) != null) {
                         ClientNotifications.notifyCheckoutCharged(requireContext(),
                                 AdminHotelRepository.getHotel().getName(), checkout);
                     }
                     Toast.makeText(requireContext(), "Cobro realizado", Toast.LENGTH_SHORT).show();
-                    refresh();
+                    // Volver a la lista de reservas (el badge se recalcula en onResume)
+                    androidx.navigation.Navigation.findNavController(requireView()).popBackStack();
                 })
                 .setNegativeButton("Cancelar", null)
                 .show();
