@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.auth.Sesion;
 import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
@@ -72,7 +73,7 @@ public class ProfileFragment extends Fragment {
             DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, false);
             NewTripWorker.cancel(requireContext());
             DriverNotifications.cancelNewTrip(requireContext());
-            requireActivity().finish();
+            Sesion.cerrar(requireActivity()); // Firebase Auth: AuthUI.signOut()
         });
     }
 

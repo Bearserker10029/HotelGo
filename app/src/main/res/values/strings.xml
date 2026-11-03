@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">HotelGo</string>
+
+    <!-- Textos de FirebaseUI en español (Clase 10, diapositiva 42): reemplazan los de la librería
+         para que no dependan del idioma del celular -->
+    <string name="fui_sign_in_default">Iniciar sesión</string>
+    <string name="fui_title_register_email">Crear cuenta</string>
+    <string name="fui_email_hint">Correo electrónico</string>
+    <string name="fui_password_hint">Contraseña</string>
+    <string name="fui_new_password_hint">Crea una contraseña</string>
+    <string name="fui_name_hint">Nombre y apellido</string>
+    <string name="fui_next_default">Siguiente</string>
+    <string name="fui_continue">Continuar</string>
+    <string name="fui_button_text_save">Guardar</string>
+    <string name="fui_button_text_send">Enviar</string>
+    <string name="fui_trouble_signing_in">¿Olvidaste tu contraseña?</string>
+    <string name="fui_welcome_back_email_header">¡Bienvenido de nuevo!</string>
+    <string name="fui_welcome_back_idp_header">Ya tienes una cuenta</string>
+    <string name="fui_title_recover_password_activity">Recuperar contraseña</string>
+    <string name="fui_password_recovery_body">Te enviaremos un correo con las instrucciones para cambiar tu contraseña.</string>
+    <string name="fui_title_confirm_recover_password">Revisa tu correo</string>
+    <string name="fui_confirm_recovery_body">Sigue las instrucciones que enviamos a %1$s para recuperar tu contraseña.</string>
+    <string name="fui_progress_dialog_loading">Cargando…</string>
+    <string name="fui_progress_dialog_checking_accounts">Buscando tu cuenta…</string>
+    <string name="fui_progress_dialog_signing_in">Iniciando sesión…</string>
+    <string name="fui_progress_dialog_signing_up">Creando tu cuenta…</string>
+    <string name="fui_progress_dialog_sending">Enviando…</string>
+    <string name="fui_required_field">Este campo es obligatorio.</string>
+    <string name="fui_invalid_email_address">El correo electrónico no es válido.</string>
+    <string name="fui_missing_email_address">Ingresa tu correo electrónico para continuar.</string>
+    <string name="fui_missing_first_and_last_name">Ingresa tu nombre y apellido.</string>
+    <string name="fui_error_invalid_password">Contraseña incorrecta.</string>
+    <string name="fui_error_email_does_not_exist">No hay una cuenta con ese correo.</string>
+    <string name="fui_email_account_creation_error">No se pudo crear la cuenta.</string>
+    <string name="fui_error_unknown">Ocurrió un error. Inténtalo de nuevo.</string>
 </resources>

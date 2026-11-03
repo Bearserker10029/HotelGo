@@ -25,4 +25,14 @@
         <item name="android:statusBarColor">@color/hg_bg</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- Pantallas de FirebaseUI (correo, contraseña, registro): colores de HotelGo (Clase 10, setTheme) -->
+    <style name="Theme.HotelGo.Auth" parent="FirebaseUI.DefaultMaterialTheme">
+        <item name="colorPrimary">@color/hg_gold_dark</item>
+        <item name="colorPrimaryDark">@color/hg_gold_dark</item>
+        <item name="colorAccent">@color/hg_gold</item>
+        <item name="colorSecondary">@color/hg_gold</item>
+        <item name="android:windowBackground">@color/hg_bg</item>
+        <item name="android:statusBarColor">@color/hg_gold_dark</item>
+    </style>
 </resources>

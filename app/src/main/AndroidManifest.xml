@@ -29,12 +29,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Firebase Authentication (Clase 10): entrada de los 4 roles. configChanges: el diálogo de
+             verificación de correo no se pierde al rotar -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
+            android:name=".auth.LoginActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
             android:label="@string/app_name"
-            android:theme="@style/Theme.HotelGo"
-            android:windowSoftInputMode="adjustResize" />
+            android:theme="@style/Theme.HotelGo.Client" />
 
         <activity
             android:name=".client.ClientActivity"

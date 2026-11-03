@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.auth.Sesion;
 import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.MenuRow;
@@ -67,8 +68,8 @@ public class ProfileFragment extends Fragment {
                 new MenuRow(R.drawable.ic_document, "Términos y condiciones", soon),
                 new MenuRow(R.drawable.ic_info, "Acerca de HotelGo", soon)));
 
-        view.findViewById(R.id.btnLogout).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_profileFragment_to_loginFragment));
+        // Firebase Auth: AuthUI.signOut() y vuelta al selector de rol (el login ahora es LoginActivity)
+        view.findViewById(R.id.btnLogout).setOnClickListener(v -> Sesion.cerrar(requireActivity()));
     }
 
     @Override
