@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.auth.LoginActivity;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class LoginFragment extends Fragment {
@@ -32,7 +33,7 @@ public class LoginFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         // Firebase Auth: el usuario ya inició sesión en LoginActivity → directo al Home, sin pasar por este login
-        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+        if (LoginActivity.MODO_PRUEBA || FirebaseAuth.getInstance().getCurrentUser() != null) {
             Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_homeFragment);
             return;
         }

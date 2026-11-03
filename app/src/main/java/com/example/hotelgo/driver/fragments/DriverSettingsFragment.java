@@ -11,7 +11,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.local.DriverPreferences;
@@ -28,16 +27,6 @@ public class DriverSettingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        // Dentro del host de Perfil, volver = regresar a la pestaña Perfil
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
-            if (getParentFragment() instanceof DriverProfileHostFragment) {
-                ((DriverProfileHostFragment) getParentFragment())
-                        .showPage(DriverProfileHostFragment.PAGE_PROFILE);
-            } else {
-                Navigation.findNavController(v).navigateUp();
-            }
-        });
 
         bindSwitch(view, R.id.switchPush, DriverPreferences.KEY_PUSH, true,
                 "Notificaciones activadas", "Notificaciones desactivadas");

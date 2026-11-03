@@ -9,11 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.AdminHeader;
 import com.example.hotelgo.admin.viewmodel.AdminDashboardViewModel;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -63,9 +63,7 @@ public class AdminDashboardHostFragment extends Fragment {
             }
         }).attach();
 
-        view.findViewById(R.id.btnAdminAvatar).setOnClickListener(v ->
-                Navigation.findNavController(v)
-                        .navigate(R.id.action_adminDashboardFragment_to_adminProfileFragment));
+        AdminHeader.bind(view, "Dashboard");
     }
 
     @Override

@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,16 +28,6 @@ public class DriverRatingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        // Dentro del host de Historial, volver = regresar a la pestaña Ganancias
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
-            if (getParentFragment() instanceof DriverHistoryHostFragment) {
-                ((DriverHistoryHostFragment) getParentFragment())
-                        .showPage(DriverHistoryHostFragment.PAGE_EARNINGS);
-            } else {
-                Navigation.findNavController(v).navigateUp();
-            }
-        });
 
         RecyclerView rvReviews = view.findViewById(R.id.rvReviews);
         rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));

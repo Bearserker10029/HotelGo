@@ -60,6 +60,20 @@ public final class CuentaFirestore {
         void onError(Exception e);
     }
 
+    /**
+     * update() de cuentas/{uid}: una cuenta que ya existía como huésped o taxista pasa a admin o superadmin
+     * (el superadmin la dio de alta después de que el usuario entró por primera vez).
+     */
+    public static void ascender(String uid, String rol, int usuarioId, Runnable onListo, OnError onError) {
+        FirebaseFirestore.getInstance().collection(COLECCION).document(uid)
+                .update("rol", rol, "usuarioId", usuarioId)
+                .addOnSuccessListener(unused -> {
+                    Log.d(TAG, "Cuenta " + uid + " ascendida a " + rol);
+                    onListo.run();
+                })
+                .addOnFailureListener(onError::onError);
+    }
+
     /** Busca en "usuarios" un administrador de hotel con ese correo (lo crea el superadmin con su CRUD). */
     public static void buscarAdminPorCorreo(String correo, OnAdmin callback) {
         FirebaseFirestore.getInstance().collection(UsuarioFirestore.COLECCION)

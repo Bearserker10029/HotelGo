@@ -32,7 +32,8 @@ public final class UsuarioFirestore {
         UsuarioDto usuario = new UsuarioDto();
         usuario.setId(user.getId());
         usuario.setNombre(user.getNombre());
-        usuario.setCorreo(user.getEmail());
+        // En minúsculas: el login busca al admin por este campo con el correo de la cuenta en minúsculas
+        usuario.setCorreo(user.getEmail() != null ? user.getEmail().trim().toLowerCase() : null);
         usuario.setRol(user.getRol());
         usuario.setActivo(user.isActivo());
         usuario.setHotelAsignado(user.getHotelAsignado());

@@ -56,8 +56,9 @@ public class AdminHotelFragment extends Fragment {
         }
 
         bindMenu(view, R.id.rvInfoRows, Arrays.asList(
+                // Servicios y su reporte de ingresos son las dos pestañas de un mismo destino
                 new MenuRow(R.drawable.ic_gift, "Servicios",
-                        AdminHotelRepository.getServices().size() + " servicios • " + paidServices + " con costo", 0,
+                        AdminHotelRepository.getServices().size() + " servicios • " + paidServices + " con costo • Reportes", 0,
                         // FIX: navegación por id de destino (robusta desde el ViewPager2)
                         () -> nav.navigate(R.id.adminServicesHostFragment))));
 
@@ -75,11 +76,7 @@ public class AdminHotelFragment extends Fragment {
                 new MenuRow(R.drawable.ic_taxi, "Taxis al aeropuerto",
                         "Estado de los taxistas asignados", activeTaxis,
                         // FIX: navegación por id de destino
-                        () -> nav.navigate(R.id.adminTaxisFragment)),
-                new MenuRow(R.drawable.ic_list, "Reporte de servicios adicionales",
-                        "Ingresos por servicio, de menor a mayor", 0,
-                        // FIX: navegación por id de destino
-                        () -> nav.navigate(R.id.adminServicesHostFragment))));
+                        () -> nav.navigate(R.id.adminTaxisFragment))));
     }
 
     private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {

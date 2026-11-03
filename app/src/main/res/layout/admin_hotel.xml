@@ -14,27 +14,10 @@
         android:paddingTop="20dp"
         android:paddingBottom="24dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Mi hotel"
-            android:textColor="@color/hg_ink"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Información que ven los clientes al reservar"
-            android:textColor="@color/hg_gray"
-            android:textSize="13sp" />
-
         <!-- Tarjeta del hotel -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical">
 

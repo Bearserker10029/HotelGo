@@ -26,8 +26,6 @@ public class DriverVehicleFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnBack).setOnClickListener(this::goBack);
-
         view.findViewById(R.id.btnSave).setOnClickListener(v -> {
             Toast.makeText(requireContext(), "Vehículo guardado correctamente", Toast.LENGTH_SHORT).show();
             goBack(v);

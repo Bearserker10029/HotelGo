@@ -33,6 +33,10 @@
         <item name="colorAccent">@color/hg_gold</item>
         <item name="colorSecondary">@color/hg_gold</item>
         <item name="android:windowBackground">@color/hg_bg</item>
-        <item name="android:statusBarColor">@color/hg_gold_dark</item>
+        <item name="android:statusBarColor">@color/hg_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- Sin la barra con el nombre de la app arriba de las pantallas de login -->
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
     </style>
 </resources>

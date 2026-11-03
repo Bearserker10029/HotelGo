@@ -4,42 +4,24 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.auth.Sesion;
-import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
-import com.example.hotelgo.model.MenuRow;
-import com.example.hotelgo.profile.ProfileAvatar;
+import com.example.hotelgo.profile.ProfileEditFragment;
 
-import java.util.Arrays;
-
+/** Pestaña Perfil del taxista: su información personal (formulario compartido) y el cierre de sesión. */
 public class ProfileFragment extends Fragment {
 
     public ProfileFragment() {
         // Required empty public constructor
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Se refresca al volver de la edición
-        View root = requireView();
-        ((TextView) root.findViewById(R.id.tvProfileName))
-                .setText(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_DRIVER));
-        ProfileAvatar.apply((ImageView) root.findViewById(R.id.imgProfileAvatar), ProfileRepository.ROLE_DRIVER);
     }
 
     @Override
@@ -52,21 +34,15 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        RecyclerView rvOptions = view.findViewById(R.id.rvProfileOptions);
-        rvOptions.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvOptions.setAdapter(new MenuRowAdapter(R.layout.item_driver_menu_row, Arrays.asList(
-                new MenuRow(R.drawable.ic_person, "Información Personal", () ->
-                        Navigation.findNavController(view)
-                                .navigate(R.id.action_driverProfileFragment_to_driverPersonalInfoFragment)),
-                new MenuRow(R.drawable.ic_taxi, "Mi Vehículo", () ->
-                        showHostPage(DriverProfileHostFragment.PAGE_VEHICLE)),
-                new MenuRow(R.drawable.ic_help, "Configuración", () ->
-                        showHostPage(DriverProfileHostFragment.PAGE_SETTINGS)))));
-
-        // Tocar la foto también abre "Información Personal" (la edición del perfil)
-        view.findViewById(R.id.imgProfileAvatar).setOnClickListener(v ->
-                Navigation.findNavController(v)
-                        .navigate(R.id.action_driverProfileFragment_to_driverPersonalInfoFragment));
+        // Al rotar, el FragmentManager restaura el formulario hijo: solo se agrega la primera vez
+        if (savedInstanceState == null) {
+            Bundle args = new Bundle();
+            args.putString(ProfileEditFragment.ARG_ROLE, ProfileRepository.ROLE_DRIVER);
+            args.putBoolean(ProfileEditFragment.ARG_EMBEDDED, true);
+            getChildFragmentManager().beginTransaction()
+                    .replace(R.id.containerPersonalInfo, ProfileEditFragment.class, args)
+                    .commit();
+        }
 
         // Logout: dejar de estar en línea y cancelar el pedido simulado pendiente
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
@@ -75,12 +51,5 @@ public class ProfileFragment extends Fragment {
             DriverNotifications.cancelNewTrip(requireContext());
             Sesion.cerrar(requireActivity()); // Firebase Auth: AuthUI.signOut()
         });
-    }
-
-    /** Vehículo y Configuración ahora son pestañas del host de Perfil. */
-    private void showHostPage(int page) {
-        if (getParentFragment() instanceof DriverProfileHostFragment) {
-            ((DriverProfileHostFragment) getParentFragment()).showPage(page);
-        }
     }
 }

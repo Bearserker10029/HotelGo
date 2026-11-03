@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.hotelgo.R;
@@ -28,6 +29,7 @@ import com.firebase.ui.auth.data.model.FirebaseAuthUIAuthenticationResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserInfo;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -47,9 +49,16 @@ public class LoginActivity extends AppCompatActivity {
 
     private static final String TAG = "msg-test";
 
+    /**
+     * TEMPORAL: true desactiva Firebase Auth y muestra una pantalla para entrar directo a cada rol.
+     * Volver a false antes de entregar.
+     */
+    public static final boolean MODO_PRUEBA = false;
+
     /** Correos que entran como superadmin (no hay autorregistro para este rol). */
     private static final List<String> SUPERADMINS = Arrays.asList(
-            "usuario5@example.com"
+            "usuario5@example.com",
+            "usuario9@example.com"
     );
 
     private TextView tvStatus;
@@ -69,11 +78,19 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // HotelGo solo tiene diseño claro; el tema de FirebaseUI es DayNight y con el celular en modo oscuro
+        // mostraba el texto de los campos en blanco sobre fondo claro
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
         tvStatus = findViewById(R.id.tvLoginStatus);
         layoutLoading = findViewById(R.id.layoutLoading);
         layoutElegirRol = findViewById(R.id.layoutElegirRol);
+
+        if (MODO_PRUEBA) {
+            mostrarRolesDePrueba();
+            return;
+        }
 
         // Correos de Firebase (verificación, recuperar contraseña) en español latinoamericano (diapositiva 36)
         FirebaseAuth.getInstance().setLanguageCode("es-419");
@@ -181,8 +198,10 @@ public class LoginActivity extends AppCompatActivity {
                     primerIngreso(user);
                 } else if (CuentaFirestore.ROL_ADMIN.equals(cuenta.getRol())) {
                     revisarAdminVigente(cuenta.getUsuarioId());
-                } else {
+                } else if (CuentaFirestore.ROL_SUPERADMIN.equals(cuenta.getRol())) {
                     abrirRol(cuenta.getRol());
+                } else {
+                    ascenderSiCorresponde(user, cuenta);
                 }
             }
 
@@ -190,6 +209,43 @@ public class LoginActivity extends AppCompatActivity {
             public void onError(Exception e) {
                 errorDeRed(e);
             }
+        });
+    }
+
+    /**
+     * La cuenta ya existía como huésped o taxista. Si desde entonces el correo quedó en la lista de superadmins
+     * o el superadmin lo dio de alta como administrador, pasa a ese rol. Cualquier fallo de la consulta no
+     * bloquea: entra con el rol que ya tenía.
+     */
+    private void ascenderSiCorresponde(FirebaseUser user, CuentaDto cuenta) {
+        String correo = user.getEmail() != null ? user.getEmail().toLowerCase() : "";
+        if (SUPERADMINS.contains(correo)) {
+            ascender(user, CuentaFirestore.ROL_SUPERADMIN, 0, cuenta);
+            return;
+        }
+        CuentaFirestore.buscarAdminPorCorreo(correo, new CuentaFirestore.OnAdmin() {
+            @Override
+            public void onResultado(UsuarioDto admin) {
+                if (admin != null && admin.isActivo()) {
+                    ascender(user, CuentaFirestore.ROL_ADMIN, admin.getId(), cuenta);
+                } else {
+                    abrirRol(cuenta.getRol());
+                }
+            }
+
+            @Override
+            public void onError(Exception e) {
+                Log.e(TAG, "No se pudo revisar si el correo es de un administrador", e);
+                abrirRol(cuenta.getRol());
+            }
+        });
+    }
+
+    private void ascender(FirebaseUser user, String rol, int usuarioId, CuentaDto cuenta) {
+        mostrarEspera("Actualizando tu cuenta…");
+        CuentaFirestore.ascender(user.getUid(), rol, usuarioId, () -> abrirRol(rol), e -> {
+            Log.e(TAG, "No se pudo ascender la cuenta a " + rol, e);
+            abrirRol(cuenta.getRol()); // sin permiso en las reglas: sigue con el rol anterior
         });
     }
 
@@ -297,14 +353,20 @@ public class LoginActivity extends AppCompatActivity {
 
     private void errorDeRed(Exception e) {
         Log.e(TAG, "Error al leer la cuenta en Firestore", e);
+        // PERMISSION_DENIED no es un problema de red: las reglas de Firestore rechazaron la operación
+        boolean sinPermiso = e instanceof FirebaseFirestoreException
+                && ((FirebaseFirestoreException) e).getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED;
         new AlertDialog.Builder(this)
-                .setTitle("Sin conexión")
-                .setMessage("No se pudo cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.")
+                .setTitle(sinPermiso ? "Sin permiso" : "Sin conexión")
+                .setMessage(sinPermiso
+                        ? "Firestore rechazó guardar o leer tu cuenta (reglas de seguridad). Avisa al administrador del proyecto."
+                        : "No se pudo cargar tu cuenta. Revisa tu conexión e inténtalo de nuevo.")
                 .setCancelable(false)
                 .setPositiveButton("Reintentar", (d, w) -> {
                     FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
                     if (user != null) resolverRol(user); else lanzarLogin();
                 })
+                .setNeutralButton("Usar otra cuenta", (d, w) -> cambiarDeCuenta())
                 .setNegativeButton("Salir", (d, w) -> finish())
                 .show();
     }
@@ -313,6 +375,17 @@ public class LoginActivity extends AppCompatActivity {
     private void cambiarDeCuenta() {
         mostrarEspera("Cerrando sesión…");
         AuthUI.getInstance().signOut(this).addOnCompleteListener(t -> lanzarLogin());
+    }
+
+    /** TEMPORAL: cada botón abre la pantalla del rol sin pasar por Firebase. */
+    private void mostrarRolesDePrueba() {
+        layoutLoading.setVisibility(View.GONE);
+        layoutElegirRol.setVisibility(View.GONE);
+        findViewById(R.id.layoutRolesPrueba).setVisibility(View.VISIBLE);
+        findViewById(R.id.btnPruebaCliente).setOnClickListener(v -> abrirRol(CuentaFirestore.ROL_CLIENTE));
+        findViewById(R.id.btnPruebaTaxista).setOnClickListener(v -> abrirRol(CuentaFirestore.ROL_TAXISTA));
+        findViewById(R.id.btnPruebaAdmin).setOnClickListener(v -> abrirRol(CuentaFirestore.ROL_ADMIN));
+        findViewById(R.id.btnPruebaSuperadmin).setOnClickListener(v -> abrirRol(CuentaFirestore.ROL_SUPERADMIN));
     }
 
     private void mostrarEspera(String texto) {

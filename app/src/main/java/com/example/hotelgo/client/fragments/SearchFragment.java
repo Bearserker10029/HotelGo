@@ -15,10 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelAdapter;
+import com.example.hotelgo.client.HotelSearchBinder;
 import com.example.hotelgo.data.HotelRepository;
-import com.example.hotelgo.model.Hotel;
-
-import java.util.List;
 
 public class SearchFragment extends Fragment {
 
@@ -36,16 +34,22 @@ public class SearchFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        List<Hotel> results = HotelRepository.getSearchResults();
-        ((TextView) view.findViewById(R.id.tvResultsCount))
-                .setText(results.size() + " ALOJAMIENTOS ENCONTRADOS");
+        TextView tvCount = view.findViewById(R.id.tvResultsCount);
+        TextView tvTitle = view.findViewById(R.id.tvSearchTitle);
 
         RecyclerView rv = view.findViewById(R.id.rvSearchResults);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rv.setAdapter(new HotelAdapter(results, R.layout.item_hotel_result, hotel -> {
+        HotelAdapter adapter = new HotelAdapter(HotelRepository.getSearchResults(), R.layout.item_hotel_result, hotel -> {
             Bundle args = new Bundle();
             args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
             Navigation.findNavController(view).navigate(R.id.action_searchFragment_to_hotelDetailFragment, args);
-        }));
+        });
+        rv.setAdapter(adapter);
+
+        HotelSearchBinder.bind(view, (resultados, activo, ciudad) -> {
+            adapter.setItems(resultados);
+            tvCount.setText(resultados.size() + (resultados.size() == 1 ? " ALOJAMIENTO ENCONTRADO" : " ALOJAMIENTOS ENCONTRADOS"));
+            tvTitle.setText(ciudad != null ? ciudad + ", Perú" : "Perú");
+        });
     }
 }

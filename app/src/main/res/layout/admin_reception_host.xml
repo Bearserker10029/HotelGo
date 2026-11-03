@@ -6,6 +6,8 @@
     android:background="@color/hg_bg"
     android:orientation="vertical">
 
+    <include layout="@layout/admin_header" />
+
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabsReception"
         android:layout_width="match_parent"

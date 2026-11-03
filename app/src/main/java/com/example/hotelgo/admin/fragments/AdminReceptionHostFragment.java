@@ -13,6 +13,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.AdminHeader;
 import com.example.hotelgo.admin.viewmodel.AdminCheckinViewModel;
 import com.example.hotelgo.model.CheckinGuest;
 import com.google.android.material.tabs.TabLayout;
@@ -37,12 +38,16 @@ public class AdminReceptionHostFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        AdminHeader.bind(view, "Recepción");
+
         ViewPager2 pager = view.findViewById(R.id.pagerReception);
         pager.setAdapter(new ReceptionPagerAdapter(this));
 
         TabLayout tabs = view.findViewById(R.id.tabsReception);
-        new TabLayoutMediator(tabs, pager, (tab, position) ->
-                tab.setText(position == 0 ? "Check-in" : "Check-out")).attach();
+        new TabLayoutMediator(tabs, pager, (tab, position) -> {
+            tab.setText(position == 0 ? "Check-in" : "Check-out");
+            tab.setIcon(position == 0 ? R.drawable.ic_check_circle : R.drawable.ic_logout);
+        }).attach();
 
         AdminCheckinViewModel viewModel = new ViewModelProvider(requireActivity())
                 .get(AdminCheckinViewModel.class);

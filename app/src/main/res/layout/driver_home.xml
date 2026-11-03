@@ -95,8 +95,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
-            app:thumbTint="@color/white"
-            app:trackTint="@color/hg_green" />
+            app:thumbTint="@color/hg_switch_online_thumb"
+            app:trackTint="@color/hg_switch_online_track" />
     </LinearLayout>
 
     <FrameLayout

@@ -40,14 +40,6 @@ public class HistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Calificaciones ahora es la segunda pestaña del host de Historial
-        view.findViewById(R.id.llRatingBadge).setOnClickListener(v -> {
-            if (getParentFragment() instanceof DriverHistoryHostFragment) {
-                ((DriverHistoryHostFragment) getParentFragment())
-                        .showPage(DriverHistoryHostFragment.PAGE_RATINGS);
-            }
-        });
-
         TripHistoryAdapter adapter = new TripHistoryAdapter(new ArrayList<>(), requireContext(), trip ->
                 Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), Toast.LENGTH_SHORT).show());
 
