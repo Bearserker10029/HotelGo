@@ -90,6 +90,10 @@ public class StorageFragment extends Fragment {
         restaurarPreferencias();
 
         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
+        // Como pestaña del perfil el título lo da la pestaña y "Atrás" lo maneja el host
+        if (getParentFragment() instanceof ProfileHostFragment) {
+            binding.clientTopBar.setVisibility(View.GONE);
+        }
         binding.etTexto.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

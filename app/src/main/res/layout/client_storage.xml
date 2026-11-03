@@ -5,8 +5,9 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Top bar -->
+    <!-- Top bar (se oculta cuando la pantalla es una pestaña del perfil) -->
     <LinearLayout
+        android:id="@+id/clientTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#FFFFFF"

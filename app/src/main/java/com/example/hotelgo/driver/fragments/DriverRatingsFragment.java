@@ -30,8 +30,15 @@ public class DriverRatingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnBack).setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
+        // Dentro del host de Historial, volver = regresar a la pestaña Ganancias
+        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
+            if (getParentFragment() instanceof DriverHistoryHostFragment) {
+                ((DriverHistoryHostFragment) getParentFragment())
+                        .showPage(DriverHistoryHostFragment.PAGE_EARNINGS);
+            } else {
+                Navigation.findNavController(v).navigateUp();
+            }
+        });
 
         RecyclerView rvReviews = view.findViewById(R.id.rvReviews);
         rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));

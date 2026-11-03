@@ -257,11 +257,12 @@
         tools:layout="@layout/client_storage"
         xmlns:tools="http://schemas.android.com/tools" />
 
+    <!-- Perfil: host con pestañas Cuenta / Estadísticas / Almacenamiento (ViewPager2) -->
     <fragment
         android:id="@+id/profileFragment"
-        android:name="com.example.hotelgo.client.fragments.ProfileFragment"
+        android:name="com.example.hotelgo.client.fragments.ProfileHostFragment"
         android:label="Perfil"
-        tools:layout="@layout/client_profile"
+        tools:layout="@layout/client_profile_host"
         xmlns:tools="http://schemas.android.com/tools">
 
         <action

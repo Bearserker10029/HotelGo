@@ -3,85 +3,82 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/hg_bg"
     android:orientation="vertical">
 
-    <!-- Encabezado -->
+    <!-- Encabezado: total de reservas + acceso a la bandeja de notificaciones -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:background="@color/hg_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="24dp">
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
-            android:baselineAligned="false"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:text="Mis Reservas"
+                android:textColor="@color/hg_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Mis Reservas"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="26sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvReservationsCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3 reservas en total"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp" />
+        </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:id="@+id/tvReservationsCount"
-                    android:text="3 reservas en total"
-                    android:textColor="@color/hg_gray"
-                    android:textSize="13sp" />
-            </LinearLayout>
+        <FrameLayout
+            android:id="@+id/btnNotifications"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <FrameLayout
-                android:id="@+id/btnNotifications"
                 android:layout_width="44dp"
-                android:layout_height="44dp">
+                android:layout_height="44dp"
+                android:background="@drawable/bg_avatar">
 
-                <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bg_icon_square">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Notificaciones"
-                        android:src="@drawable/ic_bell"
-                        android:tint="@color/hg_gold_dark" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tvNotifBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="-4dp"
-                    android:layout_marginEnd="-4dp"
-                    android:background="@drawable/bg_badge_count"
-                    android:gravity="center"
-                    android:minWidth="18dp"
-                    android:paddingStart="5dp"
-                    android:paddingEnd="5dp"
-                    android:text="1"
-                    android:textColor="#FFFFFF"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Notificaciones"
+                    android:src="@drawable/ic_bell"
+                    app:tint="@color/hg_gold_dark" />
             </FrameLayout>
-        </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvNotifBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-4dp"
+                android:layout_marginEnd="-4dp"
+                android:background="@drawable/bg_badge_count"
+                android:gravity="center"
+                android:minWidth="18dp"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:text="1"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Pestañas deslizables: Próximas / Completadas / Canceladas -->
@@ -89,11 +86,10 @@
         android:id="@+id/tabsReservations"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
         android:background="@color/hg_bg"
         app:tabIndicatorColor="@color/hg_gold"
         app:tabSelectedTextColor="@color/hg_ink"
-        app:tabTextAppearance="@style/HgTabText"
+        app:tabTextAppearance="@style/HgTabTextCompact"
         app:tabTextColor="@color/hg_gray" />
 
     <androidx.viewpager2.widget.ViewPager2

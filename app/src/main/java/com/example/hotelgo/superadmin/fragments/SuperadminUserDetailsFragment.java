@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
@@ -43,19 +44,33 @@ public class SuperadminUserDetailsFragment extends Fragment {
 
         // Usuario tocado en la lista
         int userId = getArguments() != null ? getArguments().getInt(ARG_USER_ID, 1) : 1;
-        User user = UserRepository.findById(userId);
+        User user = UserRepository.findByIdOrNull(userId);
+        if (user == null) {
+            // p. ej. una notificación de un administrador que ya se eliminó
+            Toast.makeText(requireContext(), "Este usuario ya no existe", Toast.LENGTH_SHORT).show();
+            view.post(() -> Navigation.findNavController(view).navigateUp());
+            return;
+        }
+        boolean esAdmin = User.ROL_ADMIN.equals(user.getRol());
 
         ((TextView) view.findViewById(R.id.tvUserName)).setText(user.getNombre());
         ((TextView) view.findViewById(R.id.tvUserEmail)).setText(user.getEmail());
         ((TextView) view.findViewById(R.id.tvUserRole)).setText(user.getRol());
-        ((TextView) view.findViewById(R.id.tvUserHotel)).setText(
-                user.getHotelAsignado() != null ? user.getHotelAsignado() : "No aplica");
+        ((TextView) view.findViewById(R.id.tvUserHotel)).setText(user.getHotelAsignado() != null
+                ? user.getHotelAsignado() : esAdmin ? "Sin hotel asignado" : "No aplica");
         ((TextView) view.findViewById(R.id.tvUserRegistered)).setText(user.getFechaRegistro());
         ((TextView) view.findViewById(R.id.tvUserLastLogin)).setText(user.getUltimoLogin());
 
         // Volver a la lista de usuarios
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
+
+        // CRUD de administradores: Editar y Eliminar solo para "Admin Hotel"
+        view.findViewById(R.id.layoutAdminActions).setVisibility(esAdmin ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnEditAdmin).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_userDetails_to_adminForm,
+                        SuperadminAdminFormFragment.argsEditar(user.getId())));
+        view.findViewById(R.id.btnDeleteAdmin).setOnClickListener(v -> confirmarEliminar(user));
 
         // Lógica visual del Switch de estado de cuenta
         SwitchCompat switchUserStatus = view.findViewById(R.id.switchUserStatus);
@@ -80,6 +95,25 @@ public class SuperadminUserDetailsFragment extends Fragment {
             Toast.makeText(requireContext(), isChecked ? "Usuario activado" : "Usuario suspendido",
                     Toast.LENGTH_SHORT).show();
         });
+    }
+
+    /** CRUD - Eliminar: confirmación, borrado local + delete() en Firestore y registro en logs. */
+    private void confirmarEliminar(User admin) {
+        String detalleHotel = admin.getHotelAsignado() != null
+                ? " El hotel " + admin.getHotelAsignado() + " quedará sin administrador." : "";
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Eliminar administrador")
+                .setMessage("¿Eliminar a " + admin.getNombre() + "? Esta acción no se puede deshacer." + detalleHotel)
+                .setPositiveButton("Eliminar", (d, w) -> {
+                    UserRepository.deleteAdmin(requireContext(), admin);
+                    LogFirestore.agregar("Eliminó al administrador " + admin.getNombre(), SuperadminLog.TYPE_WARNING,
+                            "Se eliminó la cuenta de " + admin.getNombre() + " (" + admin.getEmail() + ")."
+                                    + detalleHotel, "Gestión de usuarios");
+                    Toast.makeText(requireContext(), "Administrador eliminado", Toast.LENGTH_SHORT).show();
+                    Navigation.findNavController(requireView()).navigateUp();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private void pintarEstado(TextView tvAccountStatus, boolean activo) {

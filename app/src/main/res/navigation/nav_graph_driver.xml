@@ -22,36 +22,22 @@
         android:label="En curso"
         tools:layout="@layout/driver_active_trip" />
 
+    <!-- Historial: pestañas Ganancias (HistoryFragment) y Calificaciones (DriverRatingsFragment) -->
     <fragment
         android:id="@+id/driverHistoryFragment"
-        android:name="com.example.hotelgo.driver.fragments.HistoryFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverHistoryHostFragment"
         android:label="Historial"
-        tools:layout="@layout/driver_history">
-        <action
-            android:id="@+id/action_driverHistoryFragment_to_driverRatingsFragment"
-            app:destination="@id/driverRatingsFragment" />
-    </fragment>
+        tools:layout="@layout/driver_history_host" />
 
-    <fragment
-        android:id="@+id/driverRatingsFragment"
-        android:name="com.example.hotelgo.driver.fragments.DriverRatingsFragment"
-        android:label="Mis calificaciones"
-        tools:layout="@layout/driver_ratings" />
-
+    <!-- Perfil: pestañas Perfil (ProfileFragment), Vehículo y Configuración -->
     <fragment
         android:id="@+id/driverProfileFragment"
-        android:name="com.example.hotelgo.driver.fragments.ProfileFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverProfileHostFragment"
         android:label="Perfil"
-        tools:layout="@layout/driver_profile">
+        tools:layout="@layout/driver_profile_host">
         <action
             android:id="@+id/action_driverProfileFragment_to_driverPersonalInfoFragment"
             app:destination="@id/driverPersonalInfoFragment" />
-        <action
-            android:id="@+id/action_driverProfileFragment_to_driverVehicleFragment"
-            app:destination="@id/driverVehicleFragment" />
-        <action
-            android:id="@+id/action_driverProfileFragment_to_driverSettingsFragment"
-            app:destination="@id/driverSettingsFragment" />
     </fragment>
 
     <fragment
@@ -65,17 +51,5 @@
             android:defaultValue="taxista"
             app:argType="string" />
     </fragment>
-
-    <fragment
-        android:id="@+id/driverVehicleFragment"
-        android:name="com.example.hotelgo.driver.fragments.DriverVehicleFragment"
-        android:label="Mi Vehículo"
-        tools:layout="@layout/driver_vehicle" />
-
-    <fragment
-        android:id="@+id/driverSettingsFragment"
-        android:name="com.example.hotelgo.driver.fragments.DriverSettingsFragment"
-        android:label="Configuración"
-        tools:layout="@layout/driver_settings" />
 
 </navigation>

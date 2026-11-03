@@ -29,8 +29,15 @@ public class DriverSettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> 
-                Navigation.findNavController(v).navigateUp());
+        // Dentro del host de Perfil, volver = regresar a la pestaña Perfil
+        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
+            if (getParentFragment() instanceof DriverProfileHostFragment) {
+                ((DriverProfileHostFragment) getParentFragment())
+                        .showPage(DriverProfileHostFragment.PAGE_PROFILE);
+            } else {
+                Navigation.findNavController(v).navigateUp();
+            }
+        });
 
         bindSwitch(view, R.id.switchPush, DriverPreferences.KEY_PUSH, true,
                 "Notificaciones activadas", "Notificaciones desactivadas");

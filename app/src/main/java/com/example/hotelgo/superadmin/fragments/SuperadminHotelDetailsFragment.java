@@ -29,6 +29,8 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminReservationAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.SuperadminReservationRepository;
+import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.model.User;
 import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.model.SuperadminReservation;
@@ -99,6 +101,16 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(hotel.getOcupacion() + "%");
         ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(
                 String.format(Locale.US, "S/ %,.0f", hotel.getIngresoMes()));
+
+        // Administrador asignado (la relación vive en el admin: hotelAsignado = nombre del hotel)
+        User admin = UserRepository.adminDeHotel(hotel.getNombre());
+        ((TextView) view.findViewById(R.id.tvHotelAdmin)).setText(
+                admin != null ? "Admin: " + admin.getNombre() : "Sin administrador asignado");
+
+        // Editar nombre y administrador
+        view.findViewById(R.id.btnEditHotel).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_hotelDetails_to_editHotel,
+                        SuperadminEditHotelFragment.args(hotelId)));
 
         // Lab 6: get() del documento hoteles/{id} y toObject(); si llega, se muestran los datos de Firestore
         HotelFirestore.obtener(hotelId, remoto -> {

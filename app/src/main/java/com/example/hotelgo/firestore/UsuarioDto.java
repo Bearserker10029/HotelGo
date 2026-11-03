@@ -9,6 +9,8 @@ public class UsuarioDto {
     private String rol;
     private boolean activo;
     private String hotelAsignado; // solo administradores de hotel
+    private String fechaRegistro;
+    private String ultimoLogin;
 
     public UsuarioDto() {
     }
@@ -30,4 +32,10 @@ public class UsuarioDto {
 
     public String getHotelAsignado() { return hotelAsignado; }
     public void setHotelAsignado(String hotelAsignado) { this.hotelAsignado = hotelAsignado; }
+
+    public String getFechaRegistro() { return fechaRegistro; }
+    public void setFechaRegistro(String fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+
+    public String getUltimoLogin() { return ultimoLogin; }
+    public void setUltimoLogin(String ultimoLogin) { this.ultimoLogin = ultimoLogin; }
 }

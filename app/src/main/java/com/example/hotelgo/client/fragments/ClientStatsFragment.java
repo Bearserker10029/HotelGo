@@ -49,6 +49,10 @@ public class ClientStatsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        // Como pestaña del perfil el título lo da la pestaña y "Atrás" lo maneja el host
+        if (getParentFragment() instanceof ProfileHostFragment) {
+            view.findViewById(R.id.clientTopBar).setVisibility(View.GONE);
+        }
 
         List<Reservation> reservations = ReservationRepository.getAll();
         ClientStatsRepository.Summary summary = ClientStatsRepository.summary(reservations);

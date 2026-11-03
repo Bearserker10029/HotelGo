@@ -58,11 +58,9 @@ public class ProfileFragment extends Fragment {
                         Navigation.findNavController(view)
                                 .navigate(R.id.action_driverProfileFragment_to_driverPersonalInfoFragment)),
                 new MenuRow(R.drawable.ic_taxi, "Mi Vehículo", () ->
-                        Navigation.findNavController(view)
-                                .navigate(R.id.action_driverProfileFragment_to_driverVehicleFragment)),
+                        showHostPage(DriverProfileHostFragment.PAGE_VEHICLE)),
                 new MenuRow(R.drawable.ic_help, "Configuración", () ->
-                        Navigation.findNavController(view)
-                                .navigate(R.id.action_driverProfileFragment_to_driverSettingsFragment)))));
+                        showHostPage(DriverProfileHostFragment.PAGE_SETTINGS)))));
 
         // Tocar la foto también abre "Información Personal" (la edición del perfil)
         view.findViewById(R.id.imgProfileAvatar).setOnClickListener(v ->
@@ -76,5 +74,12 @@ public class ProfileFragment extends Fragment {
             DriverNotifications.cancelNewTrip(requireContext());
             requireActivity().finish();
         });
+    }
+
+    /** Vehículo y Configuración ahora son pestañas del host de Perfil. */
+    private void showHostPage(int page) {
+        if (getParentFragment() instanceof DriverProfileHostFragment) {
+            ((DriverProfileHostFragment) getParentFragment()).showPage(page);
+        }
     }
 }

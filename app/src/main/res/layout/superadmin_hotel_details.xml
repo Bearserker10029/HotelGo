@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <!-- Top bar -->
     <LinearLayout
         android:id="@+id/topBarContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
         android:background="#FFFFFF"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -50,13 +56,39 @@
                 android:text="Cusco • 24 hab. • 4.8★"
                 android:textColor="@color/hg_gray"
                 android:textSize="12sp" />
+
+            <!-- Administrador asignado al hotel -->
+            <TextView
+                android:id="@+id/tvHotelAdmin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Admin: Carmen Solís"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- Editar nombre y administrador del hotel -->
+        <TextView
+            android:id="@+id/btnEditHotel"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_btn_outline_gold"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="Editar"
+            android:textColor="@color/hg_gold_dark"
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/topBarContainer"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:fillViewport="true"
         android:paddingBottom="80dp"> <!-- Espacio extra para que el botón flotante no tape el contenido -->
@@ -321,31 +353,21 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Botón Flotante para Extraer Reporte -->
-    <LinearLayout
+</LinearLayout>
+
+    <!-- Botón flotante: extraer reporte (SAF) -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/btnExtractReport"
         android:layout_width="wrap_content"
-        android:layout_height="52dp"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentBottom="true"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="24dp"
-        android:background="@drawable/bg_btn_gold"
+        android:layout_marginBottom="20dp"
         android:clickable="true"
-        android:elevation="4dp"
         android:focusable="true"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:contentDescription="Extraer reporte"
+        android:src="@drawable/ic_document"
+        app:backgroundTint="@color/hg_gold_dark"
+        app:tint="@android:color/white" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Extraer Reporte"
-            android:textColor="@color/hg_ink"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-</RelativeLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

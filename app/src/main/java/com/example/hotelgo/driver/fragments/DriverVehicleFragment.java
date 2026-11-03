@@ -26,12 +26,21 @@ public class DriverVehicleFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> 
-                Navigation.findNavController(v).navigateUp());
+        view.findViewById(R.id.btnBack).setOnClickListener(this::goBack);
 
         view.findViewById(R.id.btnSave).setOnClickListener(v -> {
             Toast.makeText(requireContext(), "Vehículo guardado correctamente", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(v).navigateUp();
+            goBack(v);
         });
+    }
+
+    /** Dentro del host de Perfil, volver = regresar a la pestaña Perfil. */
+    private void goBack(View v) {
+        if (getParentFragment() instanceof DriverProfileHostFragment) {
+            ((DriverProfileHostFragment) getParentFragment())
+                    .showPage(DriverProfileHostFragment.PAGE_PROFILE);
+        } else {
+            Navigation.findNavController(v).navigateUp();
+        }
     }
 }

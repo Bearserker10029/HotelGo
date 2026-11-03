@@ -31,12 +31,12 @@ public class SuperadminActivity extends AppCompatActivity {
     private static final String TAG = "SuperadminActivity";
     private static final int REQ_NOTIFICATIONS = 101;
 
-    // Pestañas en el orden del menú inferior; en SharedPreferences se guarda la posición, no el R.id
+    // Pestañas en el orden del menú inferior; en SharedPreferences se guarda la posición, no el R.id.
+    // Sistema es un host con ViewPager2 (Resumen y Logs); el bottom nav solo se ve en estas raíces
     private static final int[] TABS = {
             R.id.superadminDashboardFragment,
             R.id.superadminHotelsFragment,
-            R.id.superadminUsersFragment,
-            R.id.superadminLogsFragment
+            R.id.superadminUsersFragment
     };
 
     private NavController navController;

@@ -82,6 +82,21 @@ public class SuperadminHotelRepository {
         HotelFirestore.guardar(nuevoHotel); // Lab 6
     }
 
+    /** ¿Otro hotel ya usa ese nombre? (sin distinguir mayúsculas; se excluye el hotel que se edita). */
+    public static boolean nombreExiste(String nombre, int exceptId) {
+        for (SuperadminHotel h : hoteles) {
+            if (h.getId() != exceptId && h.getNombre().equalsIgnoreCase(nombre)) return true;
+        }
+        return false;
+    }
+
+    /** Cambia el nombre del hotel y lo guarda en el caché interno y en Firestore (set sobre hoteles/{id}). */
+    public static void renombrar(Context context, SuperadminHotel hotel, String nuevoNombre) {
+        hotel.setNombre(nuevoNombre);
+        StorageHelper.guardarJsonInterno(context, StorageHelper.HOTELES_CACHE, hoteles);
+        HotelFirestore.guardar(hotel);
+    }
+
     /** Filtro por estado ("Activo", "Pendiente", "Suspendido"; null = todos) y por nombre o ciudad. */
     public static List<SuperadminHotel> filter(String query, String estado) {
         String q = ChipFilter.normalize(query);

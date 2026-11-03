@@ -1,6 +1,10 @@
 package com.example.hotelgo.model;
 
 public class User {
+    public static final String ROL_CLIENTE = "Cliente";
+    public static final String ROL_ADMIN = "Admin Hotel";
+    public static final String ROL_TAXISTA = "Taxista";
+
     private int id;
     private String nombre;
     private String email;
@@ -26,7 +30,9 @@ public class User {
 
     public int getId() { return id; }
     public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
     public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public String getRol() { return rol; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }

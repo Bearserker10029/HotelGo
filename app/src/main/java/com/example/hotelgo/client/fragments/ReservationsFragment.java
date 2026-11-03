@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
@@ -21,6 +22,7 @@ import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.android.material.badge.BadgeDrawable;
 
 /**
  * Mis Reservas con 3 pestañas deslizables (ViewPager2 + TabLayout): Próximas, Completadas y
@@ -56,7 +58,11 @@ public class ReservationsFragment extends Fragment {
         pager.setAdapter(new ReservationsPagerAdapter(this));
 
         tabs = view.findViewById(R.id.tabsReservations);
-        new TabLayoutMediator(tabs, pager, (tab, position) -> tab.setText(tabTitle(position))).attach();
+        new TabLayoutMediator(tabs, pager, (tab, position) -> {
+            tab.setText(TAB_TITLES[position]);
+            tab.setIcon(tabIcon(position));
+            mostrarContador(tab, position);
+        }).attach();
 
         // Última pestaña vista (por defecto "Próximas")
         SharedPreferences prefs = requireContext()
@@ -80,12 +86,31 @@ public class ReservationsFragment extends Fragment {
                 .setText(ReservationRepository.count() + " reservas en total");
         for (int i = 0; i < ReservationsPageFragment.TAB_COUNT; i++) {
             TabLayout.Tab tab = tabs.getTabAt(i);
-            if (tab != null) tab.setText(tabTitle(i));
+            if (tab != null) mostrarContador(tab, i);
         }
     }
 
-    private static String tabTitle(int position) {
-        return TAB_TITLES[position] + " (" + ReservationsPageFragment.reservationsFor(position).size() + ")";
+    /**
+     * La cantidad de reservas de cada pestaña va en un badge sobre su ícono: con el estilo de pestañas de
+     * Admin (mayúsculas, 14sp) el texto "Completadas (3)" no cabía y el número quedaba cortado.
+     */
+    private void mostrarContador(TabLayout.Tab tab, int position) {
+        BadgeDrawable badge = tab.getOrCreateBadge();
+        badge.setNumber(ReservationsPageFragment.reservationsFor(position).size());
+        badge.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.hg_gold_dark));
+        badge.setBadgeTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
+        badge.setVisible(true);
+    }
+
+    private static int tabIcon(int position) {
+        switch (position) {
+            case ReservationsPageFragment.TAB_COMPLETED:
+                return R.drawable.ic_check_circle;
+            case ReservationsPageFragment.TAB_CANCELLED:
+                return R.drawable.ic_close;
+            default:
+                return R.drawable.ic_schedule_24;
+        }
     }
 
     private static class ReservationsPagerAdapter extends FragmentStateAdapter {
