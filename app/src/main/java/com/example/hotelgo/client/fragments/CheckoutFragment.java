@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.data.ProfileRepository;
@@ -125,7 +126,8 @@ public class CheckoutFragment extends Fragment {
             PendingCheckout checkout = CheckoutChargeRepository.addFromApp(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
                     card.getName() + " " + card.getLastDigits(), Math.round(ratingStay.getRating()),
                     etObservations.getText().toString().trim());
-            // TODO(Lab6-Firebase): con backend real la alerta llegará vía Firebase; por ahora se notifica localmente
+            // Lab 6: el checkout se guarda en Firestore; el dashboard del admin lo recibe por su listener
+            CheckoutFirestore.guardar(checkout);
             AdminNotifications.notifyCheckoutAlert(requireContext(), checkout);
             if (switchTaxi.isChecked()) {
                 Bundle taxiArgs = new Bundle();

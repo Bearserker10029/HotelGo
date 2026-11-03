@@ -21,6 +21,7 @@ import androidx.navigation.ui.NavigationUI;
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -55,6 +56,8 @@ public class SuperadminActivity extends AppCompatActivity {
 
         // 3. Restaurar sesión (contador de aperturas; una rotación no cuenta como apertura)
         if (savedInstanceState == null) {
+            // Lab 6: los hoteles se suben a Firestore con set() (id = id del hotel; no se duplican)
+            HotelFirestore.guardarTodos(SuperadminHotelRepository.getHotels());
             int opens = SuperadminSession.incrementAndGetOpenCount(this);
             Log.d(TAG, "Sesión Superadmin restaurada. Aperturas: " + opens);
         }

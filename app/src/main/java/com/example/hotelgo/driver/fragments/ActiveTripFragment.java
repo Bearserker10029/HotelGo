@@ -18,6 +18,8 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.ViajeFirestore;
+import com.example.hotelgo.model.TaxiService;
 import com.example.hotelgo.data.DriverTripRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -146,6 +148,7 @@ public class ActiveTripFragment extends Fragment {
                 .setPositiveButton("Simular escaneo ✓", (dialog, which) -> {
                     new DriverTripRepository(requireActivity().getApplication()).insert(new DriverTripEntity(
                             tripCode, origin + " → " + destination, TRIP_AMOUNT, System.currentTimeMillis()));
+                    ViajeFirestore.actualizarEstado(tripCode, TaxiService.FINALIZADO); // Lab 6
                     DriverPreferences.clearActiveTrip(requireContext());
                     DriverNotifications.notifyTripFinished(requireContext(), tripCode, TRIP_AMOUNT);
                     Toast.makeText(requireContext(), "Viaje finalizado. ¡Buen trabajo!", Toast.LENGTH_LONG).show();

@@ -26,6 +26,7 @@ import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.firestore.HabitacionFirestore;
 import com.example.hotelgo.model.ChatMessage;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
@@ -91,6 +92,8 @@ public class AdminActivity extends AppCompatActivity {
         // Solo en el primer arranque: al rotar no cuenta como apertura, no se vuelve a pedir el permiso
         // y no se reabre la pantalla de la notificación (el NavController ya restauró su pila)
         if (savedInstanceState == null) {
+            // Lab 6: el inventario de habitaciones se sube a Firestore (set: no se duplica al reabrir)
+            HabitacionFirestore.guardarTodas(RoomRepository.getAdminRooms());
             restoreSession();
             askNotificationPermission();
             handleNotificationIntent(getIntent());

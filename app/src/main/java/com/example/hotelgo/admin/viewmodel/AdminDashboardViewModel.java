@@ -110,6 +110,11 @@ public class AdminDashboardViewModel extends ViewModel {
         });
     }
 
+    /** Lab 6: el listener de Firestore llamó; se vuelve a publicar la lista de alertas (hilo principal). */
+    public void publicarAlertas() {
+        alertasCheckout.setValue(CheckoutChargeRepository.getAppAlerts());
+    }
+
     @Override
     protected void onCleared() {
         executor.shutdown();

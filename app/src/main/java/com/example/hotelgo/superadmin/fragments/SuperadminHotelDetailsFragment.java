@@ -29,6 +29,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminReservationAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.SuperadminReservationRepository;
+import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.model.SuperadminReservation;
 import com.example.hotelgo.superadmin.ChipFilter;
@@ -98,6 +99,21 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(hotel.getOcupacion() + "%");
         ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(
                 String.format(Locale.US, "S/ %,.0f", hotel.getIngresoMes()));
+
+        // Lab 6: get() del documento hoteles/{id} y toObject(); si llega, se muestran los datos de Firestore
+        HotelFirestore.obtener(hotelId, remoto -> {
+            if (remoto == null || !isAdded() || getView() == null) return;
+            ((TextView) view.findViewById(R.id.tvHotelName)).setText(remoto.getNombre());
+            String val = remoto.getValoracion() > 0
+                    ? String.format(Locale.US, "%.1f★", remoto.getValoracion())
+                    : "Sin valoraciones";
+            ((TextView) view.findViewById(R.id.tvHotelSubtitle)).setText(
+                    remoto.getCiudad() + " • " + remoto.getHabitaciones() + " hab. • " + val);
+            ((TextView) view.findViewById(R.id.tvStatReservas)).setText(String.valueOf(remoto.getReservasMes()));
+            ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(remoto.getOcupacion() + "%");
+            ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(
+                    String.format(Locale.US, "S/ %,.0f", remoto.getIngresoMes()));
+        });
 
         // Volver a la lista de hoteles
         view.findViewById(R.id.btnBack).setOnClickListener(v ->

@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.adapter.ExtraChargeAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.client.ClientNotifications;
@@ -188,6 +189,9 @@ public class AdminCheckoutChargeFragment extends Fragment {
                 .setMessage(detail)
                 .setPositiveButton("Cobrar", (d, w) -> {
                     CheckoutChargeRepository.markCharged(checkout.getId());
+                    if (checkout.isFromApp()) {
+                        CheckoutFirestore.guardar(checkout); // set() otra vez: ahora con cobrado=true
+                    }
                     // Ya cobrado: se quita la alerta de la barra aunque se haya cobrado sin tocarla
                     NotificationManagerCompat.from(requireContext()).cancel(checkout.getId());
                     // Si el huésped es el cliente de esta app, recibe la notificación del cobro

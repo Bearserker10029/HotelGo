@@ -3,6 +3,7 @@ package com.example.hotelgo.data;
 import android.content.Context;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.storage.StorageHelper;
 import com.example.hotelgo.superadmin.ChipFilter;
@@ -78,6 +79,7 @@ public class SuperadminHotelRepository {
     public static void addHotel(Context context, SuperadminHotel nuevoHotel) {
         hoteles.add(nuevoHotel);
         StorageHelper.guardarJsonInterno(context, StorageHelper.HOTELES_CACHE, hoteles);
+        HotelFirestore.guardar(nuevoHotel); // Lab 6
     }
 
     /** Filtro por estado ("Activo", "Pendiente", "Suspendido"; null = todos) y por nombre o ciudad. */

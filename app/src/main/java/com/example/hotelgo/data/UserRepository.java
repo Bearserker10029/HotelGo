@@ -3,6 +3,7 @@ package com.example.hotelgo.data;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.example.hotelgo.firestore.UsuarioFirestore;
 import com.example.hotelgo.model.User;
 import com.example.hotelgo.superadmin.ChipFilter;
 import java.util.ArrayList;
@@ -71,11 +72,13 @@ public class UserRepository {
     public static void setActivo(Context context, User user, boolean activo) {
         user.setActivo(activo);
         prefs(context).edit().putBoolean(KEY_ACTIVO + user.getId(), activo).apply();
+        UsuarioFirestore.guardar(user); // Lab 6: set() en usuarios/{id}
     }
 
     public static void assignHotel(Context context, User admin, String hotelName) {
         admin.setHotelAsignado(hotelName);
         prefs(context).edit().putString(KEY_HOTEL + admin.getId(), hotelName).apply();
+        UsuarioFirestore.guardar(admin);
     }
 
     private static SharedPreferences prefs(Context context) {

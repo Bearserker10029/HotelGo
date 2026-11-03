@@ -21,7 +21,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
+import com.example.hotelgo.model.SuperadminLog;
 import com.example.hotelgo.model.User;
 import com.example.hotelgo.superadmin.ChipFilter;
 import com.example.hotelgo.superadmin.SuperadminNotifications;
@@ -106,6 +108,10 @@ public class SuperadminAddHotelFragment extends Fragment {
 
             // Asociar hotel al administrador elegido (se guarda para que no vuelva a figurar como libre)
             UserRepository.assignHotel(requireContext(), adminSeleccionado, hotelName);
+            LogFirestore.agregar("Registró el hotel " + hotelName, SuperadminLog.TYPE_SYSTEM,
+                    "Se registró el hotel " + hotelName + " (" + estado + ") y se asignó a "
+                            + adminSeleccionado.getNombre() + " como administrador.",
+                    "Gestión de hoteles");
 
             // Notificación del Hito 5
             SuperadminNotifications.notifyHotelRegistered(requireContext(), hotelName);

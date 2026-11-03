@@ -8,7 +8,9 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.hotelgo.client.ClientNotifications;
+import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.firestore.ViajeFirestore;
 import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
@@ -38,8 +40,11 @@ public class ClientTaxiViewModel extends AndroidViewModel {
 
     public void requestTaxi(Hotel hotel, Airport airport) {
         TaxiService newService = TaxiRepository.newService(hotel, airport);
+        newService.setGuestName(ProfileRepository.fullName(getApplication(), ProfileRepository.ROLE_CLIENT));
         scanPending = false;
         service.setValue(newService);
+        // Lab 6: el pedido queda en Firestore como SOLICITADO; el taxista lo verá en su lista de disponibles
+        ViajeFirestore.guardar(newService);
 
         executor.execute(() -> {
             if (!pause(3000)) return; // buscando taxista

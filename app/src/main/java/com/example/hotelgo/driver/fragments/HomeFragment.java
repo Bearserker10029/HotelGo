@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
 import com.example.hotelgo.data.DriverTripRepository;
-import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.firestore.ViajeFirestore;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.driver.DriverNotifications;
@@ -52,21 +52,24 @@ public class HomeFragment extends Fragment {
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
         TextView tvEmpty = view.findViewById(R.id.tvEmptyTrips);
 
-        // Viajes disponibles = solicitados, que no estén ya finalizados (Room) ni en curso (SharedPreferences)
+        // Lab 6: los viajes disponibles se leen de Firestore con get() (una vez por apertura de Inicio).
+        // Por si el cambio de estado aún no llegó al servidor, se descartan también los finalizados (Room)
+        // y el que está en curso (SharedPreferences).
         new DriverTripRepository(requireActivity().getApplication()).getFinishedCodes()
-                .observe(getViewLifecycleOwner(), finished -> {
-                    List<TaxiService> viajes = availableTrips(finished);
-                    rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), this::acceptTrip));
-                    tvEmpty.setVisibility(viajes.isEmpty() ? View.VISIBLE : View.GONE);
-                });
+                .observe(getViewLifecycleOwner(), finished ->
+                        ViajeFirestore.obtenerDisponibles(viajesFirestore -> {
+                            if (!isAdded()) return;
+                            List<TaxiService> viajes = availableTrips(viajesFirestore, finished);
+                            rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), this::acceptTrip));
+                            tvEmpty.setVisibility(viajes.isEmpty() ? View.VISIBLE : View.GONE);
+                        }));
     }
 
-    private List<TaxiService> availableTrips(List<String> finishedCodes) {
+    private List<TaxiService> availableTrips(List<TaxiService> fromFirestore, List<String> finishedCodes) {
         String active = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_CODE);
         List<TaxiService> result = new ArrayList<>();
-        for (TaxiService t : TaxiRepository.getHotelServices()) {
-            if (TaxiService.SOLICITADO.equals(t.getStatus())
-                    && !finishedCodes.contains(t.getCode()) && !t.getCode().equals(active)) {
+        for (TaxiService t : fromFirestore) {
+            if (!finishedCodes.contains(t.getCode()) && !t.getCode().equals(active)) {
                 result.add(t);
             }
         }
@@ -86,6 +89,7 @@ public class HomeFragment extends Fragment {
         }
         DriverPreferences.saveActiveTrip(requireContext(), trip.getCode(), trip.getGuestName(),
                 trip.getHotel().getName(), trip.getAirport().getName());
+        ViajeFirestore.actualizarEstado(trip.getCode(), TaxiService.ASIGNADO); // ya no aparece como disponible
         DriverNotifications.cancelNewTrip(requireContext());
         Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
         openActiveTripTab();

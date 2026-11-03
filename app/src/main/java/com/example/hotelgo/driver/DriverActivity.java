@@ -20,6 +20,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.firestore.ViajeFirestore;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -56,6 +57,8 @@ public class DriverActivity extends AppCompatActivity {
 
         // Al rotar no se vuelve a pedir (ni a mostrar el diálogo de Ajustes)
         if (savedInstanceState == null) {
+            // Lab 6: la colección "viajes" arranca con los pedidos de ejemplo (solo la primera vez)
+            ViajeFirestore.subirSemillaSiFalta(this);
             askNotificationPermission();
             // El estado "en línea" se restaura de SharedPreferences: el Worker también debe quedar programado
             if (DriverPreferences.isOnline(this)) {
