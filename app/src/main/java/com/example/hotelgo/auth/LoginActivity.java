@@ -129,10 +129,15 @@ public class LoginActivity extends AppCompatActivity {
 
     private void onSignInResult(FirebaseAuthUIAuthenticationResult result) {
         IdpResponse response = result.getIdpResponse();
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (result.getResultCode() == RESULT_OK) {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
             Log.d(TAG, "Firebase uid: " + (user != null ? user.getUid() : "null"));
             if (user != null) verificarCorreo(user);
+        } else if (user != null) {
+            // FirebaseUI 9.1.1 con Google (Credential Manager) a veces devuelve "cancelado" aunque la sesión ya
+            // quedó iniciada en Firebase (UserCancellationException en SignInKickstarter): se continúa con ese usuario
+            Log.d(TAG, "Resultado cancelado pero hay sesión, uid: " + user.getUid());
+            verificarCorreo(user);
         } else if (response == null) {
             Log.d(TAG, "Canceló el Log-in");
             finish(); // Atrás desde FirebaseUI: sale de la app
