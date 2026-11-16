@@ -42,6 +42,8 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
         ChatMessage message = messages.get(position);
         holder.tvMessage.setText(message.getText());
         holder.tvTime.setText(message.getTime());
+        // Lo que responde el asistente virtual se identifica para que nadie lo confunda con una persona
+        holder.tvSender.setVisibility(message.isBot() ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -54,12 +56,23 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.ChatViewHolder
         notifyItemInserted(messages.size() - 1);
     }
 
+    /** Mensaje que llegó de Firestore: se inserta según su fecha. Devuelve la posición donde quedó. */
+    public int insertMessage(ChatMessage message) {
+        int index = messages.size();
+        while (index > 0 && messages.get(index - 1).getTimestamp() > message.getTimestamp()) index--;
+        messages.add(index, message);
+        notifyItemInserted(index);
+        return index;
+    }
+
     static class ChatViewHolder extends RecyclerView.ViewHolder {
         TextView tvMessage;
         TextView tvTime;
+        TextView tvSender;
 
         ChatViewHolder(@NonNull View itemView) {
             super(itemView);
+            tvSender = itemView.findViewById(R.id.tvSender);
             tvMessage = itemView.findViewById(R.id.tvMessage);
             tvTime = itemView.findViewById(R.id.tvTime);
         }

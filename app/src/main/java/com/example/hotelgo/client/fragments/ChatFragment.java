@@ -1,8 +1,11 @@
 package com.example.hotelgo.client.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,14 +25,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ChatAdapter;
 import com.example.hotelgo.admin.AdminNotifications;
+import com.example.hotelgo.chatbot.HotelBot;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.firestore.ChatDto;
+import com.example.hotelgo.firestore.ChatFirestore;
 import com.example.hotelgo.model.ChatMessage;
+import com.example.hotelgo.model.Reservation;
+import com.google.firebase.firestore.ListenerRegistration;
 
 /**
  * Chat privado cliente ↔ hotel de una reserva. Lo usan ambos roles: el cliente
  * (desde el detalle de su reserva) y el administrador (desde Mensajes o la reserva).
+ * <p>
+ * Lab 6: la conversación vive en Cloud Firestore (chats/{código}) y se escucha en tiempo real. Mientras la
+ * conversación está en modo "bot", el asistente virtual responde lo automatizable; lo interno lo deriva al
+ * encargado de oficina, y desde ese momento solo responde una persona hasta que el admin la devuelva al bot.
  */
 public class ChatFragment extends Fragment {
 
@@ -39,6 +51,23 @@ public class ChatFragment extends Fragment {
     public static final String ARG_PHONE = "phone";
 
     private static final String HOTEL_PHONE = "084123456";
+    /** Pausa antes de que el asistente "escriba": se siente como una conversación y no como un eco. */
+    private static final long BOT_DELAY_MS = 700;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private String code;
+    private String viewer;
+    private boolean isHotel;
+    private ChatAdapter adapter;
+    private RecyclerView rvMessages;
+    private View banner;
+    private TextView tvBannerText;
+    private TextView tvBannerAction;
+    private TextView tvSubtitle;
+
+    private ListenerRegistration mensajesListener;
+    private ListenerRegistration estadoListener;
 
     @Nullable
     @Override
@@ -52,14 +81,19 @@ public class ChatFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments() != null ? getArguments() : new Bundle();
-        String code = args.getString(ARG_RESERVATION_CODE, ReservationRepository.findById(1).getCode());
-        String viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
-        boolean isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
+        code = args.getString(ARG_RESERVATION_CODE, ReservationRepository.findById(1).getCode());
+        viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
+        isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
         String phone = args.getString(ARG_PHONE, HOTEL_PHONE);
 
         ((TextView) view.findViewById(R.id.tvChatTitle)).setText(args.getString(ARG_TITLE, "Kuntur Wasi Boutique"));
-        ((TextView) view.findViewById(R.id.tvChatSubtitle)).setText("Reserva " + code + " • activa");
+        tvSubtitle = view.findViewById(R.id.tvChatSubtitle);
+        tvSubtitle.setText("Reserva " + code + " • activa");
         ((ImageView) view.findViewById(R.id.imgChatAvatar)).setImageResource(isHotel ? R.drawable.ic_person : R.drawable.ic_hotel);
+
+        banner = view.findViewById(R.id.bannerChat);
+        tvBannerText = view.findViewById(R.id.tvBannerText);
+        tvBannerAction = view.findViewById(R.id.tvBannerAction);
 
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
@@ -70,12 +104,18 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btnAttach).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
 
-        RecyclerView rvMessages = view.findViewById(R.id.rvMessages);
+        rvMessages = view.findViewById(R.id.rvMessages);
         LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
         layoutManager.setStackFromEnd(true);
         rvMessages.setLayoutManager(layoutManager);
-        ChatAdapter adapter = new ChatAdapter(ChatRepository.getConversation(code), viewer);
+        adapter = new ChatAdapter(ChatRepository.getConversation(code), viewer);
         rvMessages.setAdapter(adapter);
+
+        // El admin puede devolver la conversación al asistente cuando ya resolvió el tema
+        tvBannerAction.setOnClickListener(v -> {
+            ChatFirestore.actualizarEstado(code, ChatDto.ESTADO_BOT, false);
+            Toast.makeText(requireContext(), "El asistente virtual vuelve a atender este chat", Toast.LENGTH_SHORT).show();
+        });
 
         EditText etMessage = view.findViewById(R.id.etMessage);
 
@@ -84,15 +124,106 @@ public class ChatFragment extends Fragment {
             if (TextUtils.isEmpty(text)) {
                 return;
             }
-            // Se guarda en la conversación de la reserva con fecha y hora
-            adapter.addMessage(ChatRepository.send(code, viewer, text));
             etMessage.setText("");
-            rvMessages.scrollToPosition(adapter.getItemCount() - 1);
-            // Si escribió el cliente, el hotel recibe la notificación en su canal default
-            if (ChatMessage.FROM_CLIENT.equals(viewer)) {
-                AdminNotifications.notifyNewChatMessage(requireContext(),
-                        ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT), code);
+            send(text);
+        });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // Los listeners viven solo mientras el chat está a la vista (se quitan en onStop)
+        mensajesListener = ChatFirestore.escucharMensajes(code, mensaje -> {
+            if (adapter != null && ChatRepository.receive(code, mensaje)) {
+                int position = adapter.insertMessage(mensaje);
+                rvMessages.scrollToPosition(position);
             }
         });
+        estadoListener = ChatFirestore.escucharEstado(code, (id, chat) -> {
+            ChatRepository.setEstado(code, chat);
+            showStatus(chat);
+        });
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (mensajesListener != null) mensajesListener.remove();
+        if (estadoListener != null) estadoListener.remove();
+        mensajesListener = null;
+        estadoListener = null;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        adapter = null;
+        rvMessages = null;
+        banner = null;
+        tvBannerText = null;
+        tvBannerAction = null;
+        tvSubtitle = null;
+    }
+
+    /** Quién atiende ahora: lo muestra el subtítulo y el aviso bajo la barra superior. */
+    private void showStatus(ChatDto chat) {
+        if (banner == null) return;
+        boolean humano = ChatDto.ESTADO_HUMANO.equals(chat.getEstado());
+        if (isHotel) {
+            banner.setVisibility(humano ? View.VISIBLE : View.GONE);
+            tvBannerText.setText(chat.isRequiereAtencion()
+                    ? "El asistente derivó esta consulta: responde para atenderla."
+                    : "Atiendes tú. El asistente virtual está en pausa.");
+            tvBannerAction.setVisibility(humano ? View.VISIBLE : View.GONE);
+        } else {
+            banner.setVisibility(humano ? View.VISIBLE : View.GONE);
+            tvBannerText.setText(chat.isRequiereAtencion()
+                    ? "Avisé al encargado de recepción. Te responderá por aquí en breve."
+                    : "Te atiende el encargado de recepción.");
+            tvBannerAction.setVisibility(View.GONE);
+            tvSubtitle.setText(humano ? "Reserva " + code + " • Atiende recepción"
+                    : "Reserva " + code + " • Asistente virtual");
+        }
+    }
+
+    private void send(String text) {
+        Context appContext = requireContext().getApplicationContext();
+        String guest = ProfileRepository.fullName(appContext, ProfileRepository.ROLE_CLIENT);
+
+        // Se guarda en la conversación (memoria + Firestore) con fecha y hora
+        ChatMessage sent = ChatRepository.send(code, viewer, text, isHotel ? null : guest);
+        adapter.addMessage(sent);
+        rvMessages.scrollToPosition(adapter.getItemCount() - 1);
+
+        if (isHotel) {
+            // Cuando una persona del hotel escribe, atiende ella: el asistente se pausa y ya no hay nada pendiente
+            ChatFirestore.actualizarEstado(code, ChatDto.ESTADO_HUMANO, false);
+            return;
+        }
+
+        if (ChatRepository.atiendeHumano(code)) {
+            // El encargado ya está en la conversación: el bot no interviene, solo se le avisa
+            AdminNotifications.notifyNewChatMessage(appContext, guest, code);
+            return;
+        }
+
+        // Atiende el asistente virtual: responde él o deriva al encargado
+        Reservation reservation = ReservationRepository.findByCode(code);
+        HotelBot.Respuesta reply = HotelBot.responder(text, reservation, guest);
+        handler.postDelayed(() -> botReply(appContext, guest, reply), BOT_DELAY_MS);
+    }
+
+    private void botReply(Context appContext, String guest, HotelBot.Respuesta reply) {
+        ChatMessage message = ChatRepository.send(code, ChatMessage.FROM_BOT, reply.texto, null);
+        // Si el huésped salió del chat mientras "escribía", el mensaje queda guardado igual
+        if (adapter != null && rvMessages != null) {
+            adapter.addMessage(message);
+            rvMessages.scrollToPosition(adapter.getItemCount() - 1);
+        }
+        if (reply.derivar) {
+            // A partir de aquí atiende una persona; el admin recibe la alerta con el motivo
+            ChatFirestore.actualizarEstado(code, ChatDto.ESTADO_HUMANO, true);
+            AdminNotifications.notifyChatEscalated(appContext, guest, code, reply.motivo);
+        }
     }
 }

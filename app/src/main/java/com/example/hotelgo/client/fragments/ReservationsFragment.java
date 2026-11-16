@@ -30,6 +30,9 @@ import com.google.android.material.badge.BadgeDrawable;
  */
 public class ReservationsFragment extends Fragment {
 
+    /** Id (Reservation.getId) de la reserva recién confirmada, que se muestra primero y resaltada. */
+    public static final String ARG_NEW_RESERVATION_ID = "newReservationId";
+
     private static final String[] TAB_TITLES = {"Próximas", "Completadas", "Canceladas"};
 
     private TabLayout tabs;
@@ -54,8 +57,14 @@ public class ReservationsFragment extends Fragment {
             tvBadge.setText(count > 9 ? "9+" : String.valueOf(count));
         });
 
+        // Si venimos de confirmar una reserva, se resalta y se abre "Próximas". El argumento se consume
+        // una sola vez para que al volver del detalle ya no aparezca marcada.
+        Bundle args = getArguments();
+        int newReservationId = args != null ? args.getInt(ARG_NEW_RESERVATION_ID, -1) : -1;
+        if (args != null) args.remove(ARG_NEW_RESERVATION_ID);
+
         ViewPager2 pager = view.findViewById(R.id.pagerReservations);
-        pager.setAdapter(new ReservationsPagerAdapter(this));
+        pager.setAdapter(new ReservationsPagerAdapter(this, newReservationId));
 
         tabs = view.findViewById(R.id.tabsReservations);
         new TabLayoutMediator(tabs, pager, (tab, position) -> {
@@ -67,7 +76,8 @@ public class ReservationsFragment extends Fragment {
         // Última pestaña vista (por defecto "Próximas")
         SharedPreferences prefs = requireContext()
                 .getSharedPreferences(ClientActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        pager.setCurrentItem(prefs.getInt(ClientActivity.KEY_RESERVAS_TAB, ReservationsPageFragment.TAB_UPCOMING), false);
+        pager.setCurrentItem(newReservationId >= 0 ? ReservationsPageFragment.TAB_UPCOMING
+                : prefs.getInt(ClientActivity.KEY_RESERVAS_TAB, ReservationsPageFragment.TAB_UPCOMING), false);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
@@ -115,14 +125,17 @@ public class ReservationsFragment extends Fragment {
 
     private static class ReservationsPagerAdapter extends FragmentStateAdapter {
 
-        ReservationsPagerAdapter(@NonNull Fragment fragment) {
+        private final int highlightId;
+
+        ReservationsPagerAdapter(@NonNull Fragment fragment, int highlightId) {
             super(fragment);
+            this.highlightId = highlightId;
         }
 
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return ReservationsPageFragment.newInstance(position);
+            return ReservationsPageFragment.newInstance(position, highlightId);
         }
 
         @Override

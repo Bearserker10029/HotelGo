@@ -113,8 +113,10 @@ public class ConfirmReservationFragment extends Fragment {
             ClientNotifications.notify(requireContext(), AppNotification.RESERVATION, "Reserva confirmada",
                     "Tu reserva " + reservation.getCode() + " en " + hotel.getName() + " ("
                             + reservation.getDateRange() + ") está confirmada. Ya puedes chatear con el hotel.");
-            Toast.makeText(requireContext(), "¡Reserva confirmada!", Toast.LENGTH_SHORT).show();
-            Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment);
+            Toast.makeText(requireContext(), "¡Reserva " + reservation.getCode() + " confirmada!", Toast.LENGTH_SHORT).show();
+            Bundle result = new Bundle();
+            result.putInt(ReservationsFragment.ARG_NEW_RESERVATION_ID, reservation.getId());
+            Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment, result);
         });
     }
 

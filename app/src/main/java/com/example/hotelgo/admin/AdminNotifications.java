@@ -89,6 +89,44 @@ public final class AdminNotifications {
         }
     }
 
+    /**
+     * Alerta del asistente virtual: derivó una consulta que debe atender una persona (pago, queja, emergencia...).
+     * Va por el canal de alertas (alta importancia) y reemplaza al aviso general de esa misma conversación.
+     */
+    public static void notifyChatEscalated(Context context, String clientName, String reservationCode, String motivo) {
+        if (!hasPermission(context)) {
+            Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se muestra la alerta de consulta derivada");
+            return;
+        }
+        createChannels(context);
+
+        int notificationId = CHAT_ID_BASE + Math.floorMod(reservationCode.hashCode(), 1000);
+        Intent intent = new Intent(context, AdminActivity.class)
+                .putExtra(AdminActivity.EXTRA_CHAT_CODE, reservationCode)
+                .putExtra(AdminActivity.EXTRA_CHAT_TITLE, clientName)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        String text = clientName + " (reserva " + reservationCode + ") necesita atención: "
+                + (motivo != null ? motivo : "consulta derivada") + ".";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ALERTS)
+                .setSmallIcon(R.drawable.ic_chat_bubble)
+                .setContentTitle("Consulta derivada por el asistente")
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true);
+
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "Permiso revocado al publicar la notificación", e);
+        }
+    }
+
     /** Aviso general: mensaje nuevo de un cliente con reserva activa (chat). */
     public static void notifyNewChatMessage(Context context, String clientName, String reservationCode) {
         if (!hasPermission(context)) {

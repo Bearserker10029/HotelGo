@@ -23,14 +23,17 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.admin.fragments.AdminCheckoutChargeFragment;
 import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.firestore.ChatFirestore;
 import com.example.hotelgo.firestore.HabitacionFirestore;
 import com.example.hotelgo.model.ChatMessage;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -58,6 +61,8 @@ public class AdminActivity extends AppCompatActivity {
     }
 
     private NavController navController;
+    private ListenerRegistration chatsListener;
+    private final Set<String> chatsAvisados = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -179,6 +184,29 @@ public class AdminActivity extends AppCompatActivity {
                             ? intent.getStringExtra(EXTRA_CHAT_TITLE) : "Cliente");
             navController.navigate(R.id.adminChatFragment, args);
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // Lab 6: el asistente virtual derivó una consulta → alerta al encargado, esté el cliente en otro celular o no.
+        // Un mismo chat avisa una sola vez hasta que se atienda (la notificación usa el mismo id y se reemplaza).
+        chatsListener = ChatFirestore.escucharChats((codigo, chat) -> {
+            ChatRepository.setEstado(codigo, chat);
+            if (!chat.isRequiereAtencion()) {
+                chatsAvisados.remove(codigo);
+            } else if (chatsAvisados.add(codigo)) {
+                AdminNotifications.notifyChatEscalated(this,
+                        chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo, "consulta derivada");
+            }
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (chatsListener != null) chatsListener.remove();
+        chatsListener = null;
     }
 
     @Override
