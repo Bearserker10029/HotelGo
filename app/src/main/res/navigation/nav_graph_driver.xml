@@ -56,9 +56,9 @@
 
     <fragment
         android:id="@+id/driverPersonalInfoFragment"
-        android:name="com.example.hotelgo.profile.ProfileEditFragment"
+        android:name="com.example.hotelgo.driver.fragments.DriverPersonalInfoFragment"
         android:label="Mis Datos"
-        tools:layout="@layout/profile_edit">
+        tools:layout="@layout/driver_personal_info">
 
         <argument
             android:name="role"

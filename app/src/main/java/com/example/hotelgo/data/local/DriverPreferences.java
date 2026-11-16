@@ -16,7 +16,43 @@ public final class DriverPreferences {
     /** true después del primer pedido de permiso: distingue "bloqueado" de "cerró el diálogo". */
     public static final String KEY_NOTIF_ASKED = "notif_asked";
 
+    // Sesión JWT y caché del perfil obtenido de la API REST
+    public static final String KEY_AUTH_TOKEN = "auth_token";
+    public static final String KEY_TAXISTA_ID = "taxista_id";
+    public static final String KEY_PROFILE_JSON = "profile_json";
+
     private DriverPreferences() {}
+
+    public static void saveAuthSession(Context context, String token, long taxistaId) {
+        prefs(context).edit()
+                .putString(KEY_AUTH_TOKEN, token)
+                .putLong(KEY_TAXISTA_ID, taxistaId)
+                .apply();
+    }
+
+    public static String getAuthToken(Context context) {
+        return prefs(context).getString(KEY_AUTH_TOKEN, null);
+    }
+
+    public static long getTaxistaId(Context context) {
+        return prefs(context).getLong(KEY_TAXISTA_ID, -1L);
+    }
+
+    public static void saveProfileJson(Context context, String json) {
+        prefs(context).edit().putString(KEY_PROFILE_JSON, json).apply();
+    }
+
+    public static String getProfileJson(Context context) {
+        return prefs(context).getString(KEY_PROFILE_JSON, null);
+    }
+
+    public static void clearAuthSession(Context context) {
+        prefs(context).edit()
+                .remove(KEY_AUTH_TOKEN)
+                .remove(KEY_TAXISTA_ID)
+                .remove(KEY_PROFILE_JSON)
+                .apply();
+    }
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
