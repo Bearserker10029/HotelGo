@@ -1,8 +1,13 @@
 package com.example.hotelgo.client.viewmodel;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -15,89 +20,248 @@ import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.TaxiApi;
+import com.example.hotelgo.network.ViajeMapper;
+import com.example.hotelgo.network.dto.CalificacionRequest;
+import com.example.hotelgo.network.dto.SolicitarViajeRequest;
+import com.example.hotelgo.network.dto.ViajeDto;
 
+import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+import retrofit2.Response;
 
 /**
- * Servicio de taxi activo del cliente. Se obtiene con alcance de Activity para que
- * Seguimiento, QR y Calificación compartan el mismo estado.
- * Mientras no exista la API REST, un hilo simula el avance de estados.
+ * Servicio de taxi activo del huésped. Se obtiene con alcance de Activity para que Seguimiento, QR y
+ * Calificación compartan el mismo estado.
+ *
+ * <p>El pedido, el seguimiento, la cancelación y la calificación van contra la API de gestión de taxistas:
+ * el servidor es la fuente de verdad y la app consulta su estado cada {@value #POLL_SECONDS} s.
+ * Mientras el lado del taxista siga leyendo Firestore, el pedido se replica allí (ver {@link ViajeFirestore}).</p>
  */
 public class ClientTaxiViewModel extends AndroidViewModel {
 
+    private static final long POLL_SECONDS = 5;
+
     private final MutableLiveData<TaxiService> service = new MutableLiveData<>();
+    private final MutableLiveData<String> message = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private boolean scanPending = false;
+    private final ScheduledExecutorService poller = Executors.newSingleThreadScheduledExecutor();
+    private ScheduledFuture<?> pollTask;
+    private final TaxiApi api;
 
     public ClientTaxiViewModel(@NonNull Application application) {
+        this(application, null);
+    }
+
+    @VisibleForTesting
+    ClientTaxiViewModel(@NonNull Application application, @Nullable TaxiApi api) {
         super(application);
+        this.api = api != null ? api : ApiClient.get();
     }
 
     public LiveData<TaxiService> getService() {
         return service;
     }
 
-    public void requestTaxi(Hotel hotel, Airport airport) {
+    /** Avisos para el usuario (errores de red, cancelación...). Se leen una sola vez con {@link #consumeMessage()}. */
+    public LiveData<String> getMessage() {
+        return message;
+    }
+
+    /** Deja un aviso para la siguiente pantalla (se muestra al volver a Reservas o al cerrar el seguimiento). */
+    public void postNotice(String text) {
+        message.setValue(text);
+    }
+
+    @Nullable
+    public String consumeMessage() {
+        String current = message.getValue();
+        message.setValue(null);
+        return current;
+    }
+
+    // ───────────────────────── Pedir el taxi ─────────────────────────
+
+    public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes) {
         TaxiService newService = TaxiRepository.newService(hotel, airport);
         newService.setGuestName(ProfileRepository.fullName(getApplication(), ProfileRepository.ROLE_CLIENT));
-        scanPending = false;
-        service.setValue(newService);
-        // Lab 6: el pedido queda en Firestore como SOLICITADO; el taxista lo verá en su lista de disponibles
-        ViajeFirestore.guardar(newService);
+        service.setValue(newService); // la pantalla de seguimiento muestra "Buscando taxista…" mientras responde el servidor
+
+        SolicitarViajeRequest request = new SolicitarViajeRequest();
+        request.codigoReserva = newService.getCode();
+        request.pasajero = newService.getGuestName();
+        request.hotelNombre = hotel.getName();
+        request.hotelDireccion = hotel.getAddress();
+        request.origenLatitud = hotel.getLatitude();
+        request.origenLongitud = hotel.getLongitude();
+        request.aeropuerto = airport.getName();
+        if (notes != null && !notes.trim().isEmpty()) request.notas = notes.trim();
+        if (airport.hasLocation()) {
+            request.destinoLatitud = airport.getLatitude();
+            request.destinoLongitud = airport.getLongitude();
+        }
 
         executor.execute(() -> {
-            if (!pause(3000)) return; // buscando taxista
-            TaxiRepository.assignDriver(newService);
-            newService.setEtaMinutes(8);
-            update(newService, TaxiService.ASIGNADO);
-            ClientNotifications.notify(getApplication(), AppNotification.TAXI,
-                    "Taxista asignado: " + newService.getDriverName(),
-                    newService.getVehicle() + " • " + newService.getPlate()
-                            + ". El hotel te envió el código QR del servicio.");
-
-            if (!pause(4000)) return;
-            newService.setEtaMinutes(4);
-            update(newService, TaxiService.EN_CAMINO);
-
-            if (!pause(5000)) return;
-            newService.setEtaMinutes(15);
-            update(newService, TaxiService.EN_TRASLADO);
+            try {
+                Response<ViajeDto> response = api.solicitarViaje(request).execute();
+                if (!response.isSuccessful() || response.body() == null) {
+                    fail(newService, messageFor(response.code(), "No se pudo pedir el taxi"));
+                    return;
+                }
+                ViajeMapper.aplicar(newService, response.body());
+                service.postValue(newService);
+                // Mientras la app del taxista lea Firestore, el pedido también queda allí con el mismo código
+                ViajeFirestore.guardar(newService);
+                startPolling();
+            } catch (IOException e) {
+                fail(newService, "Sin conexión con el servicio de taxis. Revisa tu internet e inténtalo de nuevo.");
+            }
         });
     }
 
-    /** FINALIZADO lo registra el taxista al leer el QR; aquí se simula esa lectura. */
-    public void simulateQrScan() {
+    // ───────────────────────── Seguimiento ─────────────────────────
+
+    private void startPolling() {
+        stopPolling();
+        pollTask = poller.scheduleWithFixedDelay(this::refresh, POLL_SECONDS, POLL_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private void stopPolling() {
+        if (pollTask != null) {
+            pollTask.cancel(false);
+            pollTask = null;
+        }
+    }
+
+    /** Consulta el estado al servidor. Un fallo de red se ignora: se reintenta en el siguiente ciclo. */
+    private void refresh() {
         TaxiService current = service.getValue();
-        if (current == null || !TaxiService.EN_TRASLADO.equals(current.getStatus()) || scanPending) return;
-        scanPending = true;
+        if (current == null || current.getServerId() == null) return;
+        try {
+            Response<ViajeDto> response = api.obtenerViaje(current.getServerId()).execute();
+            if (response.code() == 404) {
+                stopPolling();
+                message.postValue("Este servicio de taxi ya no existe");
+                service.postValue(null);
+                return;
+            }
+            if (!response.isSuccessful() || response.body() == null) return;
+
+            String before = current.getStatus();
+            boolean hadDriver = current.hasDriver();
+            ViajeMapper.aplicar(current, response.body());
+            service.postValue(current);
+            notifyChanges(current, before, hadDriver);
+            if (TaxiService.FINALIZADO.equals(current.getStatus()) || TaxiService.CANCELADO.equals(current.getStatus())) {
+                stopPolling();
+            }
+        } catch (IOException e) {
+            // sin red: se vuelve a intentar en 5 s
+        }
+    }
+
+    private void notifyChanges(TaxiService s, String statusBefore, boolean hadDriver) {
+        if (!hadDriver && s.hasDriver()) {
+            ClientNotifications.notify(getApplication(), AppNotification.TAXI,
+                    "Taxista asignado: " + s.getDriverName(),
+                    "Placa " + s.getPlate() + ". Entrégale el código QR al llegar al aeropuerto.");
+        } else if (!statusBefore.equals(s.getStatus()) && TaxiService.EN_CAMINO.equals(s.getStatus())) {
+            ClientNotifications.notify(getApplication(), AppNotification.TAXI,
+                    "Tu taxista va en camino", s.getDriverName() + " se dirige a " + s.getHotel().getName() + ".");
+        }
+    }
+
+    // ───────────────────────── Cancelar ─────────────────────────
+
+    /** Cancela el servicio (el servidor solo lo permite antes de que el taxista salga a recogerte). */
+    public void cancelTaxi() {
+        TaxiService current = service.getValue();
+        if (current == null || current.getServerId() == null) {
+            clear();
+            return;
+        }
         executor.execute(() -> {
-            if (!pause(5000)) return;
-            update(current, TaxiService.FINALIZADO);
+            try {
+                Response<ViajeDto> response = api.cancelarViaje(current.getServerId()).execute();
+                if (!response.isSuccessful()) {
+                    message.postValue(response.code() == 409
+                            ? "El taxista ya salió a recogerte: ya no se puede cancelar"
+                            : messageFor(response.code(), "No se pudo cancelar el servicio"));
+                    return;
+                }
+                stopPolling();
+                ViajeFirestore.actualizarEstado(current.getCode(), TaxiService.CANCELADO);
+                current.setStatus(TaxiService.CANCELADO);
+                service.postValue(current);
+            } catch (IOException e) {
+                message.postValue("Sin conexión: no se pudo cancelar el servicio");
+            }
+        });
+    }
+
+    // ───────────────────────── Calificar ─────────────────────────
+
+    /** Envía la calificación del taxista al servidor (una vez por servicio). */
+    public void rateDriver(int stars, @Nullable String comment) {
+        TaxiService current = service.getValue();
+        if (current == null || current.getDriverId() == null) return;
+        executor.execute(() -> {
+            try {
+                Response<Void> response = api.calificarTaxista(current.getDriverId(),
+                        new CalificacionRequest(stars, comment, current.getCode())).execute();
+                toastOnMain(response.isSuccessful()
+                        ? "¡Gracias por calificar a tu taxista!"
+                        : (response.code() == 409 ? "Ya calificaste este servicio" : "No se pudo enviar tu calificación"));
+            } catch (IOException e) {
+                toastOnMain("Sin conexión: no se pudo enviar tu calificación");
+            }
         });
     }
 
     public void clear() {
+        stopPolling();
         service.setValue(null);
     }
 
-    private void update(TaxiService s, String status) {
-        s.setStatus(status);
-        service.postValue(s);
+    // ───────────────────────── Auxiliares ─────────────────────────
+
+    /** La pantalla de calificación ya se cerró cuando llega la respuesta, así que el aviso va por el contexto de la app. */
+    private void toastOnMain(String text) {
+        new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(getApplication(), text, Toast.LENGTH_SHORT).show());
     }
 
-    private boolean pause(long millis) {
-        try {
-            Thread.sleep(millis);
-            return true;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
+    private void fail(TaxiService failed, String text) {
+        stopPolling();
+        message.postValue(text);
+        if (service.getValue() == failed) service.postValue(null);
+    }
+
+    private static String messageFor(int httpCode, String fallback) {
+        switch (httpCode) {
+            case 401:
+                return "Tu sesión venció. Cierra sesión y vuelve a entrar.";
+            case 403:
+                return "Tu cuenta no tiene permiso para pedir taxis";
+            case 409:
+                return "Ya tienes un servicio de taxi en curso para esta reserva";
+            case 400:
+                return "Los datos del pedido no son válidos";
+            default:
+                return fallback + " (código " + httpCode + ")";
         }
     }
 
     @Override
     protected void onCleared() {
+        stopPolling();
+        poller.shutdownNow();
         executor.shutdownNow();
     }
 }

@@ -1,8 +1,8 @@
 package com.example.hotelgo.model;
 
 /**
- * Servicio de taxi gratuito hotel → aeropuerto. Los datos del taxista vendrán
- * de la API REST de gestión de taxistas; por ahora son estáticos.
+ * Servicio de taxi gratuito hotel → aeropuerto. El estado y los datos del taxista los entrega la API REST
+ * de gestión de taxistas (ver {@code ViajeMapper}); los servicios de ejemplo del admin siguen siendo estáticos.
  */
 public class TaxiService {
     public static final String SOLICITADO = "SOLICITADO";
@@ -10,6 +10,8 @@ public class TaxiService {
     public static final String EN_CAMINO = "EN CAMINO";
     public static final String EN_TRASLADO = "EN TRASLADO";
     public static final String FINALIZADO = "FINALIZADO";
+    /** Fuera de la línea de tiempo: el huésped canceló antes de que el taxista saliera. */
+    public static final String CANCELADO = "CANCELADO";
 
     public static final String[] STATES = {SOLICITADO, ASIGNADO, EN_CAMINO, EN_TRASLADO, FINALIZADO};
 
@@ -19,14 +21,24 @@ public class TaxiService {
     private String status;
     private String guestName;
 
+    // Datos de la API (null hasta que el servidor responde)
+    private Long serverId;
+    private String qrCode;
+
     // Datos del taxista (null hasta que se asigna)
+    private Long driverId;
     private String driverName;
     private int driverPhotoRes;
+    private String driverPhotoUrl;
     private float driverRating;
     private String vehicle;
     private String plate;
     private String driverPhone;
     private int etaMinutes;
+
+    // Última ubicación real del taxista reportada por su app (null si aún no reporta)
+    private Double taxiLatitude;
+    private Double taxiLongitude;
 
     public TaxiService(String code, Hotel hotel, Airport airport) {
         this.code = code;
@@ -53,6 +65,8 @@ public class TaxiService {
 
     public boolean hasDriver() { return driverName != null; }
 
+    public boolean hasTaxiLocation() { return taxiLatitude != null && taxiLongitude != null; }
+
     public String getCode() { return code; }
     public Hotel getHotel() { return hotel; }
     public String getGuestName() { return guestName; }
@@ -60,12 +74,40 @@ public class TaxiService {
     public Airport getAirport() { return airport; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Long getServerId() { return serverId; }
+    public void setServerId(Long serverId) { this.serverId = serverId; }
+    public String getQrCode() { return qrCode; }
+    public void setQrCode(String qrCode) { this.qrCode = qrCode; }
+    public Long getDriverId() { return driverId; }
+    public void setDriverId(Long driverId) { this.driverId = driverId; }
     public String getDriverName() { return driverName; }
     public int getDriverPhotoRes() { return driverPhotoRes; }
+    public String getDriverPhotoUrl() { return driverPhotoUrl; }
+    public void setDriverPhotoUrl(String driverPhotoUrl) { this.driverPhotoUrl = driverPhotoUrl; }
     public float getDriverRating() { return driverRating; }
     public String getVehicle() { return vehicle; }
     public String getPlate() { return plate; }
     public String getDriverPhone() { return driverPhone; }
     public int getEtaMinutes() { return etaMinutes; }
     public void setEtaMinutes(int etaMinutes) { this.etaMinutes = etaMinutes; }
+    public Double getTaxiLatitude() { return taxiLatitude; }
+    public Double getTaxiLongitude() { return taxiLongitude; }
+    public void setTaxiLocation(Double latitude, Double longitude) {
+        this.taxiLatitude = latitude;
+        this.taxiLongitude = longitude;
+    }
+
+    /** Limpia los datos del taxista (el servidor devolvió el servicio sin conductor). */
+    public void clearDriver() {
+        driverId = null;
+        driverName = null;
+        driverPhotoUrl = null;
+        driverPhotoRes = 0;
+        driverRating = 0;
+        vehicle = null;
+        plate = null;
+        driverPhone = null;
+        taxiLatitude = null;
+        taxiLongitude = null;
+    }
 }
