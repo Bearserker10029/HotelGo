@@ -29,6 +29,7 @@ public final class DriverNotifications {
 
     private static final int ID_NEW_TRIP = 2001;
     private static final int ID_TRIP_FINISHED = 2002;
+    private static final int ID_TRIP_CANCELLED = 2003;
 
     private DriverNotifications() {}
 
@@ -58,6 +59,15 @@ public final class DriverNotifications {
         show(context, ID_NEW_TRIP, R.id.driverHomeFragment,
                 "Nueva solicitud de traslado",
                 guest + " • " + origin + " → " + destination + " (Ref: " + code + ")");
+    }
+
+    /** Tipos de aviso que llegan por push (FCM). Cada uno tiene su id: un aviso nuevo reemplaza al anterior. */
+    public enum PushKind { NEW_TRIP, CANCELLED }
+
+    /** Aviso recibido por push: el titulo y el cuerpo ya vienen redactados desde el servidor. */
+    public static void notifyFromPush(Context context, PushKind kind, String title, String message) {
+        show(context, kind == PushKind.NEW_TRIP ? ID_NEW_TRIP : ID_TRIP_CANCELLED,
+                R.id.driverHomeFragment, title, message);
     }
 
     public static void notifyTripFinished(Context context, String code, double amount) {

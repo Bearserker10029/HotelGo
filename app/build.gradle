@@ -41,6 +41,12 @@ android {
         viewBinding true
         buildConfig true
     }
+    testOptions {
+        unitTests {
+            // Robolectric necesita los recursos (R, manifest) para simular un Context real en la JVM
+            includeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -73,9 +79,13 @@ dependencies {
     implementation platform(libs.firebase.bom)
     implementation libs.firebase.firestore
     implementation libs.firebase.auth
+    implementation libs.firebase.messaging
     implementation libs.firebase.ui.auth
     testImplementation libs.junit
     testImplementation libs.okhttp.mockwebserver
+    testImplementation libs.mockito.core
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
     androidTestImplementation platform(libs.androidx.compose.bom)
     androidTestImplementation libs.androidx.compose.ui.test.junit4
     androidTestImplementation libs.androidx.espresso.core

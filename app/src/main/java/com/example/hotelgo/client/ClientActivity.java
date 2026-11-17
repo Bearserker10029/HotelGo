@@ -25,6 +25,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.push.PushRegistrar;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -81,6 +82,7 @@ public class ClientActivity extends AppCompatActivity {
         NotificationRepository.init(this); // también restaura las reservas guardadas
         CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);
+        PushRegistrar.registrar(this); // asocia este celular a la cuenta para recibir los avisos del taxi
         if (savedInstanceState == null) {
             // Lab 6: sube las reservas a Firestore (set con el código como id: no se duplican)
             ReservaFirestore.guardarTodas(ReservationRepository.getAll());

@@ -3,6 +3,7 @@ package com.example.hotelgo.network;
 import com.example.hotelgo.network.dto.AceptarRequest;
 import com.example.hotelgo.network.dto.CalificacionRequest;
 import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
+import com.example.hotelgo.network.dto.DispositivoRequest;
 import com.example.hotelgo.network.dto.FinalizarRequest;
 import com.example.hotelgo.network.dto.FirebaseLoginResponse;
 import com.example.hotelgo.network.dto.SolicitarViajeRequest;
@@ -14,6 +15,7 @@ import java.util.List;
 
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
@@ -70,4 +72,14 @@ public interface TaxiApi {
 
     @POST("api/taxistas/{id}/calificaciones")
     Call<Void> calificarTaxista(@Path("id") long id, @Body CalificacionRequest request);
+
+    // --- Notificaciones push ---
+
+    /** Asocia el token FCM de este celular a la cuenta de Firebase de quien llama. */
+    @POST("api/dispositivos")
+    Call<Void> registrarDispositivo(@Body DispositivoRequest request);
+
+    /** Al cerrar sesion: este celular deja de recibir las notificaciones de esa cuenta. */
+    @DELETE("api/dispositivos")
+    Call<Void> eliminarDispositivo(@Query("token") String token);
 }
