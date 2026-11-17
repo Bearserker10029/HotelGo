@@ -13,9 +13,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.AvailabilityRepository;
 import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Hotel;
 
 import java.text.Normalizer;
@@ -26,9 +29,11 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Buscador y filtros (Estrellas y Ciudad) compartidos por Inicio y Buscar. Los layouts client_search_bar y
- * client_filter_chips se incluyen en cada pantalla; cualquier cambio vuelve a calcular la lista con
+ * Buscador y filtros (Fechas, Estrellas y Ciudad) compartidos por Inicio y Buscar. Los layouts client_search_bar
+ * y client_filter_chips se incluyen en cada pantalla; cualquier cambio vuelve a calcular la lista con
  * {@link HotelRepository#getSearchResults()} y se la entrega al listener.
+ * Las fechas se eligen al inicio: con ellas solo quedan los hoteles que tienen alguna habitación libre esas
+ * noches para los huéspedes indicados (consulta la ocupación real en Firestore).
  */
 public final class HotelSearchBinder {
 
@@ -44,6 +49,8 @@ public final class HotelSearchBinder {
     private String query = "";
     private float minRating = 0f;
     private String city = null;
+    /** Reacciona a fechas, huéspedes, ocupación y habitaciones nuevas mientras la pantalla está visible. */
+    private final Runnable onDataChanged = this::refreshFromData;
 
     private HotelSearchBinder(View root, Listener listener) {
         this.root = root;
@@ -79,10 +86,51 @@ public final class HotelSearchBinder {
             return false;
         });
 
+        root.findViewById(R.id.chipDates).setOnClickListener(v -> elegirFechas());
+        root.findViewById(R.id.chipDates).setOnLongClickListener(v -> {
+            if (!SearchCriteria.hasDates()) return false;
+            SearchCriteria.clearDates(); // mantener presionado: quitar las fechas y ver todos los hoteles
+            return true;
+        });
         root.findViewById(R.id.chipRating).setOnClickListener(this::elegirEstrellas);
         root.findViewById(R.id.chipCity).setOnClickListener(this::elegirCiudad);
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) { escuchar(); }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { dejarDeEscuchar(); }
+        });
+        if (root.isAttachedToWindow()) escuchar();
         pintarChips();
         aplicar();
+    }
+
+    private void escuchar() {
+        SearchCriteria.addListener(onDataChanged);
+        AvailabilityRepository.addListener(onDataChanged);
+        RoomRepository.addListener(onDataChanged);
+        refreshFromData();
+    }
+
+    private void dejarDeEscuchar() {
+        SearchCriteria.removeListener(onDataChanged);
+        AvailabilityRepository.removeListener(onDataChanged);
+        RoomRepository.removeListener(onDataChanged);
+    }
+
+    private void refreshFromData() {
+        root.post(() -> {
+            if (SearchCriteria.hasDates()) {
+                AvailabilityRepository.request(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut());
+            }
+            pintarChips();
+            aplicar();
+        });
+    }
+
+    private void elegirFechas() {
+        Context context = root.getContext();
+        if (context instanceof FragmentActivity) {
+            StayDatesPicker.show(((FragmentActivity) context).getSupportFragmentManager(), null);
+        }
     }
 
     private void elegirEstrellas(View anchor) {
@@ -118,6 +166,10 @@ public final class HotelSearchBinder {
     }
 
     private void pintarChips() {
+        boolean conFechas = SearchCriteria.hasDates();
+        pintar(R.id.chipDates, R.id.tvChipDates, conFechas, conFechas ? SearchCriteria.datesLabel() : "Fechas");
+        ((android.widget.ImageView) root.findViewById(R.id.imgChipDates)).setColorFilter(ContextCompat.getColor(
+                root.getContext(), conFechas ? R.color.hg_orange : R.color.hg_gold_dark));
         pintar(R.id.chipRating, R.id.tvChipRating, minRating > 0f,
                 minRating > 0f ? String.format(Locale.US, "★ %.1f+", minRating) : "Estrellas");
         pintar(R.id.chipCity, R.id.tvChipCity, city != null, city != null ? city : "Ciudad");
@@ -141,10 +193,21 @@ public final class HotelSearchBinder {
             if (!q.isEmpty() && !(normalizar(h.getName()).contains(q)
                     || normalizar(h.getCity()).contains(q)
                     || normalizar(h.getAddress()).contains(q))) continue;
+            if (!tieneDisponibilidad(h)) continue;
             resultados.add(h);
         }
-        boolean activo = !q.isEmpty() || minRating > 0f || city != null;
+        boolean activo = !q.isEmpty() || minRating > 0f || city != null || SearchCriteria.hasDates();
         listener.onResultados(resultados, activo, city);
+    }
+
+    /**
+     * Con fechas elegidas, el hotel debe tener al menos una habitación libre todas esas noches para los
+     * huéspedes indicados. Mientras llega la consulta (o si no hay red) no se filtra.
+     */
+    private static boolean tieneDisponibilidad(Hotel h) {
+        if (!SearchCriteria.hasDates()) return true;
+        if (!AvailabilityRepository.isReady(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut())) return true;
+        return !AvailabilityRepository.freeRooms(h.getId(), SearchCriteria.getTotalGuests()).isEmpty();
     }
 
     /** Minúsculas y sin tildes: "cusco" encuentra "Cusco" y "peru" encuentra "Perú". */

@@ -20,6 +20,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.PaymentMethodAdapter;
 import com.example.hotelgo.data.PaymentRepository;
+import com.example.hotelgo.util.CardExpiryFormatter;
+
+import java.time.YearMonth;
 
 public class PaymentMethodsFragment extends Fragment {
     @Nullable
@@ -53,7 +56,8 @@ public class PaymentMethodsFragment extends Fragment {
         int padding = Math.round(20 * getResources().getDisplayMetrics().density);
         fields.setPadding(padding, 0, padding, 0);
         EditText number = field("Número de tarjeta", InputType.TYPE_CLASS_NUMBER);
-        EditText expiry = field("Vencimiento (MM/AA)", InputType.TYPE_CLASS_TEXT);
+        EditText expiry = field("Vencimiento (MM/AA)", InputType.TYPE_CLASS_NUMBER);
+        CardExpiryFormatter.attach(expiry); // la "/" aparece sola al escribir el mes
         EditText cvv = field("CVV", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         fields.addView(number);
         fields.addView(expiry);
@@ -67,6 +71,11 @@ public class PaymentMethodsFragment extends Fragment {
                     String digits = number.getText().toString().replaceAll("\\D", "");
                     if (digits.length() < 12 || digits.length() > 19) {
                         Toast.makeText(requireContext(), "Revisa el número de tarjeta", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String expiryError = CardExpiryFormatter.validate(expiry.getText().toString(), YearMonth.now());
+                    if (expiryError != null) {
+                        Toast.makeText(requireContext(), expiryError, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     PaymentRepository.add(digits);

@@ -48,7 +48,14 @@ public class SearchResultsFragment extends Fragment {
         results.setAdapter(adapter);
         HotelSearchBinder.bind(view, (hotels, active, city) -> {
             adapter.setItems(hotels);
-            count.setText(hotels.size() + (hotels.size() == 1 ? " ALOJAMIENTO ENCONTRADO" : " ALOJAMIENTOS ENCONTRADOS"));
+            // Con fechas, la lista ya son solo los hoteles con habitaciones libres esas noches
+            count.setText(hotels.size() + (SearchCriteria.hasDates()
+                    ? (hotels.size() == 1 ? " ALOJAMIENTO CON DISPONIBILIDAD" : " ALOJAMIENTOS CON DISPONIBILIDAD")
+                    : (hotels.size() == 1 ? " ALOJAMIENTO ENCONTRADO" : " ALOJAMIENTOS ENCONTRADOS")));
+            empty.setText(SearchCriteria.hasDates()
+                    ? "Ningún hotel tiene habitaciones libres para " + SearchCriteria.datesLabel() + " y "
+                      + SearchCriteria.guestsLabel() + ". Prueba con otras fechas."
+                    : "No encontramos alojamientos con esos filtros.");
             title.setText(city != null ? city : "Alojamientos disponibles");
             empty.setVisibility(hotels.isEmpty() ? View.VISIBLE : View.GONE);
         });

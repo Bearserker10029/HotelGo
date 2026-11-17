@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelAdapter;
 import com.example.hotelgo.client.HotelSearchBinder;
+import com.example.hotelgo.client.SearchCriteria;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.ProfileRepository;
@@ -61,7 +62,11 @@ public class HomeFragment extends Fragment {
         HotelSearchBinder.bind(view, (resultados, activo, ciudad) -> {
             busquedaActiva = activo;
             adapter.setItems(activo ? resultados : HotelRepository.getFeatured());
-            tvTitle.setText(activo ? resultados.size() + (resultados.size() == 1 ? " resultado" : " resultados") : "Hoteles Destacados");
+            tvTitle.setText(!activo ? "Hoteles Destacados"
+                    : SearchCriteria.hasDates()
+                    ? resultados.size() + (resultados.size() == 1 ? " hotel disponible" : " hoteles disponibles")
+                      + " • " + SearchCriteria.datesLabel()
+                    : resultados.size() + (resultados.size() == 1 ? " resultado" : " resultados"));
             tvEmpty.setVisibility(activo && resultados.isEmpty() ? View.VISIBLE : View.GONE);
         });
 

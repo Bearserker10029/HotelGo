@@ -34,6 +34,12 @@ public final class SearchCriteria {
         checkOut = to;
         changed();
     }
+    public static boolean hasDates() { return checkIn != null && checkOut != null; }
+    public static void clearDates() {
+        checkIn = null;
+        checkOut = null;
+        changed();
+    }
     public static void setGuests(int adultCount, int childCount, int petCount) {
         adults = Math.max(1, Math.min(20, adultCount));
         children = Math.max(0, Math.min(20, childCount));

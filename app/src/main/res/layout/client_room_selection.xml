@@ -82,6 +82,17 @@
             android:paddingTop="18dp"
             android:paddingBottom="20dp">
 
+            <TextView
+                android:id="@+id/tvRoomsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="24dp"
+                android:paddingBottom="24dp"
+                android:textColor="@color/hg_gray_nav"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvRooms"
                 android:layout_width="match_parent"

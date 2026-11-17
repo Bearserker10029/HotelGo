@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.client.SearchCriteria;
+import com.example.hotelgo.client.StayDatesPicker;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -68,22 +69,7 @@ public class SearchPreferencesFragment extends Fragment {
     }
 
     private void showDatePicker(TextView label) {
-        MaterialDatePicker.Builder<Pair<Long, Long>> builder = MaterialDatePicker.Builder.dateRangePicker()
-                .setTitleText("Fechas de tu estadía")
-                .setCalendarConstraints(new CalendarConstraints.Builder()
-                        .setValidator(DateValidatorPointForward.from(toUtc(LocalDate.now()))).build());
-        if (SearchCriteria.getCheckIn() != null) {
-            builder.setSelection(new Pair<>(toUtc(SearchCriteria.getCheckIn()), toUtc(SearchCriteria.getCheckOut())));
-        }
-        MaterialDatePicker<Pair<Long, Long>> picker = builder.build();
-        picker.addOnPositiveButtonClickListener(selection -> {
-            LocalDate from = fromUtc(selection.first);
-            LocalDate to = fromUtc(selection.second);
-            if (!to.isAfter(from)) to = from.plusDays(1);
-            SearchCriteria.setDates(from, to);
-            label.setText(SearchCriteria.datesLabel());
-        });
-        picker.show(getParentFragmentManager(), "searchStayDates");
+        StayDatesPicker.show(getParentFragmentManager(), () -> label.setText(SearchCriteria.datesLabel()));
     }
 
     private static long toUtc(LocalDate date) { return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(); }
