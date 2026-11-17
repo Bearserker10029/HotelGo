@@ -31,11 +31,8 @@ public class RoomSelectionFragment extends Fragment {
     public static final String ARG_CHECK_IN = "checkInEpochDay";
     public static final String ARG_CHECK_OUT = "checkOutEpochDay";
 
-    private static final int DEFAULT_NIGHTS = 3;
-
-    // Se conservan mientras el fragment siga en el back stack (volver desde Confirmar)
-    private LocalDate checkIn = LocalDate.now().plusDays(7);
-    private LocalDate checkOut = checkIn.plusDays(DEFAULT_NIGHTS);
+    private LocalDate checkIn;
+    private LocalDate checkOut;
 
     private TextView tvStayDates;
 
@@ -50,6 +47,8 @@ public class RoomSelectionFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        checkIn = com.example.hotelgo.client.SearchCriteria.getCheckIn();
+        checkOut = com.example.hotelgo.client.SearchCriteria.getCheckOut();
         tvStayDates = view.findViewById(R.id.tvStayDates);
         showDates();
 
@@ -60,8 +59,17 @@ public class RoomSelectionFragment extends Fragment {
 
         RecyclerView rv = view.findViewById(R.id.rvRooms);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        int hotelId = getArguments() != null ? getArguments().getInt(HotelDetailFragment.ARG_HOTEL_ID, 1) : 1;
-        rv.setAdapter(new RoomAdapter(RoomRepository.getRooms(hotelId), room -> {
+        int hotelId = getArguments() != null ? getArguments().getInt(HotelDetailFragment.ARG_HOTEL_ID, 0) : 0;
+        java.util.List<com.example.hotelgo.model.Room> available = new java.util.ArrayList<>();
+        for (com.example.hotelgo.model.Room room : RoomRepository.getRooms(hotelId)) {
+            if (room.getGuests() >= com.example.hotelgo.client.SearchCriteria.getTotalGuests()) available.add(room);
+        }
+        rv.setAdapter(new RoomAdapter(available, room -> {
+            if (checkIn == null || checkOut == null) {
+                android.widget.Toast.makeText(requireContext(), "Elige primero el rango de fechas", android.widget.Toast.LENGTH_LONG).show();
+                showDatePicker();
+                return;
+            }
             Bundle args = new Bundle();
             args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotelId);
             args.putInt(ConfirmReservationFragment.ARG_ROOM_ID, room.getId());
@@ -78,11 +86,13 @@ public class RoomSelectionFragment extends Fragment {
                 .setValidator(DateValidatorPointForward.from(toUtcMillis(LocalDate.now())))
                 .build();
 
-        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
+        MaterialDatePicker.Builder<Pair<Long, Long>> builder = MaterialDatePicker.Builder.dateRangePicker()
                 .setTitleText("Fechas de tu estadía")
-                .setSelection(new Pair<>(toUtcMillis(checkIn), toUtcMillis(checkOut)))
-                .setCalendarConstraints(constraints)
-                .build();
+                .setCalendarConstraints(constraints);
+        if (checkIn != null && checkOut != null) {
+            builder.setSelection(new Pair<>(toUtcMillis(checkIn), toUtcMillis(checkOut)));
+        }
+        MaterialDatePicker<Pair<Long, Long>> picker = builder.build();
 
         picker.addOnPositiveButtonClickListener(selection -> {
             LocalDate from = fromUtcMillis(selection.first);
@@ -96,6 +106,10 @@ public class RoomSelectionFragment extends Fragment {
     }
 
     private void showDates() {
+        if (checkIn == null || checkOut == null) {
+            tvStayDates.setText("Elige tus fechas");
+            return;
+        }
         int nights = (int) (checkOut.toEpochDay() - checkIn.toEpochDay());
         tvStayDates.setText(Reservation.formatRange(checkIn, checkOut)
                 + " (" + nights + (nights == 1 ? " noche)" : " noches)"));

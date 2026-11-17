@@ -11,6 +11,7 @@ public class HabitacionDto {
     private int ninos;
     private int area;
     private long actualizadoEn;
+    private int hotelId;
 
     public HabitacionDto() {
     }
@@ -39,4 +40,6 @@ public class HabitacionDto {
 
     public long getActualizadoEn() { return actualizadoEn; }
     public void setActualizadoEn(long actualizadoEn) { this.actualizadoEn = actualizadoEn; }
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
 }

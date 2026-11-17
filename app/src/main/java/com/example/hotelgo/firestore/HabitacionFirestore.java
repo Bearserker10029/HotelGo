@@ -28,6 +28,7 @@ public final class HabitacionFirestore {
         dto.setAdultos(room.getAdultos());
         dto.setNinos(room.getNinos());
         dto.setArea(room.getArea());
+        dto.setHotelId(room.getHotelId());
         dto.setActualizadoEn(System.currentTimeMillis());
 
         FirebaseFirestore.getInstance().collection(COLECCION)

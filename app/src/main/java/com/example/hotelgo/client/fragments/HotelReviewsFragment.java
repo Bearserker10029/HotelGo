@@ -54,7 +54,10 @@ public class HotelReviewsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments();
-        Hotel hotel = HotelRepository.findById(args != null ? args.getInt(HotelDetailFragment.ARG_HOTEL_ID, 1) : 1);
+        Hotel hotel = HotelRepository.findById(args != null ? args.getInt(HotelDetailFragment.ARG_HOTEL_ID, 0) : 0);
+        if (hotel == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         reviews = ReviewRepository.getReviews(hotel.getId());
 
         ((TextView) view.findViewById(R.id.tvReviewsHotel)).setText(hotel.getName());

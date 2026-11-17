@@ -108,6 +108,11 @@ public final class DriverPreferences {
     public static final String KEY_TRIP_ORIGIN_LNG = "trip_origin_lng";
     public static final String KEY_TRIP_DEST_LAT = "trip_dest_lat";
     public static final String KEY_TRIP_DEST_LNG = "trip_dest_lng";
+    public static final String KEY_TRIP_SCHEDULE = "trip_schedule";
+    public static final String KEY_TRIP_GUEST_PHOTO = "trip_guest_photo";
+    public static final String KEY_TRIP_PASSENGERS = "trip_passengers";
+    public static final String KEY_TRIP_CHILDREN = "trip_children";
+    public static final String KEY_TRIP_PETS = "trip_pets";
 
     public static void saveActiveTrip(Context context, ViajeDto dto) {
         if (dto == null) return;
@@ -131,6 +136,11 @@ public final class DriverPreferences {
             editor.putString(KEY_TRIP_DEST_LAT, String.valueOf(dto.destinoLatitud));
             editor.putString(KEY_TRIP_DEST_LNG, String.valueOf(dto.destinoLongitud));
         }
+        editor.putString(KEY_TRIP_SCHEDULE, dto.fechaHoraProgramada != null ? dto.fechaHoraProgramada : "")
+                .putString(KEY_TRIP_GUEST_PHOTO, dto.pasajeroFotoUrl != null ? dto.pasajeroFotoUrl : "")
+                .putInt(KEY_TRIP_PASSENGERS, dto.cantidadPasajeros != null ? dto.cantidadPasajeros : 1)
+                .putInt(KEY_TRIP_CHILDREN, dto.cantidadNinos != null ? dto.cantidadNinos : 0)
+                .putInt(KEY_TRIP_PETS, dto.cantidadMascotas != null ? dto.cantidadMascotas : 0);
         editor.apply();
     }
 
@@ -181,6 +191,11 @@ public final class DriverPreferences {
                 .remove(KEY_TRIP_ORIGIN_LNG)
                 .remove(KEY_TRIP_DEST_LAT)
                 .remove(KEY_TRIP_DEST_LNG)
+                .remove(KEY_TRIP_SCHEDULE)
+                .remove(KEY_TRIP_GUEST_PHOTO)
+                .remove(KEY_TRIP_PASSENGERS)
+                .remove(KEY_TRIP_CHILDREN)
+                .remove(KEY_TRIP_PETS)
                 .apply();
     }
 }

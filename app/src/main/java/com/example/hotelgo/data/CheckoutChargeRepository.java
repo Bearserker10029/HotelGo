@@ -28,15 +28,6 @@ public class CheckoutChargeRepository {
     private static final ExecutorService writer = Executors.newSingleThreadExecutor();
     private static Context appContext;
 
-    static {
-        checkouts.add(new PendingCheckout(1, "Ana Castillo", "Hab. 202 • Deluxe Vista", "HG-40014", 1345.20,
-                "Mastercard •••• 5555", true, 4,
-                "Muy buena atención. La ducha tardaba en calentar por las mañanas."));
-        checkouts.add(new PendingCheckout(2, "Roberto Díaz", "Hab. 103 • Simple", "HG-40021", 283.20,
-                "Visa •••• 1881", false, 0, null));
-        checkouts.add(new PendingCheckout(3, "Camila Torres", "Hab. 108 • Estándar", "HG-40035", 590.40,
-                "Visa •••• 9012", false, 0, null));
-    }
 
     /** Restaura los checkouts guardados (o guarda la semilla la primera vez). Idempotente. */
     public static synchronized void init(Context context) {

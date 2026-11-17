@@ -43,8 +43,10 @@ public final class ClientStatsRepository {
 
     /** Total pagado por una reserva: noches × precio de la habitación + IGV. */
     public static double totalOf(Reservation reservation) {
-        double pricePerNight = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId())
-                .getPricePerNight();
+        if (reservation.getTotal() > 0) return reservation.getTotal();
+        com.example.hotelgo.model.Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+        if (room == null) return 0;
+        double pricePerNight = room.getPricePerNight();
         return pricePerNight * reservation.getNights() * (1 + IGV_RATE);
     }
 
@@ -86,7 +88,8 @@ public final class ClientStatsRepository {
 
         Series series = new Series();
         for (Map.Entry<Integer, Integer> entry : sorted) {
-            series.labels.add(HotelRepository.findById(entry.getKey()).getName());
+            com.example.hotelgo.model.Hotel hotel = HotelRepository.findById(entry.getKey());
+            series.labels.add(hotel != null ? hotel.getName() : "Hotel no disponible");
             series.values.add(entry.getValue().floatValue());
         }
         return series;

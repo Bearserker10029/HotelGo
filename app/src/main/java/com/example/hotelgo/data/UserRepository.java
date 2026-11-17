@@ -49,37 +49,7 @@ public class UserRepository {
     }
 
     // Mutable: el CRUD agrega y elimina administradores
-    private static final List<User> usuarios = new ArrayList<>(Arrays.asList(
-            new User(1, "Rodrigo Huamán", "rodrigo@email.com", User.ROL_CLIENTE, true,
-                    null, "12 Mar 2025", "Hace 2 horas"),
-            new User(2, "Carmen Solís", "carmen@kunturwasi.com", User.ROL_ADMIN, true,
-                    "Kuntur Wasi Boutique", "20 Ene 2024", "Hace 5 minutos"),
-            new User(3, "Carlos Quispe", "carlos.q@email.com", User.ROL_TAXISTA, true,
-                    null, "05 Jun 2025", "Hace 1 hora"),
-            new User(4, "Lucía Fernández", "lucia.f@email.com", User.ROL_CLIENTE, true,
-                    null, "28 Jul 2025", "Ayer"),
-            new User(5, "Manuel Torres", "manuel.t@email.com", User.ROL_ADMIN, false,
-                    "Tierra Viva Piura", "14 Nov 2024", "Hace 3 semanas"),
-            new User(6, "Rosa Mamani", "rosa.m@email.com", User.ROL_CLIENTE, true,
-                    null, "02 Sep 2026", "Hace 4 días"),
-            new User(7, "Miguel Condori", "miguel.c@email.com", User.ROL_TAXISTA, true,
-                    null, "18 Feb 2025", "Hace 30 minutos"),
-            new User(8, "Rosa Huamán", "rosa.h@email.com", User.ROL_TAXISTA, true,
-                    null, "09 Abr 2025", "Hace 3 horas"),
-            new User(9, "Andrea Salas", "andrea.s@email.com", User.ROL_CLIENTE, true,
-                    null, "21 Ago 2026", "Hace 1 día"),
-            new User(10, "Jorge Paredes", "jorge@libertador.com", User.ROL_ADMIN, true,
-                    "Libertador Lago Titicaca", "03 Mar 2025", "Hace 2 horas"),
-            new User(11, "Valeria Quispe", "valeria.q@email.com", User.ROL_CLIENTE, false,
-                    null, "15 Jun 2026", "Hace 2 meses"),
-            new User(12, "Luis Camacho", "luis@paracasbay.com", User.ROL_ADMIN, true,
-                    "Paracas Bay Resort", "27 Oct 2025", "Ayer"),
-            // Administradores libres de prueba (hotelAsignado en null)
-            new User(13, "Ricardo Mendoza", "ricardo.m@email.com", User.ROL_ADMIN, true,
-                    null, "18 Oct 2026", "Hace 1 hora"),
-            new User(14, "Valeria Benavides", "valeria.b@email.com", User.ROL_ADMIN, true,
-                    null, "19 Oct 2026", "Hace 15 min")
-    ));
+    private static final List<User> usuarios = new ArrayList<>();
 
     /** Restaura los administradores guardados y los cambios de estado. Idempotente. */
     public static synchronized void init(Context context) {
@@ -292,8 +262,7 @@ public class UserRepository {
     }
 
     public static synchronized User findById(int id) {
-        User u = findByIdOrNull(id);
-        return u != null ? u : usuarios.get(0);
+        return findByIdOrNull(id);
     }
 
     public static synchronized User findByIdOrNull(int id) {

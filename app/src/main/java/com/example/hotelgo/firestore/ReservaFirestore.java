@@ -26,7 +26,8 @@ public final class ReservaFirestore {
         ReservaDto dto = new ReservaDto();
         dto.setCodigo(r.getCode());
         dto.setHotelId(r.getHotelId());
-        dto.setHotel(HotelRepository.findById(r.getHotelId()).getName());
+        com.example.hotelgo.model.Hotel hotel = HotelRepository.findById(r.getHotelId());
+        dto.setHotel(hotel != null ? hotel.getName() : "");
         dto.setHabitacionId(r.getRoomId());
         dto.setHuespedes(r.getGuests());
         dto.setEstado(r.getStatus());

@@ -174,4 +174,18 @@
             app:argType="string" />
     </fragment>
 
+    <fragment
+        android:id="@+id/adminPoliciesFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminPoliciesFragment"
+        android:label="Políticas y accesibilidad"
+        tools:layout="@layout/admin_policies" />
+
+    <fragment
+        android:id="@+id/supportInfoFragment"
+        android:name="com.example.hotelgo.common.SupportInfoFragment"
+        android:label="Información"
+        tools:layout="@layout/common_support_info">
+        <argument android:name="section" app:argType="string" />
+    </fragment>
+
 </navigation>

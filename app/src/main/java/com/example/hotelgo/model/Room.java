@@ -9,6 +9,7 @@ public class Room {
     private int adultos;
     private int ninos;
     private int area;
+    private int hotelId;
 
     // Client fields
     private int id;
@@ -56,6 +57,16 @@ public class Room {
     public int getAdultos() { return adultos; }
     public int getNinos() { return ninos; }
     public int getArea() { return area; }
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
+    public void setClientData(int id, String name, double price, int guests, String beds, int imageRes) {
+        this.id = id;
+        this.name = name;
+        this.pricePerNight = price;
+        this.guests = guests;
+        this.beds = beds;
+        this.imageRes = imageRes;
+    }
 
     /** Ej. "2 adultos y 1 niño". */
     public String getCapacidad() {

@@ -48,54 +48,7 @@ public class NotificationRepository {
     private static Context appContext;
 
     static {
-        Reservation current = ReservationRepository.findById(1);
-        Reservation past = ReservationRepository.findById(2);
-        String pastDate = Reservation.formatLong(past.getCheckOutDate()).substring(5);
-        Reservation mancora = ReservationRepository.findById(4);
-        Reservation cancelada = ReservationRepository.findById(7);
-        Reservation barranco = ReservationRepository.findById(6);
-        Reservation titicaca = ReservationRepository.findById(8);
-
-        notifications.add(new AppNotification(9, AppNotification.CHAT, "Nuevo mensaje de Máncora Beach Resort",
-                "¡Hola! ¿Desea que le reservemos una clase de surf para el día de su llegada?",
-                "Hace 2 h", false).forReservation(mancora.getCode()));
-        notifications.add(new AppNotification(4, AppNotification.CHAT, "Nuevo mensaje de Kuntur Wasi Boutique",
-                "¡Bienvenido! Su habitación estará lista desde las 13:00. Cualquier consulta, escríbanos por aquí.",
-                "Ayer, 18:42", false).forReservation(current.getCode()));
-        notifications.add(new AppNotification(3, AppNotification.RESERVATION, "Reserva confirmada",
-                "Tu reserva " + current.getCode() + " en Kuntur Wasi Boutique (" + current.getDateRange()
-                        + ") está confirmada. Ya puedes chatear con el hotel.",
-                Reservation.formatLong(current.getCheckInDate().minusDays(5)).substring(5), true));
-        notifications.add(new AppNotification(2, AppNotification.EXTRA_CHARGE, "Cargo adicional • S/ 60.00",
-                "Tierra Viva Cusco registró un cargo adicional. Motivo: toalla manchada. Observación: mancha de tinte irrecuperable.",
-                pastDate, true));
-        notifications.add(new AppNotification(1, AppNotification.CHARGE, "Cobro realizado • S/ 283.20",
-                "Tierra Viva Cusco cobró S/ 283.20 a tu Visa •••• 4242 por tu estadía del " + past.getDateRange() + ".",
-                pastDate, true));
-        // Anteriores (ya leídas)
-        notifications.add(new AppNotification(5, AppNotification.RESERVATION, "Reserva confirmada",
-                "Tu reserva " + mancora.getCode() + " en Máncora Beach Resort (" + mancora.getDateRange() + ") está confirmada.",
-                Reservation.formatLong(LocalDate.now().minusDays(38)).substring(5), true));
-        notifications.add(new AppNotification(6, AppNotification.RESERVATION, "Reserva cancelada",
-                "Cancelaste tu reserva " + cancelada.getCode() + " en Mirador de los Apus (" + cancelada.getDateRange() + ").",
-                Reservation.formatLong(cancelada.getCheckInDate().minusDays(4)).substring(5), true));
-        notifications.add(new AppNotification(7, AppNotification.CHARGE, "Cobro realizado • S/ 2,548.80",
-                "Hotel B Barranco cobró S/ 2,548.80 a tu Mastercard •••• 5555 por tu estadía del " + barranco.getDateRange() + ".",
-                Reservation.formatLong(barranco.getCheckOutDate()).substring(5), true));
-        notifications.add(new AppNotification(8, AppNotification.TAXI, "Servicio de taxi finalizado",
-                "Llegaste al Aeropuerto Internacional Jorge Chávez. ¡Buen viaje! Recuerda calificar a tu taxista.",
-                Reservation.formatLong(barranco.getCheckOutDate()).substring(5), true));
-        notifications.add(new AppNotification(10, AppNotification.CHARGE, "Cobro realizado • S/ 1,115.10",
-                "Libertador Lago Titicaca cobró S/ 1,115.10 a tu Visa •••• 4242 por tu estadía del " + titicaca.getDateRange() + ".",
-                Reservation.formatLong(titicaca.getCheckOutDate()).substring(5), true));
-        notifications.add(new AppNotification(11, AppNotification.RESERVATION, "Recordatorio de check-in",
-                "Mañana es tu check-in en Kuntur Wasi Boutique. Recuerda llevar tu DNI o pasaporte.",
-                Reservation.formatLong(current.getCheckInDate().minusDays(1)).substring(5), true));
-        notifications.add(new AppNotification(12, AppNotification.TAXI, "Taxi asignado",
-                "Tu taxista Carlos Quispe (Toyota Yaris Blanco, V2C-452) llegará en 4 minutos.",
-                Reservation.formatLong(current.getCheckInDate().minusDays(2)).substring(5), true));
-        // Valor inicial por constructor: el bloque estático puede ejecutarse fuera del hilo principal
-        unreadCount = new MutableLiveData<>(countUnread());
+        unreadCount = new MutableLiveData<>(0);
     }
 
     /** Restaura lo guardado. Idempotente: solo la primera llamada lee los archivos. */

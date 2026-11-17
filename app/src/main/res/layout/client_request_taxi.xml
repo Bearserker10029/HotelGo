@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -86,7 +86,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Tu reserva superó el monto mínimo del hotel (S/ 800.00)"
+                        tools:text="Tu reserva superó el monto mínimo del hotel (S/ 800.00)"
                         android:textColor="@color/hg_badge_green_bg"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -150,7 +150,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Kuntur Wasi Boutique"
+                        tools:text="Kuntur Wasi Boutique"
                         android:textColor="@color/hg_ink"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -159,7 +159,7 @@
                         android:id="@+id/tvOriginAddress"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Calle Palacio 123, Cusco"
+                        tools:text="Calle Palacio 123, Cusco"
                         android:textColor="@color/hg_gray"
                         android:textSize="12sp" />
 
@@ -178,7 +178,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="Aeropuerto Internacional Alejandro Velasco Astete"
+                        tools:text="Aeropuerto Internacional Alejandro Velasco Astete"
                         android:textColor="@color/hg_ink"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -262,6 +262,19 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:nestedScrollingEnabled="false" />
+
+            <TextView
+                android:id="@+id/btnTaxiSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_input_box"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:text="Elegir fecha y hora del viaje"
+                android:textColor="@color/hg_ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <!-- Notas para el conductor -->
             <TextView

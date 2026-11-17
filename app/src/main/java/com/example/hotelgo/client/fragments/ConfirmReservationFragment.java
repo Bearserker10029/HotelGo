@@ -4,123 +4,179 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.PaymentMethodAdapter;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.client.ClientNotifications;
+import com.example.hotelgo.client.SearchCriteria;
+import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.model.PriceLine;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class ConfirmReservationFragment extends Fragment {
-
     public static final String ARG_ROOM_ID = "roomId";
-
     private static final double IGV_RATE = 0.18;
 
-    @Nullable
-    @Override
+    @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle state) {
         return inflater.inflate(R.layout.client_confirm_reservation, container, false);
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
         Bundle args = getArguments();
-        Hotel hotel = HotelRepository.findById(args != null ? args.getInt(HotelDetailFragment.ARG_HOTEL_ID, 1) : 1);
-        Room room = RoomRepository.findById(hotel.getId(), args != null ? args.getInt(ARG_ROOM_ID, 1) : 1);
+        int hotelId = args != null ? args.getInt(HotelDetailFragment.ARG_HOTEL_ID, 0) : 0;
+        int roomId = args != null ? args.getInt(ARG_ROOM_ID, 0) : 0;
+        Hotel hotel = HotelRepository.findById(hotelId);
+        Room room = RoomRepository.findById(hotelId, roomId);
+        if (hotel == null || room == null || args == null
+                || !args.containsKey(RoomSelectionFragment.ARG_CHECK_IN)
+                || !args.containsKey(RoomSelectionFragment.ARG_CHECK_OUT)) {
+            Toast.makeText(requireContext(), "Selecciona fechas y una habitación disponible", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
+        LocalDate checkIn = LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_IN));
+        LocalDate checkOut = LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_OUT));
+        int nights = (int) (checkOut.toEpochDay() - checkIn.toEpochDay());
+        if (nights < 1 || SearchCriteria.getTotalGuests() > room.getGuests()) {
+            Toast.makeText(requireContext(), "La habitación no tiene capacidad para los huéspedes indicados", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
+        if (SearchCriteria.getPets() > 0 && !hotel.isPetsAllowed()) {
+            Toast.makeText(requireContext(), "Este hotel no admite mascotas", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
+        if (SearchCriteria.getChildren() > 0 && !hotel.isChildrenAllowed()) {
+            Toast.makeText(requireContext(), "Este hotel no admite niños", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
 
         ImageView photo = view.findViewById(R.id.imgConfirmHotel);
         photo.setImageResource(hotel.getImageRes());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmRoom)).setText(room.getName());
-        String guests = room.getGuests() == 1 ? "1 Adulto" : room.getGuests() + " Adultos";
-        ((TextView) view.findViewById(R.id.tvConfirmGuests)).setText(guests);
-
-        LocalDate today = LocalDate.now();
-        LocalDate checkIn = args != null && args.containsKey(RoomSelectionFragment.ARG_CHECK_IN)
-                ? LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_IN)) : today.plusDays(7);
-        LocalDate checkOut = args != null && args.containsKey(RoomSelectionFragment.ARG_CHECK_OUT)
-                ? LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_OUT)) : checkIn.plusDays(3);
-        int nights = (int) (checkOut.toEpochDay() - checkIn.toEpochDay());
+        ((TextView) view.findViewById(R.id.tvConfirmGuests)).setText(SearchCriteria.guestsLabel());
         ((TextView) view.findViewById(R.id.tvConfirmDates)).setText(Reservation.formatRange(checkIn, checkOut));
 
-        double subtotal = room.getPricePerNight() * nights;
-        double igv = subtotal * IGV_RATE;
-        String total = money(subtotal + igv);
-
-        List<PriceLine> lines = new ArrayList<>();
-        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()),
-                money(subtotal)));
-        lines.add(new PriceLine("IGV (18%)", money(igv)));
         RecyclerView rvLines = view.findViewById(R.id.rvPriceLines);
         rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvLines.setAdapter(new PriceLineAdapter(lines));
+        List<HotelService> services = AdminHotelRepository.getServices();
+        List<HotelService> selected = new ArrayList<>();
+        LinearLayout serviceContainer = view.findViewById(R.id.llAdditionalServices);
+        serviceContainer.removeAllViews();
+        if (services.isEmpty()) {
+            TextView empty = new TextView(requireContext());
+            empty.setText("Este hotel no ha publicado servicios adicionales");
+            empty.setTextColor(getResources().getColor(R.color.hg_gray_nav));
+            empty.setPadding(8, 12, 8, 12);
+            serviceContainer.addView(empty);
+        }
+        Runnable updatePrice = new Runnable() {
+            @Override public void run() {
+                double extras = 0;
+                for (HotelService service : selected) if (service.isPaid()) extras += service.getPrice();
+                double subtotal = room.getPricePerNight() * nights + extras;
+                double igv = subtotal * IGV_RATE;
+                List<PriceLine> lines = new ArrayList<>();
+                lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ")
+                        + money(room.getPricePerNight()), money(room.getPricePerNight() * nights)));
+                for (HotelService service : selected) lines.add(new PriceLine(service.getName(),
+                        service.isPaid() ? money(service.getPrice()) : "Gratis"));
+                lines.add(new PriceLine("IGV (18%)", money(igv)));
+                rvLines.setAdapter(new PriceLineAdapter(lines));
+                String total = money(subtotal + igv);
+                ((TextView) view.findViewById(R.id.tvConfirmTotal)).setText(total);
+                ((TextView) view.findViewById(R.id.btnConfirmReservation)).setText("Confirmar reserva • " + total);
+            }
+        };
+        for (HotelService service : services) {
+            CheckBox box = new CheckBox(requireContext());
+            box.setText(service.getName() + " • " + (service.isPaid() ? money(service.getPrice()) : "Gratis"));
+            box.setTextColor(getResources().getColor(R.color.hg_ink));
+            box.setPadding(8, 8, 8, 8);
+            box.setOnCheckedChangeListener((button, checked) -> {
+                if (checked && !selected.contains(service)) selected.add(service);
+                if (!checked) selected.remove(service);
+                updatePrice.run();
+            });
+            serviceContainer.addView(box);
+        }
+        updatePrice.run();
 
-        ((TextView) view.findViewById(R.id.tvConfirmTotal)).setText(total);
-        ((TextView) view.findViewById(R.id.btnConfirmReservation)).setText("Confirmar reserva • " + total);
-
-        PaymentMethodAdapter paymentAdapter = new PaymentMethodAdapter(PaymentRepository.getMethods());
+        if (PaymentRepository.getMethods().isEmpty()) {
+            TextView notice = new TextView(requireContext());
+            notice.setText("Agrega un método de pago en Perfil → Pagos antes de reservar.");
+            notice.setTextColor(getResources().getColor(R.color.hg_gray_nav));
+            notice.setPadding(0, 8, 0, 8);
+            ((ViewGroup) view.findViewById(R.id.rvPayment).getParent()).addView(notice,
+                    ((ViewGroup) view.findViewById(R.id.rvPayment).getParent()).indexOfChild(view.findViewById(R.id.rvPayment)) + 1);
+        }
         RecyclerView rvPayment = view.findViewById(R.id.rvPayment);
         rvPayment.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvPayment.setAdapter(paymentAdapter);
-
-        view.findViewById(R.id.btnBack).setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
-
+        rvPayment.setAdapter(new PaymentMethodAdapter(PaymentRepository.getMethods()));
+        view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         view.findViewById(R.id.btnConfirmReservation).setOnClickListener(v -> {
-            // Regla del negocio: no se permiten reservas del cliente con fechas superpuestas
-            Reservation overlap = ReservationRepository.findOverlap(checkIn, checkOut);
-            if (overlap != null) {
-                new AlertDialog.Builder(requireContext())
-                        .setTitle("Fechas no disponibles")
-                        .setMessage("Ya tienes la reserva " + overlap.getCode() + " en "
-                                + HotelRepository.findById(overlap.getHotelId()).getName() + " del "
-                                + overlap.getDateRange() + ", que se cruza con estas fechas. Elige otras fechas.")
-                        .setPositiveButton("Entendido", null)
-                        .show();
+            if (PaymentRepository.getMethods().isEmpty()) {
+                Toast.makeText(requireContext(), "Agrega un método de pago para continuar", Toast.LENGTH_LONG).show();
                 return;
             }
-
-            Reservation reservation = ReservationRepository.create(hotel.getId(), room.getId(), guests, checkIn, checkOut);
+            Reservation overlap = ReservationRepository.findOverlap(checkIn, checkOut);
+            if (overlap != null) {
+                Hotel otherHotel = HotelRepository.findById(overlap.getHotelId());
+                new AlertDialog.Builder(requireContext()).setTitle("Fechas no disponibles")
+                        .setMessage("Ya tienes la reserva " + overlap.getCode()
+                                + (otherHotel != null ? " en " + otherHotel.getName() : "") + " del "
+                                + overlap.getDateRange() + ". Elige otras fechas.")
+                        .setPositiveButton("Entendido", null).show();
+                return;
+            }
+            double extras = 0;
+            List<String> names = new ArrayList<>();
+            for (HotelService service : selected) {
+                names.add(service.getName());
+                if (service.isPaid()) extras += service.getPrice();
+            }
+            double total = (room.getPricePerNight() * nights + extras) * (1 + IGV_RATE);
+            Reservation reservation = ReservationRepository.create(hotel.getId(), room.getId(),
+                    SearchCriteria.guestsLabel(), checkIn, checkOut, total, names);
             ClientNotifications.notify(requireContext(), AppNotification.RESERVATION, "Reserva confirmada",
                     "Tu reserva " + reservation.getCode() + " en " + hotel.getName() + " ("
-                            + reservation.getDateRange() + ") está confirmada. Ya puedes chatear con el hotel.");
+                            + reservation.getDateRange() + ") está confirmada.");
             Toast.makeText(requireContext(), "¡Reserva " + reservation.getCode() + " confirmada!", Toast.LENGTH_SHORT).show();
             Bundle result = new Bundle();
             result.putInt(ReservationsFragment.ARG_NEW_RESERVATION_ID, reservation.getId());
             Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment, result);
         });
     }
-
-    private static String money(double amount) {
-        return String.format(Locale.US, "S/ %,.2f", amount);
-    }
+    private static String money(double amount) { return String.format(Locale.US, "S/ %,.2f", amount); }
 }

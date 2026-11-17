@@ -25,6 +25,7 @@ import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.firestore.ChatFirestore;
@@ -68,7 +69,8 @@ public class AdminActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Lab 5: restaurar el inventario guardado ANTES de que cualquier pantalla lo consulte
+        // Restaura el inventario y los datos remotos antes de abrir las pantallas.
+        HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         AdminHotelRepository.initServices(this);
         AdminHotelRepository.initLocation(this);
@@ -108,13 +110,12 @@ public class AdminActivity extends AppCompatActivity {
     /** Restaura la sesión del administrador; en el primer ingreso la guarda. */
     private void restoreSession() {
         Hotel hotel = AdminHotelRepository.getHotel();
-        if (AdminSession.getOpenCount(this) == 0) {
+        if (hotel != null && AdminSession.getOpenCount(this) == 0) {
             AdminSession.saveSession(this, hotel.getName(), hotel.getId());
         }
         int opens = AdminSession.incrementAndGetOpenCount(this);
         Log.d(TAG, "Sesión restaurada: rol=" + AdminSession.getRole(this)
-                + ", hotel=" + AdminSession.getHotelName(this, hotel.getName())
-                + " (id=" + AdminSession.getHotelId(this, hotel.getId()) + ")"
+                + ", hotelId=" + AdminSession.getHotelId(this, 0)
                 + ", aperturas=" + opens);
     }
 

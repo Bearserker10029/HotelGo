@@ -90,6 +90,9 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         // Hotel tocado en la lista
         hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
         SuperadminHotel hotel = SuperadminHotelRepository.findById(hotelId);
+        if (hotel == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         ((TextView) view.findViewById(R.id.tvHotelName)).setText(hotel.getNombre());
         String valoracion = hotel.getValoracion() > 0

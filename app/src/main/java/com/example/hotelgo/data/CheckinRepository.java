@@ -14,13 +14,6 @@ public class CheckinRepository {
 
     private static final List<CheckinGuest> arrivals = new ArrayList<>();
 
-    static {
-        arrivals.add(new CheckinGuest(1, "Jorge Mendoza", "Hab. 204 • ETA: 14:00", CheckinGuest.TIPO_CHECKIN));
-        arrivals.add(new CheckinGuest(2, "Patricia Ramos", "Hab. 301 • ETA: 15:30", CheckinGuest.TIPO_CHECKIN));
-        arrivals.add(new CheckinGuest(3, "Diego Flores", "Hab. 105 • ETA: 16:00", CheckinGuest.TIPO_CHECKIN));
-        arrivals.add(new CheckinGuest(4, "Sofía Ramírez", "Hab. 302 • ETA: 17:15", CheckinGuest.TIPO_CHECKIN));
-        arrivals.add(new CheckinGuest(5, "Valeria Quispe", "Hab. 205 • ETA: 18:30", CheckinGuest.TIPO_CHECKIN));
-    }
 
     public static synchronized List<CheckinGuest> getArrivals() {
         return new ArrayList<>(arrivals);

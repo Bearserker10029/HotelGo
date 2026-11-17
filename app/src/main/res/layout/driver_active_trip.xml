@@ -82,7 +82,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:text="Rodrigo Huamán"
+            tools:text="Rodrigo Huamán"
             android:textColor="@color/hg_ink"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -166,7 +166,7 @@
                         android:id="@+id/tvPickup"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Aeropuerto Velasco Astete"
+                        tools:text="Aeropuerto Velasco Astete"
                         android:textColor="@color/hg_ink"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -209,7 +209,7 @@
                         android:id="@+id/tvDropoff"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Kuntur Wasi Boutique, Calle Saphi 456"
+                        tools:text="Kuntur Wasi Boutique, Calle Saphi 456"
                         android:textColor="@color/hg_ink"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -217,6 +217,29 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTripSchedule"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textColor="@color/hg_ink"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/llRoute" />
+
+        <TextView
+            android:id="@+id/tvTripParty"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/hg_gray_nav"
+            android:textSize="13sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvTripSchedule" />
 
         <TextView
             android:id="@+id/btnTripAction"
@@ -230,7 +253,7 @@
             android:textColor="@color/hg_ink"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:layout_constraintTop_toBottomOf="@id/llRoute" />
+            app:layout_constraintTop_toBottomOf="@id/tvTripParty" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

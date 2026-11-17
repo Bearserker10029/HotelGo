@@ -86,7 +86,7 @@ public class AdminDashboardViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            DashboardStats datos = new DashboardStats("78%", "S/ 4,280", 5, 3);
+            DashboardStats datos = new DashboardStats("0%", "S/ 0.00", 0, 0);
 
             List<ActivityItem> lista = DashboardRepository.getRecentActivity();
 
@@ -98,8 +98,6 @@ public class AdminDashboardViewModel extends ViewModel {
             }
 
             List<Float> ingresos = new ArrayList<>();
-            float[] mock = {3240f, 3680f, 4150f, 3890f, 4420f, 4280f};
-            for (float m : mock) ingresos.add(m);
 
             stats.postValue(datos);
             actividades.postValue(lista);

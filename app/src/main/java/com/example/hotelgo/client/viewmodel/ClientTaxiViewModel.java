@@ -87,7 +87,17 @@ public class ClientTaxiViewModel extends AndroidViewModel {
     // ───────────────────────── Pedir el taxi ─────────────────────────
 
     public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes) {
+        requestTaxi(hotel, airport, notes, null);
+    }
+
+    public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt) {
         TaxiService newService = TaxiRepository.newService(hotel, airport);
+        newService.setScheduledAt(scheduledAt);
+        newService.setPassengerCount(com.example.hotelgo.client.SearchCriteria.getTotalGuests());
+        newService.setChildrenCount(com.example.hotelgo.client.SearchCriteria.getChildren());
+        newService.setPetsCount(com.example.hotelgo.client.SearchCriteria.getPets());
+        com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null && user.getPhotoUrl() != null) newService.setGuestPhotoUrl(user.getPhotoUrl().toString());
         newService.setGuestName(ProfileRepository.fullName(getApplication(), ProfileRepository.ROLE_CLIENT));
         service.setValue(newService); // la pantalla de seguimiento muestra "Buscando taxista…" mientras responde el servidor
 
@@ -99,6 +109,11 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         request.origenLatitud = hotel.getLatitude();
         request.origenLongitud = hotel.getLongitude();
         request.aeropuerto = airport.getName();
+        request.fechaHoraProgramada = newService.getScheduledAt();
+        request.pasajeroFotoUrl = newService.getGuestPhotoUrl();
+        request.cantidadPasajeros = newService.getPassengerCount();
+        request.cantidadNinos = newService.getChildrenCount();
+        request.cantidadMascotas = newService.getPetsCount();
         if (notes != null && !notes.trim().isEmpty()) request.notas = notes.trim();
         if (airport.hasLocation()) {
             request.destinoLatitud = airport.getLatitude();

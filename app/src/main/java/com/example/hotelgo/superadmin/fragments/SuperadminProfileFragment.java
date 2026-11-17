@@ -12,8 +12,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.adapter.MenuRowAdapter;
+import com.example.hotelgo.common.SupportInfoFragment;
+import com.example.hotelgo.model.MenuRow;
 import com.example.hotelgo.auth.Sesion;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.model.UserProfile;
@@ -40,10 +45,23 @@ public class SuperadminProfileFragment extends Fragment {
         view.findViewById(R.id.btnEditProfile).setOnClickListener(edit);
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(edit);
 
+        RecyclerView support = view.findViewById(R.id.rvSupportMenu);
+        support.setLayoutManager(new LinearLayoutManager(requireContext()));
+        support.setAdapter(new MenuRowAdapter(R.layout.item_profile_row, java.util.Arrays.asList(
+                new MenuRow(R.drawable.ic_help, "Ayuda y soporte", () -> openInfo(view, SupportInfoFragment.HELP)),
+                new MenuRow(R.drawable.ic_document, "Términos y condiciones", () -> openInfo(view, SupportInfoFragment.TERMS)),
+                new MenuRow(R.drawable.ic_info, "Acerca de HotelGo", () -> openInfo(view, SupportInfoFragment.ABOUT)))));
+
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
             Toast.makeText(requireContext(), "Cerrando sesión...", Toast.LENGTH_SHORT).show();
             Sesion.cerrar(requireActivity()); // Firebase Auth: AuthUI.signOut()
         });
+    }
+
+    private void openInfo(View root, String section) {
+        Bundle args = new Bundle();
+        args.putString(SupportInfoFragment.ARG_SECTION, section);
+        Navigation.findNavController(root).navigate(R.id.supportInfoFragment, args);
     }
 
     @Override

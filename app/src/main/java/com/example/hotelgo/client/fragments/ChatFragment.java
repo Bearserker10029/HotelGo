@@ -81,7 +81,11 @@ public class ChatFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments() != null ? getArguments() : new Bundle();
-        code = args.getString(ARG_RESERVATION_CODE, ReservationRepository.findById(1).getCode());
+        code = args.getString(ARG_RESERVATION_CODE, "");
+        if (code.isEmpty()) {
+            Toast.makeText(requireContext(), "Conversación no disponible", Toast.LENGTH_SHORT).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
         isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
         String phone = args.getString(ARG_PHONE, HOTEL_PHONE);

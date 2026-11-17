@@ -87,7 +87,8 @@ public class NotificationsFragment extends Fragment {
                     ? ReservationRepository.findByCode(notification.getReservationCode()) : null;
             if (reservation != null) {
                 args.putString(ChatFragment.ARG_RESERVATION_CODE, reservation.getCode());
-                args.putString(ChatFragment.ARG_TITLE, HotelRepository.findById(reservation.getHotelId()).getName());
+                com.example.hotelgo.model.Hotel hotel = HotelRepository.findById(reservation.getHotelId());
+                args.putString(ChatFragment.ARG_TITLE, hotel != null ? hotel.getName() : "Hotel");
             }
             nav.navigate(R.id.action_notificationsFragment_to_chatFragment, args);
         } else if (AppNotification.TAXI.equals(notification.getType())

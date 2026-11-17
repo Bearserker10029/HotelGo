@@ -75,25 +75,10 @@ public final class TaxiMapController {
             return;
         }
 
-        switch (status) {
-            case TaxiService.ASIGNADO:
-                place(offsetFromHotel(1.0));
-                map.fit(Arrays.asList(taxiPosition, hotel), 110, true);
-                break;
-            case TaxiService.EN_CAMINO:
-                moveTo(offsetFromHotel(0.2), 3_000);
-                map.fit(Arrays.asList(offsetFromHotel(1.0), hotel), 110, true);
-                break;
-            case TaxiService.EN_TRASLADO:
-                place(hotel);
-                moveTo(pointAlongRoute(0.9), TRIP_DURATION_MS);
-                map.fit(Arrays.asList(hotel, airport), 140, true);
-                break;
-            default: // FINALIZADO
-                place(airport);
-                map.fit(Arrays.asList(hotel, airport), 140, true);
-                break;
-        }
+        // Sin coordenadas del taxista no se dibuja una posición inventada.
+        map.hidePoint(ID_TAXI);
+        taxiPosition = null;
+        map.fit(Arrays.asList(hotel, airport), 140, true);
     }
 
     /**

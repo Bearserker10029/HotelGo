@@ -44,7 +44,6 @@ import java.util.Locale;
 public class CheckoutFragment extends Fragment {
 
     private static final double IGV_RATE = 0.18;
-    private static final double ROOM_SERVICE = 45.0; // consumo estático de ejemplo
     private static final int MIN_OBSERVATIONS_LENGTH = 10;
 
     private static final String[] RATING_LABELS = {
@@ -64,9 +63,17 @@ public class CheckoutFragment extends Fragment {
 
         Bundle args = getArguments();
         Reservation reservation = ReservationRepository.findById(
-                args != null ? args.getInt(ReservationDetailFragment.ARG_RESERVATION_ID, 1) : 1);
+                args != null ? args.getInt(ReservationDetailFragment.ARG_RESERVATION_ID, 0) : 0);
+        if (reservation == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         Hotel hotel = HotelRepository.findById(reservation.getHotelId());
         Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+        List<PaymentMethod> cards = PaymentRepository.getMethods();
+        if (hotel == null || room == null || cards.isEmpty()) {
+            Toast.makeText(requireContext(), "Faltan datos de la reserva o del método de pago", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         ImageView photo = view.findViewById(R.id.imgCheckoutHotel);
         photo.setImageResource(hotel.getImageRes());
@@ -78,12 +85,12 @@ public class CheckoutFragment extends Fragment {
                 .setText(reservation.getDateRange() + " • " + nights + (nights == 1 ? " noche" : " noches"));
 
         double stay = room.getPricePerNight() * nights;
-        double igv = (stay + ROOM_SERVICE) * IGV_RATE;
-        double total = stay + ROOM_SERVICE + igv;
+        double total = reservation.getTotal();
+        double igv = total - total / (1 + IGV_RATE);
 
         List<PriceLine> lines = new ArrayList<>();
         lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
-        lines.add(new PriceLine("Servicio al cuarto", money(ROOM_SERVICE)));
+        for (String service : reservation.getAdditionalServices()) lines.add(new PriceLine(service, "Incluido en la reserva"));
         lines.add(new PriceLine("IGV (18%)", money(igv)));
         RecyclerView rvLines = view.findViewById(R.id.rvCheckoutLines);
         rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));

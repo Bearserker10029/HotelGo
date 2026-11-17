@@ -43,10 +43,10 @@ public class AdminHotelFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Hotel hotel = AdminHotelRepository.getHotel();
-        ((TextView) view.findViewById(R.id.tvAdminHotelName)).setText(hotel.getName());
+        ((TextView) view.findViewById(R.id.tvAdminHotelName)).setText(hotel != null ? hotel.getName() : "Sin hotel asignado");
         ((TextView) view.findViewById(R.id.tvAdminHotelAddress)).setText(AdminHotelRepository.getAddress());
-        ((TextView) view.findViewById(R.id.tvAdminHotelRating)).setText(String.format(Locale.US,
-                "★ %.1f • %d reseñas", hotel.getRating(), hotel.getReviews()));
+        ((TextView) view.findViewById(R.id.tvAdminHotelRating)).setText(hotel != null ? String.format(Locale.US,
+                "★ %.1f • %d reseñas", hotel.getRating(), hotel.getReviews()) : "Sin valoraciones");
 
         NavController nav = NavHostFragment.findNavController(this);
 
@@ -60,7 +60,10 @@ public class AdminHotelFragment extends Fragment {
                 new MenuRow(R.drawable.ic_gift, "Servicios",
                         AdminHotelRepository.getServices().size() + " servicios • " + paidServices + " con costo • Reportes", 0,
                         // FIX: navegación por id de destino (robusta desde el ViewPager2)
-                        () -> nav.navigate(R.id.adminServicesHostFragment))));
+                        () -> nav.navigate(R.id.adminServicesHostFragment)),
+                new MenuRow(R.drawable.ic_person, "Políticas y accesibilidad",
+                        "Mascotas, niños, discapacidad y condiciones del taxi", 0,
+                        () -> nav.navigate(R.id.adminPoliciesFragment))));
 
         int activeTaxis = 0;
         for (TaxiService t : TaxiRepository.getHotelServices()) {

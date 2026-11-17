@@ -58,9 +58,17 @@ public class ReservationDetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments();
-        Reservation reservation = ReservationRepository.findById(args != null ? args.getInt(ARG_RESERVATION_ID, 1) : 1);
+        Reservation reservation = ReservationRepository.findById(args != null ? args.getInt(ARG_RESERVATION_ID, 0) : 0);
+        if (reservation == null) {
+            Toast.makeText(requireContext(), "La reserva ya no está disponible", Toast.LENGTH_SHORT).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         hotel = HotelRepository.findById(reservation.getHotelId());
         Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+        if (hotel == null || room == null) {
+            Toast.makeText(requireContext(), "Los datos del hotel o habitación aún no están disponibles", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         bindHeader(view, reservation);
 

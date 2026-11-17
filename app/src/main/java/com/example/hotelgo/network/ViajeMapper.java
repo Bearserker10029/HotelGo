@@ -68,6 +68,12 @@ public final class ViajeMapper {
         if (dto.id != null) servicio.setServerId(dto.id);
         if (dto.codigoQr != null) servicio.setQrCode(dto.codigoQr);
         servicio.setStatus(estadoDeApp(dto.estado));
+        servicio.setScheduledAt(dto.fechaHoraProgramada);
+        servicio.setGuestPhotoUrl(dto.pasajeroFotoUrl);
+        if (dto.cantidadPasajeros != null) servicio.setPassengerCount(dto.cantidadPasajeros);
+        if (dto.cantidadNinos != null) servicio.setChildrenCount(dto.cantidadNinos);
+        if (dto.cantidadMascotas != null) servicio.setPetsCount(dto.cantidadMascotas);
+        if (dto.monto != null) servicio.setAmount(dto.monto);
 
         TaxistaDto c = dto.conductor;
         if (c == null) {

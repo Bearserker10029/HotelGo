@@ -72,13 +72,9 @@ public class ActiveTripFragment extends Fragment {
     public static final String ARG_ORIGIN = "origin";
     public static final String ARG_DESTINATION = "destination";
 
-    private static final double TRIP_AMOUNT = 45.0;
     private static final long REPORT_INTERVAL_SECONDS = 5;
-
-    private static final double DEFAULT_LAT = -13.5147;
-    private static final double DEFAULT_LNG = -71.9754;
-    private static final String PICKUP_LAT = "-13.5147";
-    private static final String PICKUP_LNG = "-71.9754";
+    private static final double DEFAULT_LAT = 0;
+    private static final double DEFAULT_LNG = 0;
     private static final String PICKUP_NAME = "Hotel";
 
     private long tripId = -1L;
@@ -154,8 +150,8 @@ public class ActiveTripFragment extends Fragment {
 
         bindActiveTripFromPrefs(view, context);
 
-        view.findViewById(R.id.btnCall).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Llamando al pasajero…", Toast.LENGTH_SHORT).show());
+        // El número del pasajero no forma parte del contrato actual de la API.
+        view.findViewById(R.id.btnCall).setVisibility(View.GONE);
 
         view.findViewById(R.id.mapPlaceholder).setOnClickListener(v -> openInGoogleMaps());
 
@@ -200,8 +196,20 @@ public class ActiveTripFragment extends Fragment {
 
     private void bindActiveTripFromPrefs(View view, Context context) {
         view.findViewById(R.id.llRoute).setVisibility(View.VISIBLE);
-        view.findViewById(R.id.btnCall).setVisibility(View.VISIBLE);
+        view.findViewById(R.id.btnCall).setVisibility(View.GONE);
         tvEtaPill.setVisibility(View.VISIBLE);
+        android.content.SharedPreferences prefs = context.getSharedPreferences("driver_prefs", Context.MODE_PRIVATE);
+        int passengers = prefs.getInt(DriverPreferences.KEY_TRIP_PASSENGERS, 1);
+        int children = prefs.getInt(DriverPreferences.KEY_TRIP_CHILDREN, 0);
+        int pets = prefs.getInt(DriverPreferences.KEY_TRIP_PETS, 0);
+        String party = passengers + (passengers == 1 ? " pasajero" : " pasajeros");
+        if (children > 0) party += " • " + children + (children == 1 ? " niño" : " niños");
+        party += pets > 0 ? " • " + pets + (pets == 1 ? " mascota" : " mascotas") : " • Sin mascotas";
+        ((TextView) view.findViewById(R.id.tvTripParty)).setText(party);
+        ((TextView) view.findViewById(R.id.tvTripSchedule)).setText(com.example.hotelgo.adapter.TripAdapter
+                .formatSchedule(DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_SCHEDULE)));
+        com.example.hotelgo.util.ImageLoader.load(view.findViewById(R.id.ivPassengerAvatar),
+                DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_GUEST_PHOTO), R.drawable.ic_person);
 
         tripId = DriverPreferences.getActiveTripId(context);
         tripCode = DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_CODE);
@@ -230,7 +238,7 @@ public class ActiveTripFragment extends Fragment {
         currentState = estado != null ? estado : "ASIGNADO";
         if ("EN_TRASLADO".equals(currentState)) {
             tvTripStatus.setText("En traslado al destino");
-            tvEtaPill.setText("En traslado • ~18 min");
+            tvEtaPill.setText("Traslado en curso");
             btnTripAction.setText("Escanear QR para finalizar");
         } else if ("EN_CAMINO".equals(currentState)) {
             tvTripStatus.setText("En camino al hotel");
@@ -561,11 +569,11 @@ public class ActiveTripFragment extends Fragment {
         repo.insert(new DriverTripEntity(
                 tripCode != null && !tripCode.isEmpty() ? tripCode : ("TX-" + tripId),
                 (origin != null ? origin : "Hotel") + " → " + (destination != null ? destination : "Aeropuerto"),
-                TRIP_AMOUNT,
+                0,
                 System.currentTimeMillis()));
         repo.syncFromApi();
         DriverPreferences.clearActiveTrip(requireContext());
-        DriverNotifications.notifyTripFinished(requireContext(), tripCode, TRIP_AMOUNT);
+        DriverNotifications.notifyTripFinished(requireContext(), tripCode, 0);
         Toast.makeText(requireContext(), "Viaje finalizado. ¡Buen trabajo!", Toast.LENGTH_LONG).show();
         goToHomeTab();
     }
@@ -578,8 +586,10 @@ public class ActiveTripFragment extends Fragment {
     private void openInGoogleMaps() {
         String lat = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_ORIGIN_LAT);
         String lng = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_ORIGIN_LNG);
-        if (lat.isEmpty()) lat = PICKUP_LAT;
-        if (lng.isEmpty()) lng = PICKUP_LNG;
+        if (lat.isEmpty() || lng.isEmpty()) {
+            Toast.makeText(requireContext(), "El viaje no incluye coordenadas de recojo", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String label = origin != null && !origin.isEmpty() ? origin : PICKUP_NAME;
         Uri uri = Uri.parse("geo:" + lat + "," + lng
                 + "?q=" + lat + "," + lng + "(" + Uri.encode(label) + ")");

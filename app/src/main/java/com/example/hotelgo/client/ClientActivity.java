@@ -26,7 +26,11 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.push.PushRegistrar;
+import com.example.hotelgo.data.AddressRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.PaymentRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.firestore.ReservaFirestore;
@@ -79,6 +83,10 @@ public class ClientActivity extends AppCompatActivity {
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
         createNotificationChannel();
+        HotelRepository.init(this);
+        RoomRepository.initAdminRooms(this);
+        PaymentRepository.init(this);
+        AddressRepository.init(this);
         NotificationRepository.init(this); // también restaura las reservas guardadas
         CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);

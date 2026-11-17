@@ -64,7 +64,7 @@ public class LoginActivity extends AppCompatActivity {
      * TEMPORAL: true desactiva Firebase Auth y muestra una pantalla para entrar directo a cada rol.
      * Volver a false antes de entregar.
      */
-    public static final boolean MODO_PRUEBA = false;
+    public static final boolean MODO_PRUEBA = true;
 
     /** Correos que entran como superadmin (no hay autorregistro para este rol). */
     private static final List<String> SUPERADMINS = Arrays.asList(

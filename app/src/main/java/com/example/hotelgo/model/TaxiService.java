@@ -39,6 +39,12 @@ public class TaxiService {
     // Última ubicación real del taxista reportada por su app (null si aún no reporta)
     private Double taxiLatitude;
     private Double taxiLongitude;
+    private String scheduledAt;
+    private String guestPhotoUrl;
+    private int passengerCount = 1;
+    private int childrenCount;
+    private int petsCount;
+    private double amount;
 
     public TaxiService(String code, Hotel hotel, Airport airport) {
         this.code = code;
@@ -95,6 +101,25 @@ public class TaxiService {
     public void setTaxiLocation(Double latitude, Double longitude) {
         this.taxiLatitude = latitude;
         this.taxiLongitude = longitude;
+    }
+
+    public String getScheduledAt() { return scheduledAt; }
+    public void setScheduledAt(String value) { scheduledAt = value; }
+    public String getGuestPhotoUrl() { return guestPhotoUrl; }
+    public void setGuestPhotoUrl(String value) { guestPhotoUrl = value; }
+    public int getPassengerCount() { return passengerCount; }
+    public void setPassengerCount(int value) { passengerCount = Math.max(1, value); }
+    public int getChildrenCount() { return childrenCount; }
+    public void setChildrenCount(int value) { childrenCount = Math.max(0, value); }
+    public int getPetsCount() { return petsCount; }
+    public void setPetsCount(int value) { petsCount = Math.max(0, value); }
+    public double getAmount() { return amount; }
+    public void setAmount(double value) { amount = Math.max(0, value); }
+    public String partyLabel() {
+        String value = passengerCount + (passengerCount == 1 ? " pasajero" : " pasajeros");
+        if (childrenCount > 0) value += " • " + childrenCount + (childrenCount == 1 ? " niño" : " niños");
+        value += petsCount > 0 ? " • " + petsCount + (petsCount == 1 ? " mascota" : " mascotas") : " • Sin mascotas";
+        return value;
     }
 
     /** Limpia los datos del taxista (el servidor devolvió el servicio sin conductor). */

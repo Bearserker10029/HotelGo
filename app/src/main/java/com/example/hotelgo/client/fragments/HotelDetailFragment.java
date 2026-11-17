@@ -31,64 +31,72 @@ import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Amenity;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.Review;
+import com.example.hotelgo.model.Room;
 
 import java.util.List;
 import java.util.Locale;
 
 public class HotelDetailFragment extends Fragment {
-
     public static final String ARG_HOTEL_ID = "hotelId";
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                              @Nullable Bundle savedInstanceState) {
+                             @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.client_hotel_detail, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
         Bundle args = getArguments();
-        Hotel hotel = HotelRepository.findById(args != null ? args.getInt(ARG_HOTEL_ID, 1) : 1);
-        ((ImageView) view.findViewById(R.id.imgHotelHero)).setImageResource(hotel.getImageRes());
+        Hotel hotel = HotelRepository.findById(args != null ? args.getInt(ARG_HOTEL_ID, 0) : 0);
+        if (hotel == null) {
+            Toast.makeText(requireContext(), "El hotel ya no está disponible", Toast.LENGTH_SHORT).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
+        if (hotel.getImageRes() != 0) ((ImageView) view.findViewById(R.id.imgHotelHero)).setImageResource(hotel.getImageRes());
         ((TextView) view.findViewById(R.id.tvDetailName)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvDetailRating)).setText(String.format(Locale.US, "%.1f", hotel.getRating()));
         ((TextView) view.findViewById(R.id.tvDetailReviews)).setText("(" + hotel.getReviews() + " reseñas)");
         ((TextView) view.findViewById(R.id.tvDetailAddress)).setText(hotel.getAddress());
         ((TextView) view.findViewById(R.id.tvDetailDescription)).setText(hotel.getDescription());
+        ((TextView) view.findViewById(R.id.tvHotelPolicies)).setText(
+                policy("Mascotas", hotel.isPetsAllowed()) + "\n"
+                        + policy("Niños", hotel.isChildrenAllowed()) + "\n"
+                        + policy("Apto para personas con discapacidad", hotel.isAccessible()) + "\n"
+                        + policy("Taxi con mascotas", hotel.isTaxiPetsAllowed()) + "\n"
+                        + policy("Taxi con niños", hotel.isTaxiChildrenAllowed()) + "\n"
+                        + policy("Taxi accesible", hotel.isTaxiAccessible()));
+
+        List<Room> rooms = RoomRepository.getRooms(hotel.getId());
+        ((TextView) view.findViewById(R.id.tvDetailPriceRange)).setText(priceRange(rooms));
+        RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
+        rvRooms.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvRooms.setAdapter(new RoomPreviewAdapter(rooms, room -> openRoomSelection(view, hotel)));
+        view.findViewById(R.id.btnViewAllRooms).setEnabled(!rooms.isEmpty());
+        view.findViewById(R.id.btnViewAllRooms).setAlpha(rooms.isEmpty() ? .5f : 1f);
 
         List<Amenity> amenities = AmenityRepository.getForHotel(hotel.getId());
         RecyclerView rvAmenities = view.findViewById(R.id.rvAmenities);
-        rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), Math.min(5, amenities.size())));
+        rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), Math.max(1, Math.min(2, amenities.size()))));
         rvAmenities.setAdapter(new AmenityAdapter(amenities));
 
-        RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
-        rvRooms.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvRooms.setAdapter(new RoomPreviewAdapter(RoomRepository.getRooms(hotel.getId()), room -> openRoomSelection(view, hotel)));
-
-        view.findViewById(R.id.btnBack).setOnClickListener(v ->
-                Navigation.findNavController(v).navigateUp());
-
-        // Favorito persistente: el icono se pinta dorado si el hotel ya estaba guardado
-        ImageView ivBookmark = view.findViewById(R.id.ivBookmark);
-        paintBookmark(ivBookmark, FavoritesRepository.isFavorite(requireContext(), hotel.getId()));
+        view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        ImageView bookmark = view.findViewById(R.id.ivBookmark);
+        paintBookmark(bookmark, FavoritesRepository.isFavorite(requireContext(), hotel.getId()));
         view.findViewById(R.id.btnBookmark).setOnClickListener(v -> {
-            boolean isFavorite = FavoritesRepository.toggle(requireContext(), hotel.getId());
-            paintBookmark(ivBookmark, isFavorite);
-            Toast.makeText(requireContext(),
-                    isFavorite ? "Guardado en favoritos" : "Quitado de favoritos", Toast.LENGTH_SHORT).show();
+            boolean favorite = FavoritesRepository.toggle(requireContext(), hotel.getId());
+            paintBookmark(bookmark, favorite);
+            Toast.makeText(requireContext(), favorite ? "Guardado en favoritos" : "Quitado de favoritos", Toast.LENGTH_SHORT).show();
         });
-
         view.findViewById(R.id.btnViewAllRooms).setOnClickListener(v -> openRoomSelection(view, hotel));
 
-        // Vista previa: las 2 reseñas más recientes
         List<Review> reviews = ReviewRepository.getReviews(hotel.getId());
         RecyclerView rvReviews = view.findViewById(R.id.rvReviewsPreview);
         rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvReviews.setAdapter(new ReviewAdapter(reviews.subList(0, Math.min(2, reviews.size()))));
-
         View.OnClickListener openReviews = v -> {
             Bundle reviewArgs = new Bundle();
             reviewArgs.putInt(ARG_HOTEL_ID, hotel.getId());
@@ -98,15 +106,30 @@ public class HotelDetailFragment extends Fragment {
         view.findViewById(R.id.tvDetailReviews).setOnClickListener(openReviews);
     }
 
-    private void paintBookmark(ImageView icon, boolean isFavorite) {
-        int color = isFavorite ? R.color.hg_gold_light : android.R.color.white;
-        ImageViewCompat.setImageTintList(icon,
-                ColorStateList.valueOf(ContextCompat.getColor(requireContext(), color)));
+    private static String policy(String label, boolean allowed) { return label + ": " + (allowed ? "Sí" : "No"); }
+
+    public static String priceRange(List<Room> rooms) {
+        if (rooms == null || rooms.isEmpty()) return "Precios no publicados";
+        double min = Double.MAX_VALUE;
+        double max = 0;
+        for (Room room : rooms) {
+            min = Math.min(min, room.getPricePerNight());
+            max = Math.max(max, room.getPricePerNight());
+        }
+        return min == max
+                ? String.format(Locale.US, "S/ %,.2f por noche", min)
+                : String.format(Locale.US, "S/ %,.2f – S/ %,.2f por noche", min, max);
+    }
+
+    private void paintBookmark(ImageView icon, boolean favorite) {
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(ContextCompat.getColor(requireContext(),
+                favorite ? R.color.hg_gold_light : android.R.color.white)));
     }
 
     private void openRoomSelection(View view, Hotel hotel) {
-        Bundle roomArgs = new Bundle();
-        roomArgs.putInt(ARG_HOTEL_ID, hotel.getId());
-        Navigation.findNavController(view).navigate(R.id.action_hotelDetailFragment_to_roomSelectionFragment, roomArgs);
+        if (RoomRepository.getRooms(hotel.getId()).isEmpty()) return;
+        Bundle args = new Bundle();
+        args.putInt(ARG_HOTEL_ID, hotel.getId());
+        Navigation.findNavController(view).navigate(R.id.action_hotelDetailFragment_to_roomSelectionFragment, args);
     }
 }

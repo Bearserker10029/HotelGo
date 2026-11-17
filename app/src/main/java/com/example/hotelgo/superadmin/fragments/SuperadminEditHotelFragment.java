@@ -62,6 +62,9 @@ public class SuperadminEditHotelFragment extends Fragment {
 
         int hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
         hotel = SuperadminHotelRepository.findById(hotelId);
+        if (hotel == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         adminActual = UserRepository.adminDeHotel(hotel.getNombre());
 
         etHotelName = view.findViewById(R.id.etHotelName);

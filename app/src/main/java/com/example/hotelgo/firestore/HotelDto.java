@@ -1,8 +1,7 @@
 package com.example.hotelgo.firestore;
 
-/** Documento de la colección "hoteles" (id del documento = id del hotel). La foto no se guarda: es local. */
+/** Documento completo de la colección "hoteles". */
 public class HotelDto {
-
     private int id;
     private String nombre;
     private String ciudad;
@@ -12,34 +11,63 @@ public class HotelDto {
     private int reservasMes;
     private int ocupacion;
     private double ingresoMes;
+    private int resenas;
+    private String direccion;
+    private String descripcion;
+    private String imagen;
+    private double latitud;
+    private double longitud;
+    private boolean admiteMascotas;
+    private boolean admiteNinos;
+    private boolean aptoDiscapacidad;
+    private boolean taxiAdmiteMascotas;
+    private boolean taxiAdmiteNinos;
+    private boolean taxiAptoDiscapacidad;
+    private double taxiMontoMinimo;
 
-    public HotelDto() {
-    }
-
+    public HotelDto() {}
     public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
-
+    public void setId(int v) { id = v; }
     public String getNombre() { return nombre; }
-    public void setNombre(String nombre) { this.nombre = nombre; }
-
+    public void setNombre(String v) { nombre = v; }
     public String getCiudad() { return ciudad; }
-    public void setCiudad(String ciudad) { this.ciudad = ciudad; }
-
+    public void setCiudad(String v) { ciudad = v; }
     public int getHabitaciones() { return habitaciones; }
-    public void setHabitaciones(int habitaciones) { this.habitaciones = habitaciones; }
-
+    public void setHabitaciones(int v) { habitaciones = v; }
     public double getValoracion() { return valoracion; }
-    public void setValoracion(double valoracion) { this.valoracion = valoracion; }
-
+    public void setValoracion(double v) { valoracion = v; }
     public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
-
+    public void setEstado(String v) { estado = v; }
     public int getReservasMes() { return reservasMes; }
-    public void setReservasMes(int reservasMes) { this.reservasMes = reservasMes; }
-
+    public void setReservasMes(int v) { reservasMes = v; }
     public int getOcupacion() { return ocupacion; }
-    public void setOcupacion(int ocupacion) { this.ocupacion = ocupacion; }
-
+    public void setOcupacion(int v) { ocupacion = v; }
     public double getIngresoMes() { return ingresoMes; }
-    public void setIngresoMes(double ingresoMes) { this.ingresoMes = ingresoMes; }
+    public void setIngresoMes(double v) { ingresoMes = v; }
+    public int getResenas() { return resenas; }
+    public void setResenas(int v) { resenas = v; }
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String v) { direccion = v; }
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String v) { descripcion = v; }
+    public String getImagen() { return imagen; }
+    public void setImagen(String v) { imagen = v; }
+    public double getLatitud() { return latitud; }
+    public void setLatitud(double v) { latitud = v; }
+    public double getLongitud() { return longitud; }
+    public void setLongitud(double v) { longitud = v; }
+    public boolean isAdmiteMascotas() { return admiteMascotas; }
+    public void setAdmiteMascotas(boolean v) { admiteMascotas = v; }
+    public boolean isAdmiteNinos() { return admiteNinos; }
+    public void setAdmiteNinos(boolean v) { admiteNinos = v; }
+    public boolean isAptoDiscapacidad() { return aptoDiscapacidad; }
+    public void setAptoDiscapacidad(boolean v) { aptoDiscapacidad = v; }
+    public boolean isTaxiAdmiteMascotas() { return taxiAdmiteMascotas; }
+    public void setTaxiAdmiteMascotas(boolean v) { taxiAdmiteMascotas = v; }
+    public boolean isTaxiAdmiteNinos() { return taxiAdmiteNinos; }
+    public void setTaxiAdmiteNinos(boolean v) { taxiAdmiteNinos = v; }
+    public boolean isTaxiAptoDiscapacidad() { return taxiAptoDiscapacidad; }
+    public void setTaxiAptoDiscapacidad(boolean v) { taxiAptoDiscapacidad = v; }
+    public double getTaxiMontoMinimo() { return taxiMontoMinimo; }
+    public void setTaxiMontoMinimo(double v) { taxiMontoMinimo = v; }
 }
