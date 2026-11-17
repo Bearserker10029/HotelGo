@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.admin.AdminNotifications;
@@ -76,7 +77,7 @@ public class CheckoutFragment extends Fragment {
         }
 
         ImageView photo = view.findViewById(R.id.imgCheckoutHotel);
-        photo.setImageResource(hotel.getImageRes());
+        ImageLoader.show(photo, hotel.getImageUrl(), hotel.getImageRes());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());

@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             adminHolder.tvEstado.setTextColor(ContextCompat.getColor(adminHolder.itemView.getContext(), color));
         } else if (holder instanceof RoomClientViewHolder) {
             RoomClientViewHolder clientHolder = (RoomClientViewHolder) holder;
-            clientHolder.photo.setImageResource(room.getImageRes());
+            ImageLoader.show(clientHolder.photo, room.getImageUrl(), room.getImageRes());
             clientHolder.name.setText(room.getName());
             clientHolder.price.setText(String.format(Locale.US, "S/ %,.2f", room.getPricePerNight()));
             clientHolder.info.setText(room.getBeds() + " • " + (room.getGuests() == 1 ? "1 Adulto" : room.getGuests() + " Adultos"));

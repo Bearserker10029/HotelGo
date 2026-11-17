@@ -18,6 +18,8 @@ public class Room {
     private int guests;
     private String beds;
     private int imageRes;
+    private String imageName; // nombre del recurso local de la foto
+    private String imageUrl;  // foto en S3; si falta o no carga se usa imageRes
 
     // Constructor sin args para la deserialización con Gson (caché local Lab 5)
     private Room() {
@@ -81,4 +83,9 @@ public class Room {
     public int getGuests() { return guests; }
     public String getBeds() { return beds; }
     public int getImageRes() { return imageRes; }
+    public void setImageRes(int imageRes) { this.imageRes = imageRes; }
+    public String getImageName() { return imageName; }
+    public void setImageName(String imageName) { this.imageName = imageName; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }

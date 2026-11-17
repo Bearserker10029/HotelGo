@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.Reservation;
@@ -55,7 +56,7 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
             holder.photo.setImageResource(R.drawable.bg_photo_rounded_sm);
             holder.hotelName.setText("Hotel no disponible");
         } else {
-            holder.photo.setImageResource(hotel.getImageRes());
+            ImageLoader.show(holder.photo, hotel.getImageUrl(), hotel.getImageRes());
             holder.hotelName.setText(hotel.getName());
         }
         holder.guests.setText(reservation.getDateRange() + " • " + reservation.getGuests());

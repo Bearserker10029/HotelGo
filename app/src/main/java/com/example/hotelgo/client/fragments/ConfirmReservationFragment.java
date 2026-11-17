@@ -17,6 +17,7 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.adapter.PaymentMethodAdapter;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.client.ClientNotifications;
@@ -81,7 +82,7 @@ public class ConfirmReservationFragment extends Fragment {
         }
 
         ImageView photo = view.findViewById(R.id.imgConfirmHotel);
-        photo.setImageResource(hotel.getImageRes());
+        ImageLoader.show(photo, hotel.getImageUrl(), hotel.getImageRes());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmRoom)).setText(room.getName());

@@ -17,6 +17,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelAdapter;
 import com.example.hotelgo.client.HotelSearchBinder;
 import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -58,9 +59,32 @@ public class HomeFragment extends Fragment {
         TextView tvEmpty = view.findViewById(R.id.tvHomeEmpty);
         // Sin búsqueda ni filtros: los destacados. Con alguno: los resultados, igual que en Buscar
         HotelSearchBinder.bind(view, (resultados, activo, ciudad) -> {
+            busquedaActiva = activo;
             adapter.setItems(activo ? resultados : HotelRepository.getFeatured());
             tvTitle.setText(activo ? resultados.size() + (resultados.size() == 1 ? " resultado" : " resultados") : "Hoteles Destacados");
             tvEmpty.setVisibility(activo && resultados.isEmpty() ? View.VISIBLE : View.GONE);
         });
+
+        // Los hoteles y las habitaciones llegan de Firestore después de abrir la pantalla: se vuelve a dibujar la lista
+        // de destacados (fotos, direcciones y precios) cuando cambian, salvo que haya una búsqueda en curso
+        alCambiarDatos = () -> {
+            if (busquedaActiva || !isAdded()) return;
+            requireActivity().runOnUiThread(() -> adapter.setItems(HotelRepository.getFeatured()));
+        };
+        HotelRepository.addListener(alCambiarDatos);
+        RoomRepository.addListener(alCambiarDatos);
+    }
+
+    private boolean busquedaActiva;
+    private Runnable alCambiarDatos;
+
+    @Override
+    public void onDestroyView() {
+        if (alCambiarDatos != null) {
+            HotelRepository.removeListener(alCambiarDatos);
+            RoomRepository.removeListener(alCambiarDatos);
+            alCambiarDatos = null;
+        }
+        super.onDestroyView();
     }
 }

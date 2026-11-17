@@ -29,7 +29,11 @@ public final class RoomRepository {
         loaded = true;
         appContext = context.getApplicationContext();
         Room[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, Room[].class);
-        if (cached != null) adminRooms.addAll(Arrays.asList(cached));
+        if (cached != null) {
+            // los ids de R.drawable cambian entre compilaciones: se vuelven a resolver por nombre
+            for (Room room : cached) room.setImageRes(resolveImage(room.getImageName()));
+            adminRooms.addAll(Arrays.asList(cached));
+        }
         FirebaseFirestore.getInstance().collection("habitaciones").addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) return;
             List<Room> remote = new ArrayList<>();
@@ -52,8 +56,16 @@ public final class RoomRepository {
                 dto.getAdultos(), dto.getNinos(), dto.getArea());
         room.setHotelId(dto.getHotelId());
         room.setClientData(stableId(dto.getNumero()), dto.getTipo(), dto.getPrecioNoche(),
-                dto.getAdultos() + dto.getNinos(), dto.getNinos() > 0 ? "Capacidad familiar" : "Capacidad estándar", 0);
+                dto.getAdultos() + dto.getNinos(), dto.getNinos() > 0 ? "Capacidad familiar" : "Capacidad estándar",
+                resolveImage(dto.getImagen()));
+        room.setImageName(dto.getImagen());
+        room.setImageUrl(dto.getImagenUrl());
         return room;
+    }
+
+    private static int resolveImage(String name) {
+        if (appContext == null || name == null || name.trim().isEmpty()) return 0;
+        return appContext.getResources().getIdentifier(name, "drawable", appContext.getPackageName());
     }
 
     private static int stableId(String value) {

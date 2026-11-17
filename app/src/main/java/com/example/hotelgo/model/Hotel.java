@@ -10,6 +10,7 @@ public class Hotel {
     private String description;
     private transient int imageRes;
     private String imageName;
+    private String imageUrl; // foto en S3; si falta o no carga se usa imageRes
     private double latitude;
     private double longitude;
     private boolean petsAllowed;
@@ -42,6 +43,8 @@ public class Hotel {
     public String getAddress() { return address == null ? "" : address; }
     public String getDescription() { return description == null ? "" : description; }
     public int getImageRes() { return imageRes; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public void setImageRes(int imageRes) { this.imageRes = imageRes; }
     public String getImageName() { return imageName; }
     public void setImageName(String imageName) { this.imageName = imageName; }

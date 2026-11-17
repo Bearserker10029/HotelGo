@@ -52,6 +52,7 @@ public final class HotelRepository {
                 dto.getResenas(), dto.getDireccion(), dto.getDescripcion(), resolveImage(dto.getImagen()),
                 dto.getLatitud(), dto.getLongitud());
         hotel.setImageName(dto.getImagen());
+        hotel.setImageUrl(dto.getImagenUrl());
         hotel.setPetsAllowed(dto.isAdmiteMascotas());
         hotel.setChildrenAllowed(dto.isAdmiteNinos());
         hotel.setAccessible(dto.isAptoDiscapacidad());

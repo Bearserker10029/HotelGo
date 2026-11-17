@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.adapter.AmenityAdapter;
 import com.example.hotelgo.adapter.ReviewAdapter;
 import com.example.hotelgo.adapter.RoomPreviewAdapter;
@@ -56,7 +57,7 @@ public class HotelDetailFragment extends Fragment {
             Navigation.findNavController(view).navigateUp();
             return;
         }
-        if (hotel.getImageRes() != 0) ((ImageView) view.findViewById(R.id.imgHotelHero)).setImageResource(hotel.getImageRes());
+        ImageLoader.show((ImageView) view.findViewById(R.id.imgHotelHero), hotel.getImageUrl(), hotel.getImageRes(), ImageLoader.MAX_PX_GRANDE);
         ((TextView) view.findViewById(R.id.tvDetailName)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvDetailRating)).setText(String.format(Locale.US, "%.1f", hotel.getRating()));
         ((TextView) view.findViewById(R.id.tvDetailReviews)).setText("(" + hotel.getReviews() + " reseñas)");

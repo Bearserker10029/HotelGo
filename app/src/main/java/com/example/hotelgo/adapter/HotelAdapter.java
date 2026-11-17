@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.client.fragments.HotelDetailFragment;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Hotel;
@@ -53,8 +54,7 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         Hotel hotel = hotels.get(position);
         holder.name.setText(hotel.getName());
         holder.rating.setText(String.format(Locale.US, "%.1f", hotel.getRating()));
-        if (hotel.getImageRes() != 0) holder.image.setImageResource(hotel.getImageRes());
-        else holder.image.setImageResource(R.drawable.bg_photo_rounded_sm);
+        ImageLoader.show(holder.image, hotel.getImageUrl(), hotel.getImageRes(), ImageLoader.MAX_PX_GRANDE);
         if (holder.address != null) holder.address.setText(hotel.getAddress());
         if (holder.priceRange != null) {
             holder.priceRange.setText(HotelDetailFragment.priceRange(RoomRepository.getRooms(hotel.getId())));
