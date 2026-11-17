@@ -25,10 +25,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.adapter.ExtraChargeAdapter;
 import com.example.hotelgo.admin.AdminUi;
-import com.example.hotelgo.client.ClientNotifications;
-import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
-import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.model.ExtraCharge;
 import com.example.hotelgo.model.PendingCheckout;
 
@@ -190,15 +187,12 @@ public class AdminCheckoutChargeFragment extends Fragment {
                 .setPositiveButton("Cobrar", (d, w) -> {
                     CheckoutChargeRepository.markCharged(checkout.getId());
                     if (checkout.isFromApp()) {
-                        CheckoutFirestore.guardar(checkout); // set() otra vez: ahora con cobrado=true
+                        // update(): cobrado=true y los cargos adicionales. El cliente escucha sus checkouts y
+                        // recibe la notificación del cobro en SU celular
+                        CheckoutFirestore.registrarCobro(checkout);
                     }
                     // Ya cobrado: se quita la alerta de la barra aunque se haya cobrado sin tocarla
                     NotificationManagerCompat.from(requireContext()).cancel(checkout.getId());
-                    // Si el huésped es el cliente de esta app, recibe la notificación del cobro
-                    if (ReservationRepository.findByCode(checkout.getReservationCode()) != null) {
-                        ClientNotifications.notifyCheckoutCharged(requireContext(),
-                                AdminHotelRepository.getHotel().getName(), checkout);
-                    }
                     Toast.makeText(requireContext(), "Cobro realizado", Toast.LENGTH_SHORT).show();
                     // Volver a la lista de reservas (el badge se recalcula en onResume)
                     androidx.navigation.Navigation.findNavController(requireView()).popBackStack();

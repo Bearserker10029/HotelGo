@@ -90,6 +90,15 @@ public final class HotelRepository {
 
     public static synchronized Hotel first() { return hotels.isEmpty() ? null : hotels.get(0); }
 
+    /** El superadmin asigna el hotel al admin por nombre (usuarios/{id}.hotelAsignado). */
+    @androidx.annotation.Nullable
+    public static synchronized Hotel findByName(String name) {
+        if (name == null) return null;
+        String wanted = name.trim();
+        for (Hotel h : hotels) if (h.getName() != null && h.getName().trim().equalsIgnoreCase(wanted)) return h;
+        return null;
+    }
+
     /** Guarda las políticas editadas por el hotel en el mismo documento. */
     public static void savePolicies(Hotel h) {
         if (h == null) return;

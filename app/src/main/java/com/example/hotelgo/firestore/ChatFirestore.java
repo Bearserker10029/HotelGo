@@ -50,7 +50,7 @@ public final class ChatFirestore {
     }
 
     /** set() del mensaje con su id y actualización del resumen de la conversación (merge: no pisa el estado). */
-    public static void enviar(String codigo, ChatMessage mensaje, String huesped) {
+    public static void enviar(String codigo, ChatMessage mensaje, String huesped, int hotelId) {
         MensajeDto dto = new MensajeDto();
         dto.setEmisor(mensaje.getSender());
         dto.setTexto(mensaje.getText());
@@ -64,7 +64,14 @@ public final class ChatFirestore {
         resumen.put("ultimoMensaje", mensaje.getText());
         resumen.put("ultimoEmisor", mensaje.getSender());
         resumen.put("actualizadoEn", mensaje.getTimestamp());
-        if (huesped != null) resumen.put("huesped", huesped);
+        if (huesped != null) {
+            resumen.put("huesped", huesped);
+            // Quien escribe como huésped es el dueño de la reserva: las reglas le dejan leer solo sus chats
+            com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+            if (user != null) resumen.put("clienteUid", user.getUid());
+        }
+        // El hotel de la reserva: cada admin escucha solo los chats de su hotel
+        if (hotelId > 0) resumen.put("hotelId", hotelId);
         chat(codigo).set(resumen, com.google.firebase.firestore.SetOptions.merge());
     }
 
@@ -109,9 +116,12 @@ public final class ChatFirestore {
         });
     }
 
-    /** Escucha todas las conversaciones (el admin: lista de Mensajes y avisos de "requiere atención"). */
-    public static ListenerRegistration escucharChats(OnEstado onEstado) {
-        return FirebaseFirestore.getInstance().collection(COLECCION)
+    /**
+     * Escucha las conversaciones del hotel (el admin: lista de Mensajes y avisos de "requiere atención").
+     * Antes escuchaba los chats de todos los hoteles.
+     */
+    public static ListenerRegistration escucharChats(int hotelId, OnEstado onEstado) {
+        return FirebaseFirestore.getInstance().collection(COLECCION).whereEqualTo("hotelId", hotelId)
                 .addSnapshotListener((snapshot, error) -> {
                     if (error != null) {
                         Log.w(TAG, "Listen de chats falló", error);

@@ -19,6 +19,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ActivityAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.admin.viewmodel.AdminDashboardViewModel;
+import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.model.PendingCheckout;
@@ -94,10 +95,10 @@ public class AdminDashboardActivityFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        checkoutsListener = CheckoutFirestore.escuchar((id, checkout) -> {
-            if (CheckoutChargeRepository.syncFromFirestore(checkout)) {
-                viewModel.publicarAlertas();
-            }
+        checkoutsListener = CheckoutFirestore.escucharDelHotel(AdminHotelRepository.getHotelId(), (id, checkout) -> {
+            // AdminActivity puede haberlo sincronizado antes: se publica siempre para no perder la alerta
+            CheckoutChargeRepository.syncFromFirestore(checkout);
+            viewModel.publicarAlertas();
         });
     }
 

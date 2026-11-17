@@ -1,5 +1,6 @@
 package com.example.hotelgo.network;
 
+import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
@@ -55,7 +56,8 @@ public final class ViajeMapper {
             int min = (int) Math.max(5, Math.round(km / VELOCIDAD_KMH * 60));
             distanciaTexto = String.format(Locale.US, "%.0f km • %d min", Math.max(1.0, km), min);
         }
-        Airport airport = new Airport(0, aeroNombre, "CUZ", distanciaTexto);
+        // Antes era siempre "CUZ": el mapa dibujaba el destino en Cusco aunque el viaje fuera a otro aeropuerto
+        Airport airport = new Airport(0, aeroNombre, TaxiRepository.airportCodeForName(aeroNombre), distanciaTexto);
 
         TaxiService servicio = new TaxiService(codigo, hotel, airport);
         servicio.setGuestName(dto.pasajero != null && !dto.pasajero.isEmpty() ? dto.pasajero : "Huésped");

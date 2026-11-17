@@ -91,7 +91,12 @@ public class ClientTaxiViewModel extends AndroidViewModel {
     }
 
     public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt) {
-        TaxiService newService = TaxiRepository.newService(hotel, airport);
+        requestTaxi(hotel, airport, notes, scheduledAt, null);
+    }
+
+    public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt,
+                            @Nullable String reservationCode) {
+        TaxiService newService = TaxiRepository.newService(hotel, airport, reservationCode);
         newService.setScheduledAt(scheduledAt);
         newService.setPassengerCount(com.example.hotelgo.client.SearchCriteria.getTotalGuests());
         newService.setChildrenCount(com.example.hotelgo.client.SearchCriteria.getChildren());

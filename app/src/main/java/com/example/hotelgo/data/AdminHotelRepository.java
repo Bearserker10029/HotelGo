@@ -33,7 +33,26 @@ public final class AdminHotelRepository {
 
     private AdminHotelRepository() {}
 
-    public static Hotel getHotel() { return HotelRepository.first(); }
+    /** Nombre del hotel que el superadmin asignó a este admin; null mientras no se sepa. */
+    private static volatile String assignedHotelName;
+
+    public static void setAssignedHotelName(String name) { assignedHotelName = name; }
+
+    /**
+     * El hotel de ESTE administrador. Antes era siempre el primero de la lista, así que todos los admins
+     * veían el mismo hotel. Si ya se sabe cuál le asignaron pero aún no llegó de Firestore, devuelve null.
+     */
+    @androidx.annotation.Nullable
+    public static Hotel getHotel() {
+        String name = assignedHotelName;
+        return name != null ? HotelRepository.findByName(name) : null;
+    }
+
+    /** Id del hotel de este admin, o 0 si todavía no se conoce. */
+    public static int getHotelId() {
+        Hotel hotel = getHotel();
+        return hotel != null ? hotel.getId() : 0;
+    }
     public static synchronized String getAddress() { return address; }
     public static synchronized double getLatitude() { return latitude; }
     public static synchronized double getLongitude() { return longitude; }
@@ -57,6 +76,16 @@ public final class AdminHotelRepository {
                 .putLong(KEY_LAT, Double.doubleToRawLongBits(lat))
                 .putLong(KEY_LNG, Double.doubleToRawLongBits(lng))
                 .apply();
+        // También en hoteles/{id}: el cliente usa esta ubicación para el mapa y para calcular los aeropuertos
+        // del taxi. Antes solo quedaba en el celular del admin.
+        Hotel hotel = getHotel();
+        if (hotel != null) {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("hoteles")
+                    .document(String.valueOf(hotel.getId()))
+                    .update("direccion", newAddress, "latitud", lat, "longitud", lng)
+                    .addOnFailureListener(e -> android.util.Log.e("AdminHotelRepository",
+                            "No se pudo guardar la ubicación del hotel en Firestore", e));
+        }
     }
 
     public static synchronized List<NearbyPlace> getPlaces() { return new ArrayList<>(places); }

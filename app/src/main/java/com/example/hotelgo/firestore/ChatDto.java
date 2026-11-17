@@ -16,6 +16,14 @@ public class ChatDto {
     private String ultimoMensaje;
     private String ultimoEmisor;
     private long actualizadoEn;
+    private int hotelId;
+    private String clienteUid;
+
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
+
+    public String getClienteUid() { return clienteUid; }
+    public void setClienteUid(String clienteUid) { this.clienteUid = clienteUid; }
 
     public ChatDto() {
     }

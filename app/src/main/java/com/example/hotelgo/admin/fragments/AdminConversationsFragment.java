@@ -18,6 +18,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ConversationAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.client.fragments.ChatFragment;
+import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.firestore.ChatFirestore;
@@ -61,7 +62,8 @@ public class AdminConversationsFragment extends Fragment {
     public void onStart() {
         super.onStart();
         // Tiempo real: último mensaje y "Requiere atención" se actualizan solos, aunque escriba otro celular
-        chatsListener = ChatFirestore.escucharChats((codigo, chat) -> {
+        BookingRepository.addListener(refreshFromBookings); // las reservas activas llegan de Firestore
+        chatsListener = ChatFirestore.escucharChats(AdminHotelRepository.getHotelId(), (codigo, chat) -> {
             ChatRepository.setEstado(codigo, chat);
             if (root != null) {
                 root.removeCallbacks(refresh);
@@ -73,9 +75,17 @@ public class AdminConversationsFragment extends Fragment {
     @Override
     public void onStop() {
         super.onStop();
+        BookingRepository.removeListener(refreshFromBookings);
         if (chatsListener != null) chatsListener.remove();
         chatsListener = null;
     }
+
+    private final Runnable refreshFromBookings = () -> {
+        if (root != null) {
+            root.removeCallbacks(refresh);
+            root.post(refresh);
+        }
+    };
 
     /** Abre el chat de una reserva visto desde el hotel. */
     public static Bundle chatArgs(Booking booking) {

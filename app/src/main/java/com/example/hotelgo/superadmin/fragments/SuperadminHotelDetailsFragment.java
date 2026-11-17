@@ -157,6 +157,25 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         mostrarReservas();
     }
 
+    /** Llegan reservas nuevas o cambia un estado en Firestore: la lista se repinta sola. */
+    private final Runnable onReservasChanged = () -> {
+        View v = getView();
+        if (v != null) v.post(() -> { if (isResumed()) mostrarReservas(); });
+    };
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        SuperadminReservationRepository.addListener(onReservasChanged);
+        mostrarReservas();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        SuperadminReservationRepository.removeListener(onReservasChanged);
+    }
+
     private void mostrarReservas() {
         List<SuperadminReservation> reservas = SuperadminReservationRepository.filter(hotelId,
                 etSearch.getText().toString(), ESTADOS[chipSeleccionado]);

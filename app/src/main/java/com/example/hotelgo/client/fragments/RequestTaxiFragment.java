@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 
 public class RequestTaxiFragment extends Fragment {
+    /** Código HG de la reserva que hizo checkout: es el que recibe la API de taxis. */
+    public static final String ARG_RESERVATION_CODE = "reservationCode";
     private LocalDateTime scheduledAt;
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                                                  @Nullable Bundle state) {
@@ -71,7 +73,8 @@ public class RequestTaxiFragment extends Fragment {
             }
             String notes = ((android.widget.EditText) view.findViewById(R.id.etDriverNotes)).getText().toString();
             new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class)
-                    .requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString());
+                    .requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString(),
+                            args != null ? args.getString(ARG_RESERVATION_CODE) : null);
             Navigation.findNavController(v).navigate(R.id.action_requestTaxiFragment_to_taxiTrackingFragment);
         });
     }

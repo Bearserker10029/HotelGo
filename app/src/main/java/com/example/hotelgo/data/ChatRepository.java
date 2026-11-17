@@ -20,8 +20,14 @@ public final class ChatRepository {
     public static synchronized ChatMessage send(String reservationCode, String sender, String text, String guestName) {
         ChatMessage message = new ChatMessage(ChatFirestore.nuevoId(reservationCode), sender, text, System.currentTimeMillis());
         insert(reservationCode, message);
-        ChatFirestore.enviar(reservationCode, message, guestName);
+        ChatFirestore.enviar(reservationCode, message, guestName, hotelIdOf(reservationCode));
         return message;
+    }
+    /** Hotel de la reserva: el cliente lo sabe por su reserva; el admin, porque el chat es de su hotel. */
+    private static int hotelIdOf(String reservationCode) {
+        com.example.hotelgo.model.Reservation r = ReservationRepository.findByCode(reservationCode);
+        if (r != null) return r.getHotelId();
+        return BookingRepository.findByCode(reservationCode) != null ? AdminHotelRepository.getHotelId() : 0;
     }
     public static synchronized boolean receive(String reservationCode, ChatMessage message) {
         List<ChatMessage> messages = conversations.get(reservationCode);

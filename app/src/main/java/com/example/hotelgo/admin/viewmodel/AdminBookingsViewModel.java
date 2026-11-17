@@ -61,8 +61,12 @@ public class AdminBookingsViewModel extends AndroidViewModel {
         // NUEVO: el badge del FAB se recalcula cada vez que llegan reservas
         pendientesCheckout.addSource(bookings, b -> recalcularPendientesCheckout());
 
+        // Las reservas llegan en tiempo real de Firestore: cada cambio vuelve a publicar la lista
+        BookingRepository.addListener(onBookingsChanged);
         cargarDatos();
     }
+
+    private final Runnable onBookingsChanged = this::cargarDatos;
 
     public LiveData<List<Booking>> getVisibles() { return visibles; }
 
@@ -105,18 +109,9 @@ public class AdminBookingsViewModel extends AndroidViewModel {
         AdminSession.saveBookingsRangoFechas(getApplication(), null, null);
     }
 
-    /** Simula la consulta de reservas al servidor en segundo plano. */
+    /** Publica las reservas del hotel (las mantiene al día el listener de Firestore de BookingRepository). */
     public void cargarDatos() {
-        executor.execute(() -> {
-            try {
-                Thread.sleep(700); // latencia simulada
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-
-            List<Booking> lista = BookingRepository.getAll();
-            bookings.postValue(lista);
-        });
+        executor.execute(() -> bookings.postValue(BookingRepository.getAll()));
     }
 
     private void recalcular() {
@@ -164,6 +159,7 @@ public class AdminBookingsViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
+        BookingRepository.removeListener(onBookingsChanged);
         executor.shutdown();
         super.onCleared();
     }

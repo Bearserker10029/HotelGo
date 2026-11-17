@@ -2,6 +2,7 @@ package com.example.hotelgo.admin;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -23,17 +24,26 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.admin.fragments.AdminCheckoutChargeFragment;
 import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.data.ChatRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.data.RoomRepository;
+import com.example.hotelgo.firestore.ChatDto;
 import com.example.hotelgo.firestore.ChatFirestore;
+import com.example.hotelgo.firestore.CheckoutFirestore;
+import com.example.hotelgo.firestore.CuentaDto;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.UsuarioDto;
 import com.example.hotelgo.firestore.HabitacionFirestore;
 import com.example.hotelgo.model.ChatMessage;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.HashSet;
@@ -76,6 +86,11 @@ public class AdminActivity extends AppCompatActivity {
         AdminHotelRepository.initLocation(this);
         CheckoutChargeRepository.init(this);
         ReservationRepository.init(this);
+        // El hotel de este admin: el guardado se usa de inmediato; luego se confirma con Firestore
+        String asignado = AdminSession.getAssignedHotelName(this);
+        if (asignado != null) AdminHotelRepository.setAssignedHotelName(asignado);
+        HotelRepository.addListener(onHotelsChanged);
+        resolverHotelAsignado();
 
         setContentView(R.layout.activity_admin);
         EdgeToEdgeUtils.apply(this);
@@ -107,12 +122,8 @@ public class AdminActivity extends AppCompatActivity {
         }
     }
 
-    /** Restaura la sesión del administrador; en el primer ingreso la guarda. */
+    /** Restaura la sesión del administrador (el hotel lo guarda onHotelKnown). */
     private void restoreSession() {
-        Hotel hotel = AdminHotelRepository.getHotel();
-        if (hotel != null && AdminSession.getOpenCount(this) == 0) {
-            AdminSession.saveSession(this, hotel.getName(), hotel.getId());
-        }
         int opens = AdminSession.incrementAndGetOpenCount(this);
         Log.d(TAG, "Sesión restaurada: rol=" + AdminSession.getRole(this)
                 + ", hotelId=" + AdminSession.getHotelId(this, 0)
@@ -187,27 +198,116 @@ public class AdminActivity extends AppCompatActivity {
         }
     }
 
+    // ───────────── Hotel asignado y datos de ESE hotel ─────────────
+
+    private static final String PREFS_SYNC = "admin_sync";
+    private static final String KEY_CHECKOUTS_AVISADOS = "checkouts_avisados";
+    private boolean started;
+    private ListenerRegistration checkoutsListener;
+
+    /** Los hoteles llegan de Firestore después de abrir: recién ahí puede conocerse el id del hotel. */
+    private final Runnable onHotelsChanged = this::onHotelKnown;
+
+    /**
+     * cuentas/{uid}.usuarioId → usuarios/{id}.hotelAsignado: el hotel que el superadmin le asignó. Antes se
+     * tomaba el primer hotel de la lista, así que todos los admins administraban el mismo hotel.
+     */
+    private void resolverHotelAsignado() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            onHotelKnown();
+            return;
+        }
+        CuentaFirestore.obtener(user.getUid(), new CuentaFirestore.OnCuenta() {
+            @Override public void onResultado(CuentaDto cuenta) {
+                if (cuenta == null || cuenta.getUsuarioId() == 0) return;
+                CuentaFirestore.obtenerAdmin(cuenta.getUsuarioId(), new CuentaFirestore.OnAdmin() {
+                    @Override public void onResultado(UsuarioDto admin) {
+                        if (admin == null || admin.getHotelAsignado() == null) {
+                            Log.w(TAG, "El superadmin aún no asignó un hotel a esta cuenta");
+                            return;
+                        }
+                        AdminSession.saveAssignedHotelName(AdminActivity.this, admin.getHotelAsignado());
+                        AdminHotelRepository.setAssignedHotelName(admin.getHotelAsignado());
+                        onHotelKnown();
+                    }
+                    @Override public void onError(Exception e) { Log.w(TAG, "No se pudo leer el admin", e); }
+                });
+            }
+            @Override public void onError(Exception e) { Log.w(TAG, "No se pudo leer la cuenta", e); }
+        });
+        onHotelKnown();
+    }
+
+    /** Con el hotel conocido se escuchan sus reservas, chats y checkouts (solo los de este hotel). */
+    private void onHotelKnown() {
+        Hotel hotel = AdminHotelRepository.getHotel();
+        if (hotel == null) return;
+        if (AdminSession.getHotelId(this, 0) != hotel.getId()) {
+            AdminSession.saveSession(this, hotel.getName(), hotel.getId());
+        }
+        BookingRepository.listen(hotel.getId());
+        if (started) startHotelListeners(hotel.getId());
+    }
+
+    private void startHotelListeners(int hotelId) {
+        if (chatsListener == null) {
+            // Lab 6: el asistente virtual derivó una consulta → alerta al encargado, esté el cliente en otro celular o no.
+            // Un mismo chat avisa una sola vez hasta que se atienda (la notificación usa el mismo id y se reemplaza).
+            chatsListener = ChatFirestore.escucharChats(hotelId, this::onChat);
+        }
+        if (checkoutsListener == null) {
+            // Un cliente hizo checkout (desde su celular): alerta para cobrar, una sola vez por reserva
+            checkoutsListener = CheckoutFirestore.escucharDelHotel(hotelId, (codigo, dto) -> {
+                CheckoutChargeRepository.syncFromFirestore(dto);
+                if (dto.isCobrado() || !marcarCheckoutAvisado(codigo)) return;
+                PendingCheckout checkout = CheckoutChargeRepository.findByCode(codigo);
+                if (checkout != null) AdminNotifications.notifyCheckoutAlert(this, checkout);
+            });
+        }
+    }
+
+    private boolean marcarCheckoutAvisado(String codigo) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> avisados = new HashSet<>(prefs.getStringSet(KEY_CHECKOUTS_AVISADOS, new HashSet<>()));
+        if (!avisados.add(codigo)) return false;
+        prefs.edit().putStringSet(KEY_CHECKOUTS_AVISADOS, avisados).apply();
+        return true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        HotelRepository.removeListener(onHotelsChanged);
+        if (isFinishing()) BookingRepository.stop();
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
-        // Lab 6: el asistente virtual derivó una consulta → alerta al encargado, esté el cliente en otro celular o no.
-        // Un mismo chat avisa una sola vez hasta que se atienda (la notificación usa el mismo id y se reemplaza).
-        chatsListener = ChatFirestore.escucharChats((codigo, chat) -> {
-            ChatRepository.setEstado(codigo, chat);
-            if (!chat.isRequiereAtencion()) {
-                chatsAvisados.remove(codigo);
-            } else if (chatsAvisados.add(codigo)) {
-                AdminNotifications.notifyChatEscalated(this,
-                        chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo, "consulta derivada");
-            }
-        });
+        started = true;
+        int hotelId = AdminHotelRepository.getHotelId();
+        if (hotelId != 0) startHotelListeners(hotelId);
+    }
+
+    private void onChat(String codigo, ChatDto chat) {
+        ChatRepository.setEstado(codigo, chat);
+        if (!chat.isRequiereAtencion()) {
+            chatsAvisados.remove(codigo);
+        } else if (chatsAvisados.add(codigo)) {
+            AdminNotifications.notifyChatEscalated(this,
+                    chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo, "consulta derivada");
+        }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        started = false;
         if (chatsListener != null) chatsListener.remove();
+        if (checkoutsListener != null) checkoutsListener.remove();
         chatsListener = null;
+        checkoutsListener = null;
     }
 
     @Override

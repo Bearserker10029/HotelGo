@@ -76,11 +76,24 @@ public class ReservationsPageFragment extends Fragment {
         rvReservations.setLayoutManager(new LinearLayoutManager(requireContext()));
     }
 
+    /** El hotel cambió el estado de una reserva desde su celular: la lista se repinta sola. */
+    private final Runnable onRemoteChange = () -> {
+        View view = getView();
+        if (view != null) view.post(() -> { if (isResumed()) showReservations(); });
+    };
+
     @Override
     public void onResume() {
         super.onResume();
         // Se recarga al volver del detalle: una reserva pudo cancelarse o completarse
         showReservations();
+        ReservationRepository.addListener(onRemoteChange);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        ReservationRepository.removeListener(onRemoteChange);
     }
 
     private void showReservations() {

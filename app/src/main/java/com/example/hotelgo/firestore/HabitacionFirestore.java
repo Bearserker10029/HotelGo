@@ -20,6 +20,10 @@ public final class HabitacionFirestore {
     }
 
     public static void guardar(Room room) {
+        if (room.getHotelId() == 0) {
+            Log.w(TAG, "No se guarda " + room.getNumero() + ": aún no se conoce el hotel del admin");
+            return;
+        }
         HabitacionDto dto = new HabitacionDto();
         dto.setNumero(room.getNumero());
         dto.setTipo(room.getTipo());
@@ -32,10 +36,16 @@ public final class HabitacionFirestore {
         dto.setActualizadoEn(System.currentTimeMillis());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
-                .document(room.getNumero()) // "Hab. 305": un id puede tener espacios y puntos, pero no "/"
+                // h{hotel}_{número}: con solo el número, la "101" de un hotel pisaba la "101" de otro
+                .document(idDocumento(room.getHotelId(), room.getNumero()))
                 .set(dto)
                 .addOnSuccessListener(unused -> Log.d(TAG, room.getNumero() + " guardada en Firestore"))
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar " + room.getNumero(), e));
+    }
+
+    /** "Hab. 305" del hotel 3 → "h3_Hab. 305" (un id puede tener espacios y puntos, pero no "/"). */
+    static String idDocumento(int hotelId, String numero) {
+        return "h" + hotelId + "_" + numero.replace("/", "-");
     }
 
     public static void guardarTodas(List<Room> rooms) {

@@ -33,7 +33,17 @@ import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.firestore.CargoDto;
+import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.firestore.ReservaFirestore;
+import com.example.hotelgo.model.AppNotification;
+import com.example.hotelgo.model.ExtraCharge;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.PendingCheckout;
+import com.example.hotelgo.model.Reservation;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -91,10 +101,8 @@ public class ClientActivity extends AppCompatActivity {
         CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);
         PushRegistrar.registrar(this); // asocia este celular a la cuenta para recibir los avisos del taxi
-        if (savedInstanceState == null) {
-            // Lab 6: sube las reservas a Firestore (set con el código como id: no se duplican)
-            ReservaFirestore.guardarTodas(ReservationRepository.getAll());
-        }
+        // Ya no se vuelven a subir todas las reservas al abrir: con set() el estado guardado en este celular
+        // pisaba la cancelación que hubiera hecho el hotel. Ahora Firestore manda y el celular escucha (onStart).
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentClient);
@@ -120,6 +128,63 @@ public class ClientActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             handleNotificationIntent(getIntent());
         }
+    }
+
+    // ───────────── Lo que hace el hotel llega a este celular ─────────────
+
+    private static final String PREFS_SYNC = "cliente_sync";
+    private static final String KEY_COBROS_AVISADOS = "cobros_avisados";
+    private ListenerRegistration reservasListener;
+    private ListenerRegistration checkoutsListener;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        // El hotel confirma o cancela la reserva desde su celular: se actualiza aquí y se avisa al cliente
+        reservasListener = ReservaFirestore.escucharDelCliente(user.getUid(), remotas ->
+                ReservationRepository.applyRemote(remotas, (reserva, anterior) -> {
+                    Hotel hotel = HotelRepository.findById(reserva.getHotelId());
+                    String hotelName = hotel != null ? hotel.getName() : "El hotel";
+                    if (Reservation.CANCELLED.equals(reserva.getStatus())) {
+                        ClientNotifications.notify(this, AppNotification.RESERVATION, "Reserva cancelada",
+                                hotelName + " canceló tu reserva " + reserva.getCode() + " ("
+                                        + reserva.getDateRange() + ").");
+                    } else if (Reservation.CONFIRMED.equals(reserva.getStatus())
+                            && Reservation.PENDING.equals(anterior)) {
+                        ClientNotifications.notify(this, AppNotification.RESERVATION, "Reserva confirmada",
+                                hotelName + " confirmó tu reserva " + reserva.getCode() + ".");
+                    }
+                }));
+        // El hotel cobró el checkout: notificación del cobro y de cada cargo adicional (una sola vez)
+        checkoutsListener = CheckoutFirestore.escucharDelCliente(user.getUid(), (id, dto) -> {
+            if (!dto.isCobrado() || !marcarCobroAvisado(id)) return;
+            PendingCheckout cobro = new PendingCheckout(0, dto.getHuesped(), dto.getHabitacion(), id,
+                    dto.getMontoEstadia(), dto.getTarjeta(), true, dto.getCalificacion(), dto.getObservaciones());
+            for (CargoDto cargo : dto.getCargos()) {
+                cobro.getExtraCharges().add(new ExtraCharge(cargo.getMonto(), cargo.getMotivo(), cargo.getObservacion()));
+            }
+            ClientNotifications.notifyCheckoutCharged(this, dto.getHotel() != null ? dto.getHotel() : "El hotel", cobro);
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (reservasListener != null) reservasListener.remove();
+        if (checkoutsListener != null) checkoutsListener.remove();
+        reservasListener = null;
+        checkoutsListener = null;
+    }
+
+    /** @return true si el cobro aún no se había avisado (y queda marcado como avisado). */
+    private boolean marcarCobroAvisado(String codigo) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> avisados = new HashSet<>(prefs.getStringSet(KEY_COBROS_AVISADOS, new HashSet<>()));
+        if (!avisados.add(codigo)) return false;
+        prefs.edit().putStringSet(KEY_COBROS_AVISADOS, avisados).apply();
+        return true;
     }
 
     /** La Activity ya estaba abierta y el usuario tocó una notificación (launchMode singleTop). */

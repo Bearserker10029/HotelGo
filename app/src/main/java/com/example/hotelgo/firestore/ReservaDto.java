@@ -20,8 +20,31 @@ public class ReservaDto {
     private int noches;
     private long actualizadoEn;
     private String clienteUid; // dueño de la reserva: las reglas solo dejan leerla a él (y al hotel)
+    // Lo que el hotel y el superadmin necesitan ver sin pedírselo al cliente
+    private String habitacion;
+    private String huesped;
+    private String telefono;
+    private double total;
+    private java.util.List<String> servicios = new java.util.ArrayList<>();
 
     public ReservaDto() {
+    }
+
+    public String getHabitacion() { return habitacion; }
+    public void setHabitacion(String habitacion) { this.habitacion = habitacion; }
+
+    public String getHuesped() { return huesped; }
+    public void setHuesped(String huesped) { this.huesped = huesped; }
+
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
+
+    public double getTotal() { return total; }
+    public void setTotal(double total) { this.total = total; }
+
+    public java.util.List<String> getServicios() { return servicios; }
+    public void setServicios(java.util.List<String> servicios) {
+        this.servicios = servicios != null ? servicios : new java.util.ArrayList<>();
     }
 
     public String getClienteUid() { return clienteUid; }

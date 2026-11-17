@@ -92,4 +92,15 @@ public final class AdminSession {
     public static int getOpenCount(Context context) {
         return prefs(context).getInt(KEY_OPEN_COUNT, 0);
     }
+
+    private static final String KEY_ASSIGNED_HOTEL = "hotel_asignado";
+
+    /** Hotel que el superadmin asignó a este admin (usuarios/{id}.hotelAsignado), para abrir sin red. */
+    public static void saveAssignedHotelName(Context context, String hotelName) {
+        prefs(context).edit().putString(KEY_ASSIGNED_HOTEL, hotelName).apply();
+    }
+
+    public static String getAssignedHotelName(Context context) {
+        return prefs(context).getString(KEY_ASSIGNED_HOTEL, null);
+    }
 }

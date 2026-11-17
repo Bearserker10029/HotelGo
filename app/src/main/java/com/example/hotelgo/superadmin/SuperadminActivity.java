@@ -20,6 +20,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.SuperadminHotelRepository;
+import com.example.hotelgo.data.SuperadminReservationRepository;
 import com.example.hotelgo.data.UserRepository;
 import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment;
@@ -50,6 +51,8 @@ public class SuperadminActivity extends AppCompatActivity {
         // 1. Inicializar caché interna de hoteles y los cambios guardados de usuarios
         SuperadminHotelRepository.init(this);
         UserRepository.init(this);
+        // Reservas de todos los hoteles en tiempo real (las mismas que crean los clientes)
+        SuperadminReservationRepository.listen();
 
         // 2. Canales de notificación
         SuperadminNotifications.createChannels(this);
@@ -172,5 +175,11 @@ public class SuperadminActivity extends AppCompatActivity {
                     .setNegativeButton("Ahora no", null)
                     .show();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isFinishing()) SuperadminReservationRepository.stop();
     }
 }

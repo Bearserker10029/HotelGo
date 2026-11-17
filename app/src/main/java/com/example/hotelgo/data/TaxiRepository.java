@@ -32,6 +32,22 @@ public final class TaxiRepository {
             {"PEM", "Aeropuerto Internacional Padre Aldamiz"},
     };
 
+    private static final java.security.SecureRandom random = new java.security.SecureRandom();
+
+    static String newTaxiCode() {
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        StringBuilder sb = new StringBuilder("TX-");
+        for (int i = 0; i < 6; i++) sb.append(chars.charAt(random.nextInt(chars.length())));
+        return sb.toString();
+    }
+
+    /** Código IATA del aeropuerto a partir del nombre que guarda la API ("" si no se reconoce). */
+    public static String airportCodeForName(String name) {
+        if (name == null) return "";
+        for (String[] a : AIRPORTS) if (a[1].equalsIgnoreCase(name.trim())) return a[0];
+        return "";
+    }
+
     /** Aeropuertos cercanos al hotel, del más cercano al más lejano. */
     public static List<Airport> getAirports(int hotelId) {
         Hotel hotel = HotelRepository.findById(hotelId);
@@ -78,8 +94,15 @@ public final class TaxiRepository {
         return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
     public static TaxiService newService(Hotel hotel, Airport airport) {
-        String code = String.format(java.util.Locale.US, "TX-%d-%04d",
-                java.time.Year.now().getValue(), (int) (System.currentTimeMillis() / 1000 % 10000));
+        return newService(hotel, airport, null);
+    }
+
+    /**
+     * El servicio usa el código de la reserva (HG-...): así cliente, hotel, taxista y la API hablan del mismo
+     * código. Sin reserva se genera uno TX aleatorio (antes salía de la hora y se repetía cada ~2.7 horas).
+     */
+    public static TaxiService newService(Hotel hotel, Airport airport, String reservationCode) {
+        String code = reservationCode != null && !reservationCode.isEmpty() ? reservationCode : newTaxiCode();
         TaxiService service = new TaxiService(code, hotel, airport);
         service.setAmount(hotel.getTaxiMinAmount());
         return service;

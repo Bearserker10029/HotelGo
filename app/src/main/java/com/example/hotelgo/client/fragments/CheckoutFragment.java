@@ -22,9 +22,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.adapter.PriceLineAdapter;
-import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.data.ProfileRepository;
-import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -131,15 +129,17 @@ public class CheckoutFragment extends Fragment {
             ReservationRepository.complete(reservation.getId());
             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
             // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
-            PendingCheckout checkout = CheckoutChargeRepository.addFromApp(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
-                    card.getName() + " " + card.getLastDigits(), Math.round(ratingStay.getRating()),
+            PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
+                    ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
+                    card.getName() + " " + card.getLastDigits(), true, Math.round(ratingStay.getRating()),
                     etObservations.getText().toString().trim());
-            // Lab 6: el checkout se guarda en Firestore; el dashboard del admin lo recibe por su listener
-            CheckoutFirestore.guardar(checkout);
-            AdminNotifications.notifyCheckoutAlert(requireContext(), checkout);
+            // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular)
+            CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName());
             if (switchTaxi.isChecked()) {
                 Bundle taxiArgs = new Bundle();
                 taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+                // El taxi se pide para ESTA reserva: la API recibe el mismo código HG que ven hotel y cliente
+                taxiArgs.putString(RequestTaxiFragment.ARG_RESERVATION_CODE, reservation.getCode());
                 Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
             } else {
                 Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_reservationsFragment);

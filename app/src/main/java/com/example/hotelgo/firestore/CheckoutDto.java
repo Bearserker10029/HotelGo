@@ -12,9 +12,32 @@ public class CheckoutDto {
     private String observaciones;
     private boolean cobrado;
     private long creadoEn;
+    // Para que cada admin vea solo los checkouts de su hotel y el cliente reciba el aviso de su cobro
+    private int hotelId;
+    private String hotel;
+    private String clienteUid;
+    private java.util.List<CargoDto> cargos = new java.util.ArrayList<>();
+    private long cobradoEn;
 
     public CheckoutDto() {
     }
+
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
+
+    public String getHotel() { return hotel; }
+    public void setHotel(String hotel) { this.hotel = hotel; }
+
+    public String getClienteUid() { return clienteUid; }
+    public void setClienteUid(String clienteUid) { this.clienteUid = clienteUid; }
+
+    public java.util.List<CargoDto> getCargos() { return cargos; }
+    public void setCargos(java.util.List<CargoDto> cargos) {
+        this.cargos = cargos != null ? cargos : new java.util.ArrayList<>();
+    }
+
+    public long getCobradoEn() { return cobradoEn; }
+    public void setCobradoEn(long cobradoEn) { this.cobradoEn = cobradoEn; }
 
     public String getCodigoReserva() { return codigoReserva; }
     public void setCodigoReserva(String codigoReserva) { this.codigoReserva = codigoReserva; }

@@ -88,6 +88,12 @@ public class CheckoutChargeRepository {
         return true;
     }
 
+    /** El checkout de una reserva (los que llegan de Firestore se identifican por el código). */
+    public static synchronized PendingCheckout findByCode(String code) {
+        for (PendingCheckout c : checkouts) if (c.isFromApp() && c.getReservationCode().equals(code)) return c;
+        return null;
+    }
+
     /** Llamado desde el checkout del cliente. */
     public static synchronized PendingCheckout addFromApp(String guestName, String roomLabel, String code,
                                                           double stayAmount, String card, int rating, String observations) {

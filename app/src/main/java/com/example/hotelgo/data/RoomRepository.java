@@ -2,7 +2,6 @@ package com.example.hotelgo.data;
 
 import android.content.Context;
 
-import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.firestore.HabitacionDto;
 import com.example.hotelgo.model.Room;
 import com.example.hotelgo.storage.StorageHelper;
@@ -86,9 +85,15 @@ public final class RoomRepository {
         return null;
     }
 
-    public static synchronized List<Room> getAdminRooms() { return new ArrayList<>(adminRooms); }
+    /** Habitaciones del hotel de ESTE admin (la colección tiene las de todos los hoteles). */
+    public static synchronized List<Room> getAdminRooms() {
+        int hotelId = AdminHotelRepository.getHotelId();
+        List<Room> rooms = new ArrayList<>();
+        for (Room room : adminRooms) if (room.getHotelId() == hotelId) rooms.add(room);
+        return rooms;
+    }
     public static synchronized boolean existsAdminRoom(String numero) {
-        for (Room room : adminRooms) if (room.getNumero().equalsIgnoreCase(numero)) return true;
+        for (Room room : getAdminRooms()) if (room.getNumero().equalsIgnoreCase(numero)) return true;
         return false;
     }
     public static synchronized void addAdminRoom(Room room) {
@@ -98,7 +103,8 @@ public final class RoomRepository {
     public static synchronized void updateAdminRoom(Room room) {
         assignHotel(room);
         for (int i = 0; i < adminRooms.size(); i++) {
-            if (adminRooms.get(i).getNumero().equalsIgnoreCase(room.getNumero())) {
+            Room current = adminRooms.get(i);
+            if (current.getHotelId() == room.getHotelId() && current.getNumero().equalsIgnoreCase(room.getNumero())) {
                 adminRooms.set(i, room);
                 return;
             }
@@ -106,8 +112,6 @@ public final class RoomRepository {
         adminRooms.add(0, room);
     }
     private static void assignHotel(Room room) {
-        if (appContext != null && room.getHotelId() == 0) {
-            room.setHotelId(AdminSession.getHotelId(appContext, 0));
-        }
+        if (room.getHotelId() == 0) room.setHotelId(AdminHotelRepository.getHotelId());
     }
 }

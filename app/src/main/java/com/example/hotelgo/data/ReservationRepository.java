@@ -2,6 +2,7 @@ package com.example.hotelgo.data;
 
 import android.content.Context;
 import androidx.annotation.Nullable;
+import com.example.hotelgo.firestore.ReservaDto;
 import com.example.hotelgo.firestore.ReservaFirestore;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
@@ -119,7 +120,7 @@ public final class ReservationRepository {
                 checkIn, checkOut, newCode());
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);
-        ReservaFirestore.crear(reservation, result -> {
+        ReservaFirestore.crear(appContext, reservation, result -> {
             switch (result) {
                 case CREADA:
                     callback.onCreated(addLocal(reservation));
@@ -139,6 +140,9 @@ public final class ReservationRepository {
     }
 
     private static synchronized Reservation addLocal(Reservation created) {
+        // El listener de Firestore puede traerla antes de que termine la transacción: no se duplica
+        Reservation existing = findByCode(created.getCode());
+        if (existing != null) return existing;
         Reservation reservation = new Reservation(nextId++, created.getHotelId(), created.getRoomId(),
                 created.getGuests(), created.getStatus(), created.getCheckInDate(), created.getCheckOutDate(),
                 created.getCode());
@@ -160,7 +164,54 @@ public final class ReservationRepository {
         if (r == null) return;
         r.setStatus(status);
         persist();
-        ReservaFirestore.guardar(r);
+        ReservaFirestore.guardar(appContext, r);
+    }
+
+    // ───────────── Sincronización con Firestore (lo que cambia el hotel o pasó en otro celular) ─────────────
+
+    /** Cambio de estado que hizo el hotel sobre una reserva de este cliente. */
+    public interface StatusChangeListener {
+        void onStatusChanged(Reservation reservation, String previousStatus);
+    }
+
+    private static final List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+
+    /**
+     * Aplica las reservas del cliente que llegan de Firestore: actualiza el estado si el hotel lo cambió y
+     * agrega las que no están en este celular (p. ej. se hicieron en otro o se reinstaló la app).
+     * Firestore es la fuente de verdad del estado.
+     */
+    public static void applyRemote(List<ReservaDto> remote, @Nullable StatusChangeListener onChange) {
+        List<Object[]> changes = new ArrayList<>();
+        boolean changed = false;
+        synchronized (ReservationRepository.class) {
+            for (ReservaDto dto : remote) {
+                if (dto.getCodigo() == null || dto.getEstado() == null || dto.getCheckIn() == null
+                        || dto.getCheckOut() == null) continue;
+                Reservation local = findByCode(dto.getCodigo());
+                if (local == null) {
+                    Reservation r = new Reservation(nextId++, dto.getHotelId(), dto.getHabitacionId(),
+                            dto.getHuespedes(), dto.getEstado(), LocalDate.parse(dto.getCheckIn()),
+                            LocalDate.parse(dto.getCheckOut()), dto.getCodigo());
+                    r.setTotal(dto.getTotal());
+                    r.setAdditionalServices(dto.getServicios());
+                    reservations.add(r);
+                    changed = true;
+                } else if (!dto.getEstado().equals(local.getStatus())) {
+                    String previous = local.getStatus();
+                    local.setStatus(dto.getEstado());
+                    changes.add(new Object[]{local, previous});
+                    changed = true;
+                }
+            }
+            if (changed) persist();
+        }
+        if (onChange != null) {
+            for (Object[] c : changes) onChange.onStatusChanged((Reservation) c[0], (String) c[1]);
+        }
+        if (changed) for (Runnable listener : listeners) listener.run();
     }
     private static synchronized void persist() {
         if (appContext == null) return;

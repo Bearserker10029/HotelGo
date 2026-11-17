@@ -211,6 +211,11 @@ public class AdminReservationInfoFragment extends Fragment {
                 color = R.color.hg_red;
                 icon.setImageResource(R.drawable.ic_close);
                 break;
+            case BookingRepository.COMPLETED:
+                title.setText("Estadía finalizada (checkout)");
+                color = R.color.hg_gray_nav;
+                icon.setImageResource(R.drawable.ic_check_circle);
+                break;
             default:
                 title.setText("Reserva confirmada");
                 color = R.color.hg_green;
@@ -218,9 +223,11 @@ public class AdminReservationInfoFragment extends Fragment {
                 btnConfirm.setText("Confirmar llegada");
                 break;
         }
-        boolean cancelled = BookingRepository.CANCELLED.equals(booking.getEstado());
-        btnConfirm.setVisibility(cancelled ? View.GONE : View.VISIBLE);
-        btnCancel.setVisibility(cancelled ? View.GONE : View.VISIBLE);
+        // Cancelada o con checkout hecho: ya no se puede confirmar ni cancelar
+        boolean closed = BookingRepository.CANCELLED.equals(booking.getEstado())
+                || BookingRepository.COMPLETED.equals(booking.getEstado());
+        btnConfirm.setVisibility(closed ? View.GONE : View.VISIBLE);
+        btnCancel.setVisibility(closed ? View.GONE : View.VISIBLE);
 
         root.findViewById(R.id.bannerStatus)
                 .setBackgroundColor(ContextCompat.getColor(requireContext(), color));
