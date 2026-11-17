@@ -28,6 +28,8 @@ public class HistoryFragment extends Fragment {
     private static final float MAX_BAR_DP = 100f;
     private static final float MIN_BAR_DP = 4f;
 
+    private DriverHistoryViewModel viewModel;
+
     public HistoryFragment() {}
 
     @Override
@@ -47,9 +49,17 @@ public class HistoryFragment extends Fragment {
         rvTripHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvTripHistory.setAdapter(adapter);
 
-        DriverHistoryViewModel viewModel = new ViewModelProvider(this).get(DriverHistoryViewModel.class);
+        viewModel = new ViewModelProvider(this).get(DriverHistoryViewModel.class);
         viewModel.getTrips().observe(getViewLifecycleOwner(), adapter::setTrips);
         viewModel.getEarnings().observe(getViewLifecycleOwner(), earnings -> renderEarnings(view, earnings));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.refresh();
+        }
     }
 
     private void renderEarnings(View view, DriverHistoryViewModel.Earnings earnings) {

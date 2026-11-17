@@ -78,11 +78,26 @@ public class ViajeMapperTest {
 
         assertTrue(servicio.hasDriver());
         assertEquals("Carlos Quispe Mamani", servicio.getDriverName());
+        assertEquals("Taxi HotelGo", servicio.getVehicle());
         assertEquals("V2C-452", servicio.getPlate());
         assertEquals(Long.valueOf(3), servicio.getDriverId());
         assertEquals(4.5f, servicio.getDriverRating(), 0.001f);
         assertEquals("https://ejemplo.com/carlos.jpg", servicio.getDriverPhotoUrl());
         assertEquals(TaxiService.ASIGNADO, servicio.getStatus());
+    }
+
+    @Test
+    public void armaDescripcionDelVehiculoConMarcaModeloYColor() {
+        ViajeDto d = dto("ASIGNADO");
+        TaxistaDto c = conductor();
+        c.marcaAuto = "Toyota";
+        c.modeloAuto = "Yaris";
+        c.colorAuto = "Blanco";
+        d.conductor = c;
+
+        ViajeMapper.aplicar(servicio, d);
+
+        assertEquals("Toyota Yaris Blanco", servicio.getVehicle());
     }
 
     @Test

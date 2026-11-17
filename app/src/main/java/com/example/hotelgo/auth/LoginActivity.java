@@ -16,10 +16,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.hotelgo.R;
 import com.example.hotelgo.admin.AdminActivity;
 import com.example.hotelgo.client.ClientActivity;
+import com.example.hotelgo.data.ProfileRepository;
+import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.firestore.CuentaDto;
 import com.example.hotelgo.firestore.CuentaFirestore;
 import com.example.hotelgo.firestore.UsuarioDto;
+import com.example.hotelgo.model.UserProfile;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.dto.FirebaseLoginResponse;
+import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.superadmin.SuperadminActivity;
 import com.firebase.ui.auth.AuthMethodPickerLayout;
 import com.firebase.ui.auth.AuthUI;
@@ -31,8 +37,13 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserInfo;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import retrofit2.Response;
 
 /**
  * Única entrada de la app con Firebase Authentication + FirebaseUI (Clase 10). El rol NO se elige: sale de la
@@ -64,6 +75,7 @@ public class LoginActivity extends AppCompatActivity {
     private TextView tvStatus;
     private View layoutLoading;
     private View layoutElegirRol;
+    private final ExecutorService authExecutor = Executors.newSingleThreadExecutor();
 
     /** ActivityResultLauncher con el contrato de FirebaseUI (diapositiva 23): ingresó o canceló. */
     private final ActivityResultLauncher<Intent> signInLauncher = registerForActivityResult(
@@ -291,7 +303,7 @@ public class LoginActivity extends AppCompatActivity {
                 nombre != null && !nombre.trim().isEmpty() ? "¡Hola, " + nombre.trim().split(" ")[0] + "!" : "¡Hola!");
 
         findViewById(R.id.btnSoyHuesped).setOnClickListener(v -> registrar(user, CuentaFirestore.ROL_CLIENTE, 0));
-        findViewById(R.id.btnSoyTaxista).setOnClickListener(v -> registrar(user, CuentaFirestore.ROL_TAXISTA, 0));
+        findViewById(R.id.btnSoyTaxista).setOnClickListener(v -> validarTaxista(user, true));
         findViewById(R.id.btnOtraCuenta).setOnClickListener(v -> cambiarDeCuenta());
     }
 
@@ -303,6 +315,109 @@ public class LoginActivity extends AppCompatActivity {
         cuenta.setRol(rol);
         cuenta.setUsuarioId(usuarioId);
         CuentaFirestore.crear(user.getUid(), cuenta, () -> abrirRol(rol), this::errorDeRed);
+    }
+
+    /**
+     * Valida la sesión del taxista contra POST /api/auth/firebase antes de permitir el ingreso al panel
+     * de conductor:
+     * - 200 OK con habilitado == true (estado == "HABILITADO"): guarda taxistaId y perfil y abre DriverActivity.
+     * - 200 OK con habilitado == false:
+     *     - PENDIENTE: "Tu cuenta está pendiente de aprobación por el Superadministrador"
+     *     - DESHABILITADO: "Tu cuenta de conductor está deshabilitada"
+     * - 404 Not Found: no está registrado en la web; indica registrarse en /registro-taxista.
+     */
+    private void validarTaxista(FirebaseUser user, boolean crearCuentaEnFirestore) {
+        mostrarEspera("Verificando tu cuenta de conductor…");
+        authExecutor.execute(() -> {
+            try {
+                Response<FirebaseLoginResponse> response = ApiClient.taxiApi().loginFirebase().execute();
+                int code = response.code();
+                FirebaseLoginResponse body = response.body();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (code == 404) {
+                        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                                .setTitle("Registro de taxista requerido")
+                                .setMessage("Tu cuenta no está registrada como taxista en la plataforma web. "
+                                        + "Regístrate primero en /registro-taxista para poder ingresar como conductor.")
+                                .setCancelable(false)
+                                .setPositiveButton("Usar otra cuenta", (d, w) -> cambiarDeCuenta());
+                        if (crearCuentaEnFirestore && user != null) {
+                            builder.setNeutralButton("Volver", (d, w) -> elegirRol(user));
+                        }
+                        builder.show();
+                        return;
+                    }
+                    if (!response.isSuccessful() || body == null) {
+                        errorValidacionTaxista(user, crearCuentaEnFirestore,
+                                "No se pudo verificar tu cuenta de conductor (código " + code + ").");
+                        return;
+                    }
+
+                    DriverPreferences.saveDriverSession(this, body);
+                    guardarPerfilLocalTaxista(body);
+
+                    if (crearCuentaEnFirestore && user != null) {
+                        CuentaDto cuenta = new CuentaDto();
+                        cuenta.setCorreo(user.getEmail() != null ? user.getEmail().toLowerCase() : "");
+                        cuenta.setNombre(user.getDisplayName());
+                        cuenta.setRol(CuentaFirestore.ROL_TAXISTA);
+                        cuenta.setUsuarioId(body.taxistaId != null ? body.taxistaId.intValue() : 0);
+                        CuentaFirestore.crear(user.getUid(), cuenta, () -> {},
+                                e -> Log.w(TAG, "No se pudo guardar rol taxista en Firestore", e));
+                    }
+
+                    boolean habilitado = body.habilitado || "HABILITADO".equalsIgnoreCase(body.estado);
+                    if (habilitado) {
+                        Log.d(TAG, "Taxista habilitado, taxistaId=" + body.taxistaId);
+                        startActivity(new Intent(this, DriverActivity.class));
+                        finish();
+                    } else if ("PENDIENTE".equalsIgnoreCase(body.estado)) {
+                        rechazar("Tu cuenta está pendiente de aprobación por el Superadministrador");
+                    } else if ("DESHABILITADO".equalsIgnoreCase(body.estado)) {
+                        rechazar("Tu cuenta de conductor está deshabilitada");
+                    } else {
+                        rechazar(body.message != null && !body.message.isEmpty()
+                                ? body.message
+                                : "Tu cuenta de conductor no está habilitada.");
+                    }
+                });
+            } catch (IOException e) {
+                Log.e(TAG, "Error de red al validar taxista en /api/auth/firebase", e);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    errorValidacionTaxista(user, crearCuentaEnFirestore,
+                            "No se pudo conectar con el servicio de taxistas. Revisa tu conexión e inténtalo de nuevo.");
+                });
+            }
+        });
+    }
+
+    private void guardarPerfilLocalTaxista(FirebaseLoginResponse body) {
+        TaxistaDto p = body.perfil;
+        String nombres = p != null && p.nombres != null ? p.nombres : body.nombres;
+        String apellidos = p != null && p.apellidos != null ? p.apellidos : body.apellidos;
+        String correo = p != null && p.correoElectronico != null ? p.correoElectronico : body.correo;
+        String telefono = p != null && p.telefono != null ? p.telefono : "";
+        UserProfile actual = ProfileRepository.get(this, ProfileRepository.ROLE_DRIVER);
+        ProfileRepository.save(this, ProfileRepository.ROLE_DRIVER, new UserProfile(
+                nombres != null && !nombres.isEmpty() ? nombres : actual.getFirstName(),
+                apellidos != null && !apellidos.isEmpty() ? apellidos : actual.getLastName(),
+                correo != null && !correo.isEmpty() ? correo : actual.getEmail(),
+                !telefono.isEmpty() ? telefono : actual.getPhone(),
+                actual.getAddress()
+        ));
+    }
+
+    private void errorValidacionTaxista(FirebaseUser user, boolean crearCuentaEnFirestore, String mensaje) {
+        new AlertDialog.Builder(this)
+                .setTitle("Sin conexión")
+                .setMessage(mensaje)
+                .setCancelable(false)
+                .setPositiveButton("Reintentar", (d, w) -> validarTaxista(user, crearCuentaEnFirestore))
+                .setNeutralButton("Usar otra cuenta", (d, w) -> cambiarDeCuenta())
+                .setNegativeButton("Salir", (d, w) -> finish())
+                .show();
     }
 
     /** Un admin ya vinculado solo entra si el superadmin no lo eliminó ni suspendió. */
@@ -327,6 +442,10 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void abrirRol(String rol) {
+        if (CuentaFirestore.ROL_TAXISTA.equals(rol) && !MODO_PRUEBA) {
+            validarTaxista(FirebaseAuth.getInstance().getCurrentUser(), false);
+            return;
+        }
         Class<?> destino;
         switch (rol) {
             case CuentaFirestore.ROL_TAXISTA:

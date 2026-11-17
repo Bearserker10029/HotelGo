@@ -28,6 +28,10 @@ public final class ApiClient {
         return instancia;
     }
 
+    public static TaxiApi taxiApi() {
+        return get();
+    }
+
     /** Visible para pruebas: permite apuntar a un servidor falso y a un TokenProvider simulado. */
     static TaxiApi crear(String baseUrl, TokenProvider tokens, boolean registrarEnLog) {
         OkHttpClient.Builder http = new OkHttpClient.Builder()

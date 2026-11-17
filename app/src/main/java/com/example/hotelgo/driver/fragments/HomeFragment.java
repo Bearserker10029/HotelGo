@@ -1,6 +1,7 @@
 package com.example.hotelgo.driver.fragments;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,22 +15,40 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.hotelgo.ApplicationThreads;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.TripAdapter;
-import com.example.hotelgo.data.DriverTripRepository;
-import com.example.hotelgo.firestore.ViajeFirestore;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
 import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.ViajeMapper;
+import com.example.hotelgo.network.dto.AceptarRequest;
+import com.example.hotelgo.network.dto.ViajeDto;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+import retrofit2.Response;
 
 public class HomeFragment extends Fragment {
+
+    private static final String TAG = "DriverHomeFragment";
+    private static final long POLL_SECONDS = 6;
+
+    private final ScheduledExecutorService poller = Executors.newSingleThreadScheduledExecutor();
+    private ScheduledFuture<?> pollTask;
+    private RecyclerView rvTrips;
+    private TextView tvEmpty;
 
     public HomeFragment() {}
 
@@ -48,37 +67,111 @@ public class HomeFragment extends Fragment {
 
         setupOnlineSwitch(view);
 
-        RecyclerView rvTrips = view.findViewById(R.id.rvTrips);
+        rvTrips = view.findViewById(R.id.rvTrips);
         rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
-        TextView tvEmpty = view.findViewById(R.id.tvEmptyTrips);
-
-        // Lab 6: los viajes disponibles se leen de Firestore con get() (una vez por apertura de Inicio).
-        // Por si el cambio de estado aún no llegó al servidor, se descartan también los finalizados (Room)
-        // y el que está en curso (SharedPreferences).
-        new DriverTripRepository(requireActivity().getApplication()).getFinishedCodes()
-                .observe(getViewLifecycleOwner(), finished ->
-                        ViajeFirestore.obtenerDisponibles(viajesFirestore -> {
-                            if (!isAdded()) return;
-                            List<TaxiService> viajes = availableTrips(viajesFirestore, finished);
-                            rvTrips.setAdapter(new TripAdapter(viajes, requireContext(), this::acceptTrip));
-                            tvEmpty.setVisibility(viajes.isEmpty() ? View.VISIBLE : View.GONE);
-                        }));
+        tvEmpty = view.findViewById(R.id.tvEmptyTrips);
     }
 
-    private List<TaxiService> availableTrips(List<TaxiService> fromFirestore, List<String> finishedCodes) {
-        String active = DriverPreferences.getTripValue(requireContext(), DriverPreferences.KEY_TRIP_CODE);
-        List<TaxiService> result = new ArrayList<>();
-        for (TaxiService t : fromFirestore) {
-            if (!finishedCodes.contains(t.getCode()) && !t.getCode().equals(active)) {
-                result.add(t);
-            }
+    @Override
+    public void onResume() {
+        super.onResume();
+        checkActiveTripAndRefreshAvailable();
+        startPollingAvailableTrips();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        stopPollingAvailableTrips();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        stopPollingAvailableTrips();
+        poller.shutdownNow();
+    }
+
+    private void startPollingAvailableTrips() {
+        stopPollingAvailableTrips();
+        pollTask = poller.scheduleWithFixedDelay(this::fetchAvailableTripsSync,
+                POLL_SECONDS, POLL_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private void stopPollingAvailableTrips() {
+        if (pollTask != null) {
+            pollTask.cancel(false);
+            pollTask = null;
         }
-        return result;
+    }
+
+    /**
+     * Verifica si el taxista tiene un viaje en curso en el servidor (ASIGNADO, EN_CAMINO o EN_TRASLADO)
+     * y luego consulta la lista de pedidos disponibles (estado=SOLICITADO).
+     */
+    private void checkActiveTripAndRefreshAvailable() {
+        if (!isAdded()) return;
+        ((ApplicationThreads) requireActivity().getApplication()).executorService.execute(() -> {
+            try {
+                Response<List<ViajeDto>> myTripsRes = ApiClient.taxiApi().listarViajes(null, null).execute();
+                if (myTripsRes.isSuccessful() && myTripsRes.body() != null) {
+                    for (ViajeDto dto : myTripsRes.body()) {
+                        if ("ASIGNADO".equals(dto.estado)
+                                || "EN_CAMINO".equals(dto.estado)
+                                || "EN_TRASLADO".equals(dto.estado)) {
+                            if (isAdded() && getActivity() != null) {
+                                getActivity().runOnUiThread(() -> {
+                                    if (!isAdded()) return;
+                                    DriverPreferences.saveActiveTrip(requireContext(), dto);
+                                    openActiveTripTab();
+                                });
+                            }
+                            return;
+                        }
+                    }
+                    if (isAdded() && getActivity() != null) {
+                        getActivity().runOnUiThread(() -> {
+                            if (isAdded() && DriverPreferences.hasActiveTrip(requireContext())) {
+                                DriverPreferences.clearActiveTrip(requireContext());
+                            }
+                        });
+                    }
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "No se pudo consultar viajes del taxista: " + e.getMessage());
+            }
+            fetchAvailableTripsSync();
+        });
+    }
+
+    private void fetchAvailableTripsSync() {
+        if (!isAdded()) return;
+        try {
+            Response<List<ViajeDto>> response = ApiClient.taxiApi()
+                    .listarViajes("SOLICITADO", null)
+                    .execute();
+            if (!response.isSuccessful() || response.body() == null) return;
+
+            List<TaxiService> disponibles = new ArrayList<>();
+            for (ViajeDto dto : response.body()) {
+                if (dto.estado == null || "SOLICITADO".equalsIgnoreCase(dto.estado)) {
+                    disponibles.add(ViajeMapper.desdeDto(dto));
+                }
+            }
+            if (isAdded() && getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (!isAdded() || rvTrips == null || tvEmpty == null) return;
+                    rvTrips.setAdapter(new TripAdapter(disponibles, requireContext(), this::acceptTrip));
+                    tvEmpty.setVisibility(disponibles.isEmpty() ? View.VISIBLE : View.GONE);
+                });
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "Sin conexión al consultar pedidos disponibles: " + e.getMessage());
+        }
     }
 
     private void acceptTrip(TaxiService trip) {
         if (DriverPreferences.hasActiveTrip(requireContext())) {
-            // Antes se sobrescribía el viaje en curso aunque el pasajero ya estuviera a bordo
             new AlertDialog.Builder(requireContext())
                     .setTitle("Ya tienes un viaje en curso")
                     .setMessage("Finaliza el viaje actual antes de aceptar otro.")
@@ -87,15 +180,53 @@ public class HomeFragment extends Fragment {
                     .show();
             return;
         }
-        DriverPreferences.saveActiveTrip(requireContext(), trip.getCode(), trip.getGuestName(),
-                trip.getHotel().getName(), trip.getAirport().getName());
-        ViajeFirestore.actualizarEstado(trip.getCode(), TaxiService.ASIGNADO); // ya no aparece como disponible
-        DriverNotifications.cancelNewTrip(requireContext());
-        Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
-        openActiveTripTab();
+        Long viajeId = trip.getServerId();
+        if (viajeId == null || viajeId <= 0) {
+            Toast.makeText(requireContext(), "Pedido inválido", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ((ApplicationThreads) requireActivity().getApplication()).executorService.execute(() -> {
+            try {
+                Response<ViajeDto> response = ApiClient.taxiApi()
+                        .aceptarViaje(viajeId, new AceptarRequest())
+                        .execute();
+                int code = response.code();
+                ViajeDto body = response.body();
+                if (isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        if (!isAdded()) return;
+                        if (response.isSuccessful() && body != null) {
+                            DriverPreferences.saveActiveTrip(requireContext(), body);
+                            DriverNotifications.cancelNewTrip(requireContext());
+                            Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
+                            openActiveTripTab();
+                        } else if (code == 409) {
+                            Toast.makeText(requireContext(),
+                                    "Otro taxista ya tomó este pedido o fue cancelado",
+                                    Toast.LENGTH_LONG).show();
+                            ((ApplicationThreads) requireActivity().getApplication())
+                                    .executorService.execute(this::fetchAvailableTripsSync);
+                        } else {
+                            Toast.makeText(requireContext(),
+                                    "No se pudo aceptar el viaje (código " + code + ")",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            } catch (IOException e) {
+                if (isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        if (!isAdded()) return;
+                        Toast.makeText(requireContext(),
+                                "Sin conexión: no se pudo aceptar el pedido",
+                                Toast.LENGTH_SHORT).show();
+                    });
+                }
+            }
+        });
     }
 
-    /** Se cambia de pestaña (sin argumentos): el viaje en curso vive en SharedPreferences. */
+    /** Se cambia de pestaña: el viaje en curso vive en SharedPreferences (con su id de la API). */
     private void openActiveTripTab() {
         BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavDriver);
         bottomNav.setSelectedItemId(R.id.driverActiveTripFragment);

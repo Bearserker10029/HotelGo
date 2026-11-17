@@ -15,7 +15,6 @@ import androidx.lifecycle.MutableLiveData;
 import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.TaxiRepository;
-import com.example.hotelgo.firestore.ViajeFirestore;
 import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
@@ -41,8 +40,7 @@ import retrofit2.Response;
  * Calificación compartan el mismo estado.
  *
  * <p>El pedido, el seguimiento, la cancelación y la calificación van contra la API de gestión de taxistas:
- * el servidor es la fuente de verdad y la app consulta su estado cada {@value #POLL_SECONDS} s.
- * Mientras el lado del taxista siga leyendo Firestore, el pedido se replica allí (ver {@link ViajeFirestore}).</p>
+ * el servidor es la única fuente de verdad y la app consulta su estado cada {@value #POLL_SECONDS} s.</p>
  */
 public class ClientTaxiViewModel extends AndroidViewModel {
 
@@ -116,8 +114,6 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                 }
                 ViajeMapper.aplicar(newService, response.body());
                 service.postValue(newService);
-                // Mientras la app del taxista lea Firestore, el pedido también queda allí con el mismo código
-                ViajeFirestore.guardar(newService);
                 startPolling();
             } catch (IOException e) {
                 fail(newService, "Sin conexión con el servicio de taxis. Revisa tu internet e inténtalo de nuevo.");
@@ -196,7 +192,6 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                     return;
                 }
                 stopPolling();
-                ViajeFirestore.actualizarEstado(current.getCode(), TaxiService.CANCELADO);
                 current.setStatus(TaxiService.CANCELADO);
                 service.postValue(current);
             } catch (IOException e) {

@@ -43,6 +43,9 @@ public interface TaxiApi {
     Call<ViajeDto> obtenerViaje(@Path("id") long id);
 
     @POST("api/viajes/{id}/aceptar")
+    Call<ViajeDto> aceptarViaje(@Path("id") long id);
+
+    @POST("api/viajes/{id}/aceptar")
     Call<ViajeDto> aceptarViaje(@Path("id") long id, @Body AceptarRequest request);
 
     @PATCH("api/viajes/{id}/estado")

@@ -4,6 +4,10 @@ package com.example.hotelgo.network.dto;
 public class AceptarRequest {
     public Long taxistaId;
 
+    public AceptarRequest() {
+        this(null);
+    }
+
     public AceptarRequest(Long taxistaId) {
         this.taxistaId = taxistaId;
     }

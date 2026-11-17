@@ -1,6 +1,7 @@
 package com.example.hotelgo.data;
 
 import android.app.Application;
+import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 
@@ -8,14 +9,28 @@ import com.example.hotelgo.ApplicationThreads;
 import com.example.hotelgo.data.local.DriverTripDao;
 import com.example.hotelgo.data.local.DriverTripEntity;
 import com.example.hotelgo.data.local.HotelGoDatabase;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.dto.ViajeDto;
 
+import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
-/** Historial del taxista en Room. Las escrituras corren en el ExecutorService de la app. */
+import retrofit2.Response;
+
+/**
+ * Historial del taxista sincronizado desde la API REST (GET /api/viajes?estado=FINALIZADO)
+ * y cacheado en Room. Las escrituras corren en el ExecutorService de la app.
+ */
 public class DriverTripRepository {
+
+    private static final String TAG = "DriverTripRepo";
+    private static final double DEFAULT_TRIP_AMOUNT = 45.0;
 
     private final DriverTripDao dao;
     private final ExecutorService executorService;
@@ -39,58 +54,67 @@ public class DriverTripRepository {
     }
 
     public void insert(DriverTripEntity trip) {
+        executorService.execute(() -> dao.insert(trip));
+    }
+
+    /**
+     * Descarga el historial de viajes FINALIZADO del taxista autenticado desde la API REST
+     * y actualiza la tabla local de Room (reemplazando cualquier dato de prueba previo).
+     */
+    public void syncFromApi() {
         executorService.execute(() -> {
-            seedIfEmptySync();
-            dao.insert(trip);
+            try {
+                Response<List<ViajeDto>> response = ApiClient.taxiApi()
+                        .listarViajes("FINALIZADO", null)
+                        .execute();
+                if (!response.isSuccessful() || response.body() == null) {
+                    return;
+                }
+                List<DriverTripEntity> entities = new ArrayList<>();
+                for (ViajeDto dto : response.body()) {
+                    if (dto.estado != null && !"FINALIZADO".equalsIgnoreCase(dto.estado)) {
+                        continue;
+                    }
+                    String code = dto.codigoReserva != null && !dto.codigoReserva.isEmpty()
+                            ? dto.codigoReserva
+                            : (dto.id != null ? "TX-" + dto.id : "TX-0000");
+                    String hotel = dto.hotelNombre != null && !dto.hotelNombre.isEmpty() ? dto.hotelNombre : "Hotel";
+                    String aero = dto.aeropuerto != null && !dto.aeropuerto.isEmpty() ? dto.aeropuerto : "Aeropuerto";
+                    String route = hotel + " → " + aero;
+                    long finishedAt = parseTimestamp(
+                            dto.fechaFinalizacion != null ? dto.fechaFinalizacion
+                                    : (dto.fechaAsignacion != null ? dto.fechaAsignacion : dto.fechaSolicitud));
+                    entities.add(new DriverTripEntity(code, route, DEFAULT_TRIP_AMOUNT, finishedAt));
+                }
+                synchronized (DriverTripRepository.class) {
+                    dao.deleteAll();
+                    if (!entities.isEmpty()) {
+                        dao.insertAll(entities);
+                    }
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "No se pudo sincronizar historial desde la API: " + e.getMessage());
+            }
         });
     }
 
-    public void seedIfEmpty() {
-        executorService.execute(this::seedIfEmptySync);
-    }
-
-    private static final String[] SEED_ROUTES = {
-            "Kuntur Wasi Boutique → Aeropuerto Alejandro Velasco Astete",
-            "Aeropuerto Alejandro Velasco Astete → Casa Andina Premium",
-            "Palacio del Inka → Aeropuerto Alejandro Velasco Astete",
-            "Tierra Viva Cusco → Aeropuerto de Chinchero",
-            "Aeropuerto Alejandro Velasco Astete → Mirador de los Apus",
-            "Casa Andina Premium → Aeropuerto de Chinchero"
-    };
-    private static final double[] SEED_AMOUNTS = {45, 50, 50, 85, 45, 60};
-    private static final int[] TRIPS_PER_DAY = {3, 2, 3, 1, 4, 2, 3};
-    private static final int[][] SEED_TIMES = {{8, 10}, {11, 40}, {14, 20}, {17, 50}};
-    private static final int SEED_DAYS = 21;
-
-    /** Carga ~3 semanas de viajes de ejemplo solo la primera vez. Sincronizado para no duplicarlo entre hilos. */
-    private void seedIfEmptySync() {
-        synchronized (DriverTripRepository.class) {
-            if (dao.count() > 0) return;
-            List<DriverTripEntity> seed = new ArrayList<>();
-            long now = System.currentTimeMillis();
-            int code = 840;
-            int route = 0;
-            for (int day = 0; day < SEED_DAYS; day++) {
-                int trips = TRIPS_PER_DAY[day % TRIPS_PER_DAY.length];
-                for (int i = 0; i < trips; i++) {
-                    long finishedAt = day == 0
-                            ? now - (i + 1) * 80L * 60_000L
-                            : at(day, SEED_TIMES[i][0], SEED_TIMES[i][1]);
-                    int r = route++ % SEED_ROUTES.length;
-                    seed.add(new DriverTripEntity("TX-2025-0" + code--, SEED_ROUTES[r], SEED_AMOUNTS[r], finishedAt));
-                }
-            }
-            dao.insertAll(seed);
+    private static long parseTimestamp(String iso) {
+        if (iso == null || iso.trim().isEmpty()) {
+            return System.currentTimeMillis();
         }
-    }
-
-    private static long at(int daysAgo, int hour, int minute) {
-        Calendar c = Calendar.getInstance();
-        c.add(Calendar.DAY_OF_YEAR, -daysAgo);
-        c.set(Calendar.HOUR_OF_DAY, hour);
-        c.set(Calendar.MINUTE, minute);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
-        return c.getTimeInMillis();
+        String text = iso.trim();
+        try {
+            return Instant.parse(text).toEpochMilli();
+        } catch (Exception ignored) {
+        }
+        try {
+            return OffsetDateTime.parse(text).toInstant().toEpochMilli();
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(text).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        } catch (Exception ignored) {
+        }
+        return System.currentTimeMillis();
     }
 }

@@ -44,9 +44,11 @@ public class ProfileFragment extends Fragment {
                     .commit();
         }
 
-        // Logout: dejar de estar en línea y cancelar el pedido simulado pendiente
+        // Logout: dejar de estar en línea, limpiar sesión de taxista y cancelar el pedido pendiente
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
             DriverPreferences.set(requireContext(), DriverPreferences.KEY_ONLINE, false);
+            DriverPreferences.clearDriverSession(requireContext());
+            DriverPreferences.clearActiveTrip(requireContext());
             NewTripWorker.cancel(requireContext());
             DriverNotifications.cancelNewTrip(requireContext());
             Sesion.cerrar(requireActivity()); // Firebase Auth: AuthUI.signOut()

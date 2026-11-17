@@ -1,10 +1,14 @@
 package com.example.hotelgo.network;
 
+import com.example.hotelgo.model.Airport;
+import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
 import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.network.dto.ViajeDto;
 
-/** Traduce la respuesta de la API (ViajeDto) al modelo que usan las pantallas del huésped (TaxiService). */
+import java.util.Locale;
+
+/** Traduce la respuesta de la API (ViajeDto) al modelo que usan las pantallas del huésped y del taxista (TaxiService). */
 public final class ViajeMapper {
 
     /** Velocidad media urbana para estimar la llegada a partir de la ubicación real del taxista. */
@@ -32,6 +36,33 @@ public final class ViajeMapper {
         }
     }
 
+    /** Construye un TaxiService completo a partir de un ViajeDto devuelto por GET /api/viajes. */
+    public static TaxiService desdeDto(ViajeDto dto) {
+        String codigo = dto.codigoReserva != null && !dto.codigoReserva.isEmpty()
+                ? dto.codigoReserva
+                : (dto.id != null ? "TX-" + dto.id : "TX-0000");
+        String hotelNombre = dto.hotelNombre != null && !dto.hotelNombre.isEmpty() ? dto.hotelNombre : "Hotel";
+        String hotelDireccion = dto.hotelDireccion != null ? dto.hotelDireccion : "";
+        double origLat = dto.origenLatitud != null ? dto.origenLatitud : -13.5147;
+        double origLng = dto.origenLongitud != null ? dto.origenLongitud : -71.9754;
+        Hotel hotel = new Hotel(0, hotelNombre, "", 0f, 0, hotelDireccion, "", 0, origLat, origLng);
+
+        String aeroNombre = dto.aeropuerto != null && !dto.aeropuerto.isEmpty() ? dto.aeropuerto : "Aeropuerto";
+        String distanciaTexto = "Traslado al aeropuerto";
+        if (dto.origenLatitud != null && dto.origenLongitud != null
+                && dto.destinoLatitud != null && dto.destinoLongitud != null) {
+            double km = distanciaKm(dto.origenLatitud, dto.origenLongitud, dto.destinoLatitud, dto.destinoLongitud);
+            int min = (int) Math.max(5, Math.round(km / VELOCIDAD_KMH * 60));
+            distanciaTexto = String.format(Locale.US, "%.0f km • %d min", Math.max(1.0, km), min);
+        }
+        Airport airport = new Airport(0, aeroNombre, "CUZ", distanciaTexto);
+
+        TaxiService servicio = new TaxiService(codigo, hotel, airport);
+        servicio.setGuestName(dto.pasajero != null && !dto.pasajero.isEmpty() ? dto.pasajero : "Huésped");
+        aplicar(servicio, dto);
+        return servicio;
+    }
+
     /** Copia al servicio el estado, el código QR, el taxista y su ubicación que informa el servidor. */
     public static void aplicar(TaxiService servicio, ViajeDto dto) {
         if (dto.id != null) servicio.setServerId(dto.id);
@@ -47,7 +78,7 @@ public final class ViajeMapper {
         String nombre = ((c.nombres != null ? c.nombres : "") + " " + (c.apellidos != null ? c.apellidos : "")).trim();
         servicio.assignDriver(nombre.isEmpty() ? "Taxista HotelGo" : nombre, 0,
                 c.valoracionPromedio != null ? c.valoracionPromedio.floatValue() : 0f,
-                "Taxi HotelGo", // la API aun no guarda marca/modelo/color del auto
+                vehiculo(c),
                 c.placaAuto != null ? c.placaAuto : "—",
                 c.telefono != null ? c.telefono : "");
         servicio.setDriverId(c.id);
@@ -60,6 +91,19 @@ public final class ViajeMapper {
             servicio.setTaxiLocation(null, null);
             servicio.setEtaMinutes(0);
         }
+    }
+
+    /** Arma la descripción del auto con marcaAuto, modeloAuto y colorAuto, o "Taxi HotelGo" si están vacíos. */
+    static String vehiculo(TaxistaDto c) {
+        if (c == null) return "Taxi HotelGo";
+        StringBuilder sb = new StringBuilder();
+        for (String parte : new String[]{c.marcaAuto, c.modeloAuto, c.colorAuto}) {
+            if (parte != null && !parte.trim().isEmpty()) {
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(parte.trim());
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "Taxi HotelGo";
     }
 
     /** Minutos hasta el hotel (taxista por llegar) o hasta el aeropuerto (en traslado); 0 si no se puede estimar. */

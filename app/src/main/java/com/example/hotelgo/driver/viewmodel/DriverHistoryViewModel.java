@@ -35,16 +35,21 @@ public class DriverHistoryViewModel extends AndroidViewModel {
         public final String[] dailyLabels = new String[7];
     }
 
+    private final DriverTripRepository repository;
     private final LiveData<List<TripRecord>> trips;
     private final LiveData<Earnings> earnings;
 
     public DriverHistoryViewModel(@NonNull Application application) {
         super(application);
-        DriverTripRepository repository = new DriverTripRepository(application);
-        repository.seedIfEmpty();
+        repository = new DriverTripRepository(application);
+        repository.syncFromApi();
         LiveData<List<DriverTripEntity>> all = repository.getAll();
         trips = Transformations.map(all, DriverHistoryViewModel::toRecords);
         earnings = Transformations.map(all, DriverHistoryViewModel::toEarnings);
+    }
+
+    public void refresh() {
+        repository.syncFromApi();
     }
 
     public LiveData<List<TripRecord>> getTrips() {
