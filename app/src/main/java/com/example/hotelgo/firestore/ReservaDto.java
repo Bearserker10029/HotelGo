@@ -19,9 +19,13 @@ public class ReservaDto {
     private String checkOut;
     private int noches;
     private long actualizadoEn;
+    private String clienteUid; // dueño de la reserva: las reglas solo dejan leerla a él (y al hotel)
 
     public ReservaDto() {
     }
+
+    public String getClienteUid() { return clienteUid; }
+    public void setClienteUid(String clienteUid) { this.clienteUid = clienteUid; }
 
     public String getCodigo() { return codigo; }
     public void setCodigo(String codigo) { this.codigo = codigo; }

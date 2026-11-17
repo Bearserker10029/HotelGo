@@ -5,6 +5,7 @@ import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Configuración de taxi publicada por el hotel y servicios obtenidos de la API. */
 public final class TaxiRepository {
@@ -13,8 +14,69 @@ public final class TaxiRepository {
         Hotel hotel = HotelRepository.findById(hotelId);
         return hotel != null ? hotel.getTaxiMinAmount() : 0;
     }
-    /** No se inventan destinos: el hotel debe publicar sus aeropuertos para habilitar la solicitud. */
-    public static List<Airport> getAirports(int hotelId) { return new ArrayList<>(); }
+    /** Distancia máxima (en línea recta) para ofrecer un aeropuerto como destino del traslado. */
+    static final double MAX_AIRPORT_KM = 250; // Paracas→Lima (~220 km) entra; Cusco→Juliaca (~290 km) no
+    /** Velocidad promedio supuesta para estimar la duración del traslado (la misma de ViajeMapper). */
+    private static final double AVERAGE_KMH = 25.0;
+
+    /** Aeropuertos del Perú que se ofrecen como destino: {código, nombre}. Las coordenadas están en Airport. */
+    private static final String[][] AIRPORTS = {
+            {"CUZ", "Aeropuerto Internacional Alejandro Velasco Astete"},
+            {"AICC", "Aeropuerto Internacional de Chinchero"},
+            {"LIM", "Aeropuerto Internacional Jorge Chávez"},
+            {"TYL", "Aeropuerto de Talara Capitán Víctor Montes"},
+            {"TBP", "Aeropuerto de Tumbes Pedro Canga"},
+            {"JUL", "Aeropuerto Internacional Inca Manco Cápac"},
+            {"PIO", "Aeropuerto de Pisco Capitán Renán Elías Olivera"},
+            {"AQP", "Aeropuerto Internacional Rodríguez Ballón"},
+            {"PEM", "Aeropuerto Internacional Padre Aldamiz"},
+    };
+
+    /** Aeropuertos cercanos al hotel, del más cercano al más lejano. */
+    public static List<Airport> getAirports(int hotelId) {
+        Hotel hotel = HotelRepository.findById(hotelId);
+        if (hotel == null) return new ArrayList<>();
+        return airportsNear(hotel.getLatitude(), hotel.getLongitude());
+    }
+
+    /**
+     * Los aeropuertos a menos de {@link #MAX_AIRPORT_KM}, ordenados por distancia. Si ninguno está tan cerca,
+     * devuelve solo el más cercano. Sin ubicación del hotel (0, 0) no se puede calcular y devuelve vacío.
+     */
+    static List<Airport> airportsNear(double lat, double lng) {
+        List<Airport> result = new ArrayList<>();
+        if (lat == 0 && lng == 0) return result;
+        List<Airport> all = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
+        for (int i = 0; i < AIRPORTS.length; i++) {
+            Airport probe = new Airport(i + 1, AIRPORTS[i][1], AIRPORTS[i][0], "");
+            double km = distanceKm(lat, lng, probe.getLatitude(), probe.getLongitude());
+            int minutes = (int) Math.max(5, Math.round(km / AVERAGE_KMH * 60));
+            all.add(new Airport(i + 1, AIRPORTS[i][1], AIRPORTS[i][0],
+                    String.format(Locale.US, "%.0f km • %s", Math.max(1.0, km), duration(minutes))));
+            distances.add(km);
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) order.add(i);
+        order.sort((a, b) -> Double.compare(distances.get(a), distances.get(b)));
+        for (int i : order) if (distances.get(i) <= MAX_AIRPORT_KM) result.add(all.get(i));
+        if (result.isEmpty()) result.add(all.get(order.get(0)));
+        return result;
+    }
+
+    private static String duration(int minutes) {
+        if (minutes < 60) return minutes + " min";
+        int h = minutes / 60, m = minutes % 60;
+        return m == 0 ? h + " h" : h + " h " + m + " min";
+    }
+
+    /** Distancia en línea recta (fórmula de haversine). */
+    static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1), dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(Math.toRadians(lat1))
+                * Math.cos(Math.toRadians(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
     public static TaxiService newService(Hotel hotel, Airport airport) {
         String code = String.format(java.util.Locale.US, "TX-%d-%04d",
                 java.time.Year.now().getValue(), (int) (System.currentTimeMillis() / 1000 % 10000));

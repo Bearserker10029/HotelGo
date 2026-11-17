@@ -168,15 +168,45 @@ public class ConfirmReservationFragment extends Fragment {
                 if (service.isPaid()) extras += service.getPrice();
             }
             double total = (room.getPricePerNight() * nights + extras) * (1 + IGV_RATE);
-            Reservation reservation = ReservationRepository.create(hotel.getId(), room.getId(),
-                    SearchCriteria.guestsLabel(), checkIn, checkOut, total, names);
-            ClientNotifications.notify(requireContext(), AppNotification.RESERVATION, "Reserva confirmada",
-                    "Tu reserva " + reservation.getCode() + " en " + hotel.getName() + " ("
-                            + reservation.getDateRange() + ") está confirmada.");
-            Toast.makeText(requireContext(), "¡Reserva " + reservation.getCode() + " confirmada!", Toast.LENGTH_SHORT).show();
-            Bundle result = new Bundle();
-            result.putInt(ReservationsFragment.ARG_NEW_RESERVATION_ID, reservation.getId());
-            Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment, result);
+            TextView button = (TextView) v;
+            CharSequence buttonText = button.getText();
+            button.setEnabled(false);
+            button.setText("Verificando disponibilidad…");
+            ReservationRepository.create(hotel.getId(), room.getId(), SearchCriteria.guestsLabel(), checkIn,
+                    checkOut, total, names, new ReservationRepository.CreateCallback() {
+                @Override public void onCreated(Reservation reservation) {
+                    // La notificación se publica aunque el usuario ya haya salido de la pantalla
+                    ClientNotifications.notify(v.getContext().getApplicationContext(), AppNotification.RESERVATION,
+                            "Reserva confirmada", "Tu reserva " + reservation.getCode() + " en " + hotel.getName()
+                                    + " (" + reservation.getDateRange() + ") está confirmada.");
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(), "¡Reserva " + reservation.getCode() + " confirmada!", Toast.LENGTH_SHORT).show();
+                    Bundle result = new Bundle();
+                    result.putInt(ReservationsFragment.ARG_NEW_RESERVATION_ID, reservation.getId());
+                    Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment, result);
+                }
+
+                @Override public void onRoomTaken() {
+                    if (!isAdded()) return;
+                    restore();
+                    new AlertDialog.Builder(requireContext()).setTitle("Habitación no disponible")
+                            .setMessage(room.getName() + " ya está reservada en alguna de las noches del "
+                                    + Reservation.formatRange(checkIn, checkOut) + ". Elige otras fechas u otra habitación.")
+                            .setPositiveButton("Entendido", null).show();
+                }
+
+                @Override public void onError(Exception e) {
+                    if (!isAdded()) return;
+                    restore();
+                    Toast.makeText(requireContext(), "No se pudo confirmar la reserva. Revisa tu conexión e inténtalo de nuevo.",
+                            Toast.LENGTH_LONG).show();
+                }
+
+                private void restore() {
+                    button.setEnabled(true);
+                    button.setText(buttonText);
+                }
+            });
         });
     }
     private static String money(double amount) { return String.format(Locale.US, "S/ %,.2f", amount); }

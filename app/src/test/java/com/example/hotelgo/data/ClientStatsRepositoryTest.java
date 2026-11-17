@@ -3,13 +3,17 @@ package com.example.hotelgo.data;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.Reservation;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /** Pruebas de las estadísticas del cliente con fechas fijas (no dependen del día en que se ejecuten). */
@@ -18,26 +22,47 @@ public class ClientStatsRepositoryTest {
     private static final double DELTA = 0.01;
 
     private static Reservation reservation(int id, int hotelId, int roomId, String status,
-                                           LocalDate checkIn, LocalDate checkOut) {
-        return new Reservation(id, hotelId, roomId, "2 Adultos", status, checkIn, checkOut, "HG-" + id);
+                                           LocalDate checkIn, LocalDate checkOut, double total) {
+        Reservation r = new Reservation(id, hotelId, roomId, "2 Adultos", status, checkIn, checkOut, "HG-" + id);
+        r.setTotal(total);
+        return r;
+    }
+
+    /** Los hoteles ya no son datos fijos de la app (vienen de Firestore): la prueba carga los suyos. */
+    @Before
+    public void cargarHoteles() {
+        HotelRepository.replaceAllForTest(Arrays.asList(
+                new Hotel(2, "Hotel Dos", "Cusco", 4.5f, 10, "", "", 0, -13.5, -71.9),
+                new Hotel(5, "Hotel Cinco", "Cusco", 4.5f, 10, "", "", 0, -13.5, -71.9),
+                new Hotel(8, "Hotel Ocho", "Lima", 4.5f, 10, "", "", 0, -12.1, -77.0)));
+    }
+
+    @After
+    public void limpiarHoteles() {
+        HotelRepository.replaceAllForTest(Collections.emptyList());
     }
 
     private static List<Reservation> sample() {
         return Arrays.asList(
                 // Completadas: salen en septiembre y en junio de 2026
-                reservation(1, 2, 1, Reservation.COMPLETED, LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 12)),
-                reservation(2, 8, 3, Reservation.COMPLETED, LocalDate.of(2026, 6, 20), LocalDate.of(2026, 6, 23)),
+                reservation(1, 2, 1, Reservation.COMPLETED, LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 12), 590.0),
+                reservation(2, 8, 3, Reservation.COMPLETED, LocalDate.of(2026, 6, 20), LocalDate.of(2026, 6, 23), 1062.0),
                 // Cancelada: no cuenta ni como gasto ni como noches
-                reservation(3, 5, 2, Reservation.CANCELLED, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 3)),
+                reservation(3, 5, 2, Reservation.CANCELLED, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 3), 400.0),
                 // Próxima: cuenta como noches reservadas, no como gasto
-                reservation(4, 2, 1, Reservation.CONFIRMED, LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 7)));
+                reservation(4, 2, 1, Reservation.CONFIRMED, LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 7), 590.0));
     }
 
     @Test
-    public void totalOf_usaPrecioPorNocheMasIgv() {
-        Reservation r = sample().get(0);
-        double pricePerNight = RoomRepository.findById(2, 1).getPricePerNight();
-        assertEquals(pricePerNight * 2 * 1.18, ClientStatsRepository.totalOf(r), DELTA);
+    public void totalOf_usaElTotalGuardadoEnLaReserva() {
+        assertEquals(590.0, ClientStatsRepository.totalOf(sample().get(0)), DELTA);
+    }
+
+    @Test
+    public void totalOf_sinTotalNiHabitacionConocida_esCero() {
+        Reservation r = reservation(9, 2, 999, Reservation.COMPLETED,
+                LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 12), 0);
+        assertEquals(0.0, ClientStatsRepository.totalOf(r), DELTA);
     }
 
     @Test

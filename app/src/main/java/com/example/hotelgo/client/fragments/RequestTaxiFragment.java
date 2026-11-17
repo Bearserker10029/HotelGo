@@ -54,7 +54,7 @@ public class RequestTaxiFragment extends Fragment {
             destination.setText(adapter.getSelected().getName());
             rvAirports.setAdapter(adapter);
         } else {
-            destination.setText("El hotel no ha publicado destinos de taxi");
+            destination.setText("El hotel aún no registra su ubicación");
         }
         TextView schedule = view.findViewById(R.id.btnTaxiSchedule);
         schedule.setOnClickListener(v -> pickDateTime(schedule));
@@ -63,7 +63,7 @@ public class RequestTaxiFragment extends Fragment {
         view.findViewById(R.id.btnConfirmTaxi).setOnClickListener(v -> {
             if (finalAdapter == null || scheduledAt == null) {
                 Toast.makeText(requireContext(), finalAdapter == null
-                        ? "El hotel aún no tiene destinos disponibles" : "Elige la fecha y hora del viaje", Toast.LENGTH_LONG).show();
+                        ? "No se pueden calcular destinos: el hotel aún no registra su ubicación" : "Elige la fecha y hora del viaje", Toast.LENGTH_LONG).show();
                 return;
             }
             if (scheduledAt.isBefore(LocalDateTime.now())) {

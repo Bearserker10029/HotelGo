@@ -5,10 +5,10 @@ import androidx.annotation.Nullable;
 import com.example.hotelgo.firestore.ReservaFirestore;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -79,21 +79,82 @@ public final class ReservationRepository {
         return null;
     }
 
-    public static synchronized Reservation create(int hotelId, int roomId, String guests, LocalDate checkIn,
-                                                  LocalDate checkOut, double total, List<String> services) {
-        int id = nextId++;
-        String code = String.format(Locale.US, "HG-%05d", 30000 + id * 137);
-        Reservation reservation = new Reservation(id, hotelId, roomId, guests, Reservation.CONFIRMED,
-                checkIn, checkOut, code);
+    /** Respuesta de {@link #create}; siempre llega en el hilo principal. */
+    public interface CreateCallback {
+        void onCreated(Reservation reservation);
+        /** Otro cliente ya tiene la habitación alguna de esas noches. */
+        void onRoomTaken();
+        /** Sin red o sin permiso: no se pudo comprobar la disponibilidad, no se creó nada. */
+        void onError(Exception e);
+    }
+
+    /** Sin letras ni números que se confundan al dictarlos (O/0, I/1). */
+    private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom random = new SecureRandom();
+    /** Reintentos si el código aleatorio ya existe (32^6 ≈ mil millones de códigos: casi nunca pasa). */
+    private static final int MAX_CODE_ATTEMPTS = 3;
+
+    /**
+     * Código de la reserva. Es aleatorio y no un contador local: cada celular empezaría su contador en 1 y
+     * dos clientes obtendrían el mismo código, pisándose la reserva y el chat (ambos usan el código como id).
+     */
+    static String newCode() {
+        StringBuilder sb = new StringBuilder("HG-");
+        for (int i = 0; i < 6; i++) sb.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
+        return sb.toString();
+    }
+
+    /**
+     * Crea la reserva en Firestore comprobando que la habitación esté libre esas noches para cualquier
+     * cliente. Solo si Firestore la acepta se agrega a la lista local.
+     */
+    public static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
+                              double total, List<String> services, CreateCallback callback) {
+        create(hotelId, roomId, guests, checkIn, checkOut, total, services, callback, 1);
+    }
+
+    private static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
+                               double total, List<String> services, CreateCallback callback, int attempt) {
+        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.CONFIRMED,
+                checkIn, checkOut, newCode());
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);
+        ReservaFirestore.crear(reservation, result -> {
+            switch (result) {
+                case CREADA:
+                    callback.onCreated(addLocal(reservation));
+                    break;
+                case HABITACION_OCUPADA:
+                    callback.onRoomTaken();
+                    break;
+                case CODIGO_REPETIDO:
+                    if (attempt < MAX_CODE_ATTEMPTS) {
+                        create(hotelId, roomId, guests, checkIn, checkOut, total, services, callback, attempt + 1);
+                    } else {
+                        callback.onError(new IllegalStateException("No se pudo generar un código de reserva"));
+                    }
+                    break;
+            }
+        }, callback::onError);
+    }
+
+    private static synchronized Reservation addLocal(Reservation created) {
+        Reservation reservation = new Reservation(nextId++, created.getHotelId(), created.getRoomId(),
+                created.getGuests(), created.getStatus(), created.getCheckInDate(), created.getCheckOutDate(),
+                created.getCode());
+        reservation.setTotal(created.getTotal());
+        reservation.setAdditionalServices(created.getAdditionalServices());
         reservations.add(reservation);
         persist();
-        ReservaFirestore.guardar(reservation);
         return reservation;
     }
+
     public static void complete(int id) { setStatus(id, Reservation.COMPLETED); }
-    public static void cancel(int id) { setStatus(id, Reservation.CANCELLED); }
+    public static void cancel(int id) {
+        setStatus(id, Reservation.CANCELLED);
+        Reservation r = findById(id);
+        if (r != null) ReservaFirestore.liberarNoches(r); // la habitación vuelve a quedar libre esas noches
+    }
     private static synchronized void setStatus(int id, String status) {
         Reservation r = findById(id);
         if (r == null) return;

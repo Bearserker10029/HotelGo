@@ -43,6 +43,13 @@ public final class HotelRepository {
         });
     }
 
+    /** Solo para pruebas unitarias: carga hoteles sin Firestore. */
+    @androidx.annotation.VisibleForTesting
+    static synchronized void replaceAllForTest(List<Hotel> list) {
+        hotels.clear();
+        hotels.addAll(list);
+    }
+
     public static void addListener(Runnable listener) { listeners.add(listener); }
     public static void removeListener(Runnable listener) { listeners.remove(listener); }
     private static void notifyChanged() { for (Runnable listener : listeners) listener.run(); }
