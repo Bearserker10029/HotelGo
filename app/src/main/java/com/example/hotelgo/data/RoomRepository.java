@@ -92,8 +92,12 @@ public final class RoomRepository {
         for (Room room : adminRooms) if (room.getHotelId() == hotelId) rooms.add(room);
         return rooms;
     }
+    /**
+     * El número es el id del documento en Firestore: se valida contra las habitaciones de TODOS los hoteles,
+     * para que un admin no pise la habitación de otro hotel con el mismo número.
+     */
     public static synchronized boolean existsAdminRoom(String numero) {
-        for (Room room : getAdminRooms()) if (room.getNumero().equalsIgnoreCase(numero)) return true;
+        for (Room room : adminRooms) if (room.getNumero().equalsIgnoreCase(numero)) return true;
         return false;
     }
     public static synchronized void addAdminRoom(Room room) {

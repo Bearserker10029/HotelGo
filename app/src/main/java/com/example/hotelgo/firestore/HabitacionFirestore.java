@@ -33,19 +33,18 @@ public final class HabitacionFirestore {
         dto.setNinos(room.getNinos());
         dto.setArea(room.getArea());
         dto.setHotelId(room.getHotelId());
+        // Se conservan las fotos: set() reemplaza el documento entero y sin esto se borraban las de S3
+        dto.setImagen(room.getImageName());
+        dto.setImagenUrl(room.getImageUrl());
         dto.setActualizadoEn(System.currentTimeMillis());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
-                // h{hotel}_{número}: con solo el número, la "101" de un hotel pisaba la "101" de otro
-                .document(idDocumento(room.getHotelId(), room.getNumero()))
+                // id = número, igual que la Lambda sembrar-firestore (CA-101, KW-201...). Por eso el número debe ser
+                // único en toda la colección: RoomRepository.existsAdminRoom lo valida contra todos los hoteles
+                .document(room.getNumero().replace("/", "-"))
                 .set(dto)
                 .addOnSuccessListener(unused -> Log.d(TAG, room.getNumero() + " guardada en Firestore"))
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar " + room.getNumero(), e));
-    }
-
-    /** "Hab. 305" del hotel 3 → "h3_Hab. 305" (un id puede tener espacios y puntos, pero no "/"). */
-    static String idDocumento(int hotelId, String numero) {
-        return "h" + hotelId + "_" + numero.replace("/", "-");
     }
 
     public static void guardarTodas(List<Room> rooms) {
