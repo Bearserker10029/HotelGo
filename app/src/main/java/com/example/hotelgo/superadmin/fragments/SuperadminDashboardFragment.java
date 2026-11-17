@@ -9,19 +9,17 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminLogAdapter;
-import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.SuperadminLogRepository;
 import com.example.hotelgo.model.SuperadminLog;
-import com.example.hotelgo.profile.ProfileAvatar;
 
 import java.util.List;
 
+/** Página "Resumen" del host Sistema; el encabezado con el avatar vive en el host. */
 public class SuperadminDashboardFragment extends Fragment {
 
     @Nullable
@@ -34,10 +32,6 @@ public class SuperadminDashboardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        // Avatar del encabezado: abre el perfil del Superadmin
-        view.findViewById(R.id.imgHeaderAvatar).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.superadminProfileFragment));
 
         //Obtenemos todos los logs del repositorio
         List<SuperadminLog> todosLosLogs = SuperadminLogRepository.getLogs();
@@ -54,12 +48,5 @@ public class SuperadminDashboardFragment extends Fragment {
         rvDashboardLogs.setAdapter(new SuperadminLogAdapter(logsRecientes, requireContext(), log ->
                 Toast.makeText(requireContext(), "Evento: " + log.getAction(), Toast.LENGTH_SHORT).show()
         ));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Si el Superadmin subió una foto en su perfil, se ve también en el encabezado
-        ProfileAvatar.apply(requireView().findViewById(R.id.imgHeaderAvatar), ProfileRepository.ROLE_SUPERADMIN);
     }
 }

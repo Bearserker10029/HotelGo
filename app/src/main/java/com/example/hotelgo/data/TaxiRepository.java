@@ -48,7 +48,10 @@ public class TaxiRepository {
     }
 
     public static TaxiService newService(Hotel hotel, Airport airport) {
-        return new TaxiService("TX-2025-0847", hotel, airport);
+        // Lab 6: código único por pedido (es el id del documento en la colección "viajes" de Firestore)
+        String code = String.format(java.util.Locale.US, "TX-%d-%04d",
+                java.time.Year.now().getValue(), (int) (System.currentTimeMillis() / 1000 % 10000));
+        return new TaxiService(code, hotel, airport);
     }
 
     /**

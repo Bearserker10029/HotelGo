@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -17,6 +18,11 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // URL base de la API de gestion de taxistas (API Gateway, HTTPS).
+        // Para el emulador contra la web local: ./gradlew assembleDebug -PtaxiApiUrl=http://10.0.2.2:8080/
+        def taxiApiUrl = project.findProperty("taxiApiUrl") ?: "https://amqhepkll7.execute-api.us-east-1.amazonaws.com/"
+        buildConfigField "String", "TAXI_API_BASE_URL", "\"${taxiApiUrl}\""
     }
 
     buildTypes {
@@ -33,6 +39,7 @@ android {
     buildFeatures {
         compose true
         viewBinding true
+        buildConfig true
     }
 }
 
@@ -58,9 +65,17 @@ dependencies {
     annotationProcessor libs.androidx.room.compiler
     implementation libs.androidx.work.runtime
     implementation libs.gson
+    implementation libs.retrofit
+    implementation libs.retrofit.converter.gson
+    implementation libs.okhttp.logging
     implementation libs.mpandroidchart
     implementation libs.maplibre.android
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.firestore
+    implementation libs.firebase.auth
+    implementation libs.firebase.ui.auth
     testImplementation libs.junit
+    testImplementation libs.okhttp.mockwebserver
     androidTestImplementation platform(libs.androidx.compose.bom)
     androidTestImplementation libs.androidx.compose.ui.test.junit4
     androidTestImplementation libs.androidx.espresso.core

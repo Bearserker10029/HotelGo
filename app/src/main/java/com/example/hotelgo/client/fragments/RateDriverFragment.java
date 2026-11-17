@@ -19,6 +19,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.model.TaxiService;
 
@@ -50,7 +51,11 @@ public class RateDriverFragment extends Fragment {
             String firstName = service.getDriverName().split(" ")[0];
             ((TextView) view.findViewById(R.id.tvArrived)).setText("Llegaste a " + service.getAirport().getName());
             ImageView photo = view.findViewById(R.id.imgRateDriver);
-            photo.setImageResource(service.getDriverPhotoRes());
+            if (service.getDriverPhotoRes() != 0) {
+                photo.setImageResource(service.getDriverPhotoRes());
+            } else {
+                ImageLoader.load(photo, service.getDriverPhotoUrl(), R.drawable.ic_person);
+            }
             photo.setContentDescription(service.getDriverName());
             ((TextView) view.findViewById(R.id.tvRateDriverName)).setText(service.getDriverName());
             ((TextView) view.findViewById(R.id.tvRateVehicle)).setText(service.getVehicle() + " • " + service.getPlate());
@@ -70,7 +75,9 @@ public class RateDriverFragment extends Fragment {
                 Toast.makeText(requireContext(), "Selecciona al menos una estrella", Toast.LENGTH_SHORT).show();
                 return;
             }
-            Toast.makeText(requireContext(), "¡Gracias por calificar a tu taxista!", Toast.LENGTH_SHORT).show();
+            // El servidor responde en segundo plano; el ViewModel muestra el resultado aunque esta pantalla ya se haya cerrado
+            String comment = ((android.widget.EditText) view.findViewById(R.id.etDriverComment)).getText().toString().trim();
+            viewModel.rateDriver(Math.round(ratingDriver.getRating()), comment.isEmpty() ? null : comment);
             finish(nav);
         });
         view.findViewById(R.id.btnSkipRating).setOnClickListener(v -> finish(nav));

@@ -58,8 +58,9 @@ public class RequestTaxiFragment extends Fragment {
                 Navigation.findNavController(v).navigateUp());
 
         view.findViewById(R.id.btnConfirmTaxi).setOnClickListener(v -> {
+            String notes = ((android.widget.EditText) view.findViewById(R.id.etDriverNotes)).getText().toString();
             new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class)
-                    .requestTaxi(hotel, airportAdapter.getSelected());
+                    .requestTaxi(hotel, airportAdapter.getSelected(), notes);
             Navigation.findNavController(v).navigate(R.id.action_requestTaxiFragment_to_taxiTrackingFragment);
         });
     }

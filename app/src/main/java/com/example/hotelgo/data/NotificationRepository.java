@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.hotelgo.firestore.NotificacionFirestore;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
@@ -133,6 +134,7 @@ public class NotificationRepository {
         notifications.add(0, notification);
         unreadCount.postValue(countUnread());
         persist();
+        NotificacionFirestore.agregar(notification); // Lab 6: también en Cloud Firestore, con id autogenerado
         return notification;
     }
 

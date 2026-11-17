@@ -96,6 +96,20 @@ public final class TaxiMapController {
         }
     }
 
+    /**
+     * Posición REAL del taxista informada por la API. Reemplaza a la animación simulada: mientras haya
+     * ubicación real el taxi se dibuja exactamente donde está.
+     */
+    public void showAt(double latitude, double longitude) {
+        stopAnimation();
+        boolean primera = taxiPosition == null || !"REAL".equals(lastStatus);
+        lastStatus = "REAL";
+        place(new LatLng(latitude, longitude));
+        if (primera) {
+            map.fit(Arrays.asList(taxiPosition, hotel, airport), 110, true);
+        }
+    }
+
     /** Cancela la animación en curso (al destruirse la vista). */
     public void stop() {
         stopAnimation();

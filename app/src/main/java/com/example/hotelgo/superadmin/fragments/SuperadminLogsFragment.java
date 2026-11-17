@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminLogAdapter;
 import com.example.hotelgo.data.SuperadminLogRepository;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.SuperadminLog;
 import com.example.hotelgo.superadmin.ChipFilter;
 
@@ -56,6 +57,12 @@ public class SuperadminLogsFragment extends Fragment {
         });
         ChipFilter.bindSearch(etSearch, this::mostrarLogs);
         mostrarLogs();
+
+        // Lab 6: se leen los logs de Firestore (get) y se vuelve a pintar la lista con ellos arriba
+        LogFirestore.obtener(remotos -> {
+            SuperadminLogRepository.setRemoteLogs(remotos);
+            if (isAdded() && getView() != null) mostrarLogs();
+        });
     }
 
     private void mostrarLogs() {

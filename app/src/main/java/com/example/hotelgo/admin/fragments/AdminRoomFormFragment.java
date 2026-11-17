@@ -17,6 +17,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.HabitacionFirestore;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.admin.viewmodel.AdminRoomFormViewModel;
 import com.example.hotelgo.data.RoomRepository;
@@ -153,6 +154,8 @@ public class AdminRoomFormFragment extends Fragment {
         // Lab 5: mantener el caché local en sync con el inventario
         StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
                 StorageHelper.HABITACIONES_CACHE, RoomRepository.getAdminRooms());
+        // Lab 6: también en Firestore (set con el número como id: editar reescribe el mismo documento)
+        HabitacionFirestore.guardar(room);
         Toast.makeText(requireContext(), label + (viewModel.isEdicion() ? " actualizada" : " registrada"),
                 Toast.LENGTH_SHORT).show();
         Navigation.findNavController(requireView()).navigateUp();

@@ -11,7 +11,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.local.DriverPreferences;
@@ -28,9 +27,6 @@ public class DriverSettingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> 
-                Navigation.findNavController(v).navigateUp());
 
         bindSwitch(view, R.id.switchPush, DriverPreferences.KEY_PUSH, true,
                 "Notificaciones activadas", "Notificaciones desactivadas");

@@ -1,5 +1,6 @@
 package com.example.hotelgo;
 
+import com.example.hotelgo.auth.LoginActivity;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.content.Intent;
@@ -94,7 +95,8 @@ public class SplashActivity extends AppCompatActivity {
         if (!isNavigated) {
             isNavigated = true;
             handler.removeCallbacksAndMessages(null);
-            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            // Firebase Auth: el login decide a qué rol entrar (ya no hay selector de roles)
+            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
             finish();
         }
     }

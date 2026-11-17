@@ -91,6 +91,41 @@
             app:tint="@color/hg_gold_dark" />
     </LinearLayout>
 
+    <!-- Aviso de quién atiende: asistente virtual o encargado de recepción -->
+    <LinearLayout
+        android:id="@+id/bannerChat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/hg_cream_chip"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvBannerText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/hg_ink"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvBannerAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:padding="4dp"
+            android:text="Devolver al asistente"
+            android:textColor="@color/hg_gold_dark"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- Mensajes -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvMessages"

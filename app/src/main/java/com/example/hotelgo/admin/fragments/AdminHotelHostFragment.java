@@ -12,6 +12,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.AdminHeader;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
@@ -32,6 +33,8 @@ public class AdminHotelHostFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        AdminHeader.bind(view, "Mi hotel");
 
         ViewPager2 pager = view.findViewById(R.id.pagerHotel);
         pager.setAdapter(new HotelPagerAdapter(this));

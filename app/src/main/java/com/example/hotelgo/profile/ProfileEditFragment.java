@@ -33,9 +33,12 @@ import java.util.Locale;
 public class ProfileEditFragment extends Fragment {
 
     public static final String ARG_ROLE = "role";
+    /** true cuando el formulario va dentro de otra pantalla (pestaña Perfil): sin barra superior ni volver al guardar. */
+    public static final String ARG_EMBEDDED = "embedded";
 
     private ProfileEditBinding binding;
     private String role;
+    private boolean embedded;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhoto = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -54,6 +57,8 @@ public class ProfileEditFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         role = requireArguments().getString(ARG_ROLE, ProfileRepository.ROLE_CLIENT);
+        embedded = requireArguments().getBoolean(ARG_EMBEDDED, false);
+        if (embedded) binding.layoutTopBar.setVisibility(View.GONE);
 
         binding.tvRoleLabel.setText(ProfileRepository.roleLabel(role));
 
@@ -155,7 +160,7 @@ public class ProfileEditFragment extends Fragment {
         ProfileRepository.save(requireContext(), role,
                 new UserProfile(firstName, lastName, email, phone, hasAddress ? address : ""));
         Toast.makeText(requireContext(), "Perfil actualizado", Toast.LENGTH_SHORT).show();
-        NavHostFragment.findNavController(this).navigateUp();
+        if (!embedded) NavHostFragment.findNavController(this).navigateUp();
     }
 
     private void fail(EditText field, String message) {

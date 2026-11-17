@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:orientation="vertical">
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:contentDescription="Volver"
+            android:src="@drawable/ic_arrow_left"
+            android:tint="@color/hg_ink" />
+
+        <TextView
+            android:id="@+id/tvFormTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:text="Nuevo administrador"
+            android:textColor="@color/hg_ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="32dp">
+
+            <!-- Nombre -->
+            <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="0dp"
+                android:text="NOMBRES Y APELLIDOS" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Nombre"
+                    android:src="@drawable/ic_person" />
+
+                <EditText
+                    android:id="@+id/etAdminName"
+                    style="@style/HgFieldInput"
+                    android:autofillHints="name"
+                    android:hint="Ej: Ricardo Mendoza"
+                    android:inputType="textPersonName|textCapWords" />
+            </LinearLayout>
+
+            <!-- Correo -->
+            <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="20dp"
+                android:text="CORREO ELECTRÓNICO" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Correo"
+                    android:src="@drawable/ic_mail" />
+
+                <EditText
+                    android:id="@+id/etAdminEmail"
+                    style="@style/HgFieldInput"
+                    android:autofillHints="emailAddress"
+                    android:hint="admin@hotel.com"
+                    android:inputType="textEmailAddress" />
+            </LinearLayout>
+
+            <!-- Hotel asignado -->
+            <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="20dp"
+                android:text="HOTEL ASIGNADO (OPCIONAL)" />
+
+            <!-- Mismo selector que "Administrador del hotel" en Nuevo Hotel -->
+            <LinearLayout
+                android:id="@+id/btnSelectHotel"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_search"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <TextView
+                    android:id="@+id/tvSelectedHotel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Seleccionar hotel"
+                    android:textColor="@color/hg_gray"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Desplegar"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/hg_ink" />
+            </LinearLayout>
+
+            <!-- Estado de la cuenta -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/HgFieldLabel"
+                        android:layout_marginTop="0dp"
+                        android:text="ESTADO DE LA CUENTA" />
+
+                    <TextView
+                        android:id="@+id/tvAdminStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Activo"
+                        android:textColor="@color/hg_green"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchAdminStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:theme="@style/Theme.HotelGo.Client" />
+            </LinearLayout>
+
+            <!-- Guardar -->
+            <TextView
+                android:id="@+id/btnSaveAdmin"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="32dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:text="Crear administrador"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

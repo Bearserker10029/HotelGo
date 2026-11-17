@@ -2,6 +2,7 @@ package com.example.hotelgo.driver;
 
 import android.app.Application;
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.work.Data;
@@ -12,18 +13,23 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.example.hotelgo.data.DriverTripRepository;
-import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
-import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.dto.ViajeDto;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import retrofit2.Response;
+
 /**
- * Simula la llegada de una solicitud de traslado mientras el taxista está en línea.
- * Cuando exista la API REST, aquí se consultarán los pedidos disponibles.
+ * Consulta periódicamente los pedidos disponibles (GET /api/viajes?estado=SOLICITADO)
+ * mientras el taxista está en línea y notifica nuevas solicitudes.
  */
 public class NewTripWorker extends Worker {
 
+    private static final String TAG = "NewTripWorker";
     private static final String WORK_NAME = "driver_new_trip";
     private static final long DELAY_SECONDS = 10;
 
@@ -63,15 +69,35 @@ public class NewTripWorker extends Worker {
         // Con un viaje en curso no se ofrecen otros
         if (DriverPreferences.hasActiveTrip(context)) return Result.success();
 
-        // doWork corre en un hilo de fondo: aquí sí se puede consultar Room de forma síncrona
         DriverTripRepository history = new DriverTripRepository((Application) context);
-        for (TaxiService trip : TaxiRepository.getHotelServices()) {
-            if (TaxiService.SOLICITADO.equals(trip.getStatus()) && !history.isFinishedSync(trip.getCode())) {
-                DriverNotifications.notifyNewTrip(context, trip.getCode(), trip.getGuestName(),
-                        trip.getHotel().getName(), trip.getAirport().getName());
-                Data output = new Data.Builder().putString("code", trip.getCode()).build();
-                return Result.success(output);
+        try {
+            Response<List<ViajeDto>> response = ApiClient.taxiApi()
+                    .listarViajes("SOLICITADO", null)
+                    .execute();
+            if (response.isSuccessful() && response.body() != null) {
+                for (ViajeDto dto : response.body()) {
+                    String code = dto.codigoReserva != null && !dto.codigoReserva.isEmpty()
+                            ? dto.codigoReserva
+                            : (dto.id != null ? "TX-" + dto.id : "TX-0000");
+                    if (!history.isFinishedSync(code)) {
+                        String guest = dto.pasajero != null ? dto.pasajero : "Huésped";
+                        String hotel = dto.hotelNombre != null ? dto.hotelNombre : "Hotel";
+                        String airport = dto.aeropuerto != null ? dto.aeropuerto : "Aeropuerto";
+                        DriverNotifications.notifyNewTrip(context, code, guest, hotel, airport);
+                        if (DriverPreferences.isOnline(context)) {
+                            schedule(context);
+                        }
+                        Data output = new Data.Builder().putString("code", code).build();
+                        return Result.success(output);
+                    }
+                }
             }
+        } catch (IOException e) {
+            Log.w(TAG, "No se pudo consultar pedidos disponibles en segundo plano: " + e.getMessage());
+        }
+
+        if (DriverPreferences.isOnline(context)) {
+            schedule(context);
         }
         return Result.success();
     }

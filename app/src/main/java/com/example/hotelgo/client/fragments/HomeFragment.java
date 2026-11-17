@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelAdapter;
+import com.example.hotelgo.client.HotelSearchBinder;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ProfileRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -36,9 +37,6 @@ public class HomeFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvGreeting)).setText("Hola, "
                 + ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT).getFirstName() + " 👋");
 
-        view.findViewById(R.id.searchBarHome).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
-
         view.findViewById(R.id.btnAvatarHome).setOnClickListener(v -> {
             BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavClient);
             bottomNav.setSelectedItemId(R.id.profileFragment);
@@ -46,10 +44,23 @@ public class HomeFragment extends Fragment {
 
         RecyclerView rv = view.findViewById(R.id.rvHotels);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rv.setAdapter(new HotelAdapter(HotelRepository.getFeatured(), R.layout.item_hotel_featured, hotel -> {
+        HotelAdapter adapter = new HotelAdapter(HotelRepository.getFeatured(), R.layout.item_hotel_featured, hotel -> {
             Bundle args = new Bundle();
             args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
             Navigation.findNavController(view).navigate(R.id.action_homeFragment_to_hotelDetailFragment, args);
-        }));
+        });
+        rv.setAdapter(adapter);
+
+        view.findViewById(R.id.tvSeeAll).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
+
+        TextView tvTitle = view.findViewById(R.id.tvHomeSectionTitle);
+        TextView tvEmpty = view.findViewById(R.id.tvHomeEmpty);
+        // Sin búsqueda ni filtros: los destacados. Con alguno: los resultados, igual que en Buscar
+        HotelSearchBinder.bind(view, (resultados, activo, ciudad) -> {
+            adapter.setItems(activo ? resultados : HotelRepository.getFeatured());
+            tvTitle.setText(activo ? resultados.size() + (resultados.size() == 1 ? " resultado" : " resultados") : "Hoteles Destacados");
+            tvEmpty.setVisibility(activo && resultados.isEmpty() ? View.VISIBLE : View.GONE);
+        });
     }
 }

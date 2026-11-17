@@ -45,8 +45,21 @@ public class SuperadminLogRepository {
                     "27 Sep 2026 - 03:30 (PET)", "Perfil de taxista")
     );
 
+    /** Lab 6: logs leídos de Firestore (acciones reales del superadmin), más recientes primero. */
+    private static List<SuperadminLog> remoteLogs = new ArrayList<>();
+
+    public static synchronized void setRemoteLogs(List<SuperadminLog> nuevos) {
+        remoteLogs = new ArrayList<>(nuevos);
+    }
+
+    private static synchronized List<SuperadminLog> allLogs() {
+        List<SuperadminLog> all = new ArrayList<>(remoteLogs);
+        all.addAll(logs);
+        return all;
+    }
+
     public static List<SuperadminLog> getLogs() {
-        return logs;
+        return allLogs();
     }
 
     /**
@@ -56,7 +69,7 @@ public class SuperadminLogRepository {
     public static List<SuperadminLog> filter(String query, String category) {
         String q = ChipFilter.normalize(query);
         List<SuperadminLog> result = new ArrayList<>();
-        for (SuperadminLog log : logs) {
+        for (SuperadminLog log : allLogs()) {
             if (inCategory(log, category) && ChipFilter.matches(q, log.getUserName(), log.getAction())) {
                 result.add(log);
             }
@@ -76,7 +89,7 @@ public class SuperadminLogRepository {
     }
 
     public static SuperadminLog findById(int id) {
-        for (SuperadminLog log : logs) {
+        for (SuperadminLog log : allLogs()) {
             if (log.getId() == id) return log;
         }
         return logs.get(0);

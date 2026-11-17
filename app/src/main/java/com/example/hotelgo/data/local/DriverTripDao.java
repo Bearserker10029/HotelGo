@@ -31,4 +31,7 @@ public interface DriverTripDao {
     /** Solo desde un hilo de fondo (p. ej. el Worker). */
     @Query("SELECT COUNT(*) FROM driver_trips WHERE code = :code")
     int countByCode(String code);
+
+    @Query("DELETE FROM driver_trips")
+    void deleteAll();
 }

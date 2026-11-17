@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.Hotel;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -21,14 +22,21 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         void onHotelClick(Hotel hotel);
     }
 
-    private final List<Hotel> hotels;
+    private final List<Hotel> hotels = new ArrayList<>();
     private final int layoutRes;
     private final OnHotelClickListener listener;
 
     public HotelAdapter(List<Hotel> hotels, int layoutRes, OnHotelClickListener listener) {
-        this.hotels = hotels;
+        this.hotels.addAll(hotels);
         this.layoutRes = layoutRes;
         this.listener = listener;
+    }
+
+    /** Reemplaza la lista mostrada (buscador y filtros). */
+    public void setItems(List<Hotel> nuevos) {
+        hotels.clear();
+        hotels.addAll(nuevos);
+        notifyDataSetChanged();
     }
 
     @NonNull

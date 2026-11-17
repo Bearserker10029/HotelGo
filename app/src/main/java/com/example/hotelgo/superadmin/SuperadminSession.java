@@ -27,7 +27,7 @@ public final class SuperadminSession {
         return count;
     }
 
-    /** Se guarda la posición de la pestaña (0-3), no el R.id, porque los ids cambian entre compilaciones. */
+    /** Se guarda la posición de la pestaña (0-2), no el R.id, porque los ids cambian entre compilaciones. */
     public static void saveLastTab(Context context, int tabIndex) {
         getPrefs(context).edit().putInt(KEY_LAST_TAB_INDEX, tabIndex).apply();
     }

@@ -1,5 +1,7 @@
 package com.example.hotelgo.data;
 
+import com.example.hotelgo.firestore.ChatDto;
+import com.example.hotelgo.firestore.ChatFirestore;
 import com.example.hotelgo.model.ChatMessage;
 
 import java.util.ArrayList;
@@ -10,11 +12,15 @@ import java.util.Map;
 /**
  * Chat privado cliente ↔ hotel, una conversación por reserva (código HG-…).
  * Cliente y admin leen y escriben la misma conversación; cada mensaje guarda fecha y hora.
- * En memoria hasta Lab 6 (Firebase).
+ * Lab 6: cada mensaje nuevo también se guarda en Cloud Firestore (chats/{código}/mensajes) y los que llegan
+ * desde allí (del otro rol, de otro celular o del asistente virtual) se mezclan aquí con {@link #receive}.
+ * Los mensajes de ejemplo siguen solo en memoria.
  */
 public class ChatRepository {
 
     private static final Map<String, List<ChatMessage>> conversations = new HashMap<>();
+    /** Último estado conocido de cada conversación (quién atiende y si requiere atención), según Firestore. */
+    private static final Map<String, ChatDto> estados = new HashMap<>();
 
     static {
         long now = System.currentTimeMillis();
@@ -70,15 +76,62 @@ public class ChatRepository {
         return messages == null ? new ArrayList<>() : new ArrayList<>(messages);
     }
 
-    public static synchronized ChatMessage send(String reservationCode, String sender, String text) {
-        ChatMessage message = new ChatMessage(sender, text, System.currentTimeMillis());
+    /**
+     * Guarda un mensaje nuevo en la conversación y en Firestore.
+     * @param guestName nombre del huésped, para que el admin vea de quién es la conversación (puede ser null)
+     */
+    public static synchronized ChatMessage send(String reservationCode, String sender, String text, String guestName) {
+        ChatMessage message = new ChatMessage(ChatFirestore.nuevoId(reservationCode), sender, text, System.currentTimeMillis());
+        insert(reservationCode, message);
+        ChatFirestore.enviar(reservationCode, message, guestName);
+        return message;
+    }
+
+    /**
+     * Mezcla un mensaje que llegó desde Firestore. Si ya estaba (lo enviamos nosotros y Firestore lo devuelve)
+     * no hace nada y devuelve false.
+     */
+    public static synchronized boolean receive(String reservationCode, ChatMessage message) {
+        List<ChatMessage> messages = conversations.get(reservationCode);
+        if (messages != null) {
+            for (ChatMessage m : messages) {
+                if (message.getId() != null && message.getId().equals(m.getId())) return false;
+            }
+        }
+        insert(reservationCode, message);
+        return true;
+    }
+
+    /** Inserta respetando el orden por fecha (los mensajes de ejemplo y los de Firestore se intercalan bien). */
+    private static void insert(String reservationCode, ChatMessage message) {
         List<ChatMessage> messages = conversations.get(reservationCode);
         if (messages == null) {
             messages = new ArrayList<>();
             conversations.put(reservationCode, messages);
         }
-        messages.add(message);
-        return message;
+        int index = messages.size();
+        while (index > 0 && messages.get(index - 1).getTimestamp() > message.getTimestamp()) index--;
+        messages.add(index, message);
+    }
+
+    public static synchronized void setEstado(String reservationCode, ChatDto estado) {
+        estados.put(reservationCode, estado);
+    }
+
+    public static synchronized ChatDto getEstado(String reservationCode) {
+        return estados.get(reservationCode);
+    }
+
+    /** true si el bot derivó esta conversación y el encargado todavía no la atendió. */
+    public static synchronized boolean requiereAtencion(String reservationCode) {
+        ChatDto dto = estados.get(reservationCode);
+        return dto != null && dto.isRequiereAtencion();
+    }
+
+    /** true si atiende una persona (el bot no responde). */
+    public static synchronized boolean atiendeHumano(String reservationCode) {
+        ChatDto dto = estados.get(reservationCode);
+        return dto != null && ChatDto.ESTADO_HUMANO.equals(dto.getEstado());
     }
 
     public static synchronized ChatMessage getLastMessage(String reservationCode) {

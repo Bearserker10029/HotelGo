@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.UserAdapter;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.firestore.UsuarioFirestore;
 import com.example.hotelgo.model.User;
 import com.example.hotelgo.superadmin.ChipFilter;
 
@@ -51,6 +52,17 @@ public class SuperadminUsersFragment extends Fragment {
         });
         ChipFilter.bindSearch(etSearch, this::mostrarUsuarios);
         mostrarUsuarios();
+
+        // CRUD - Crear: formulario vacío
+        view.findViewById(R.id.fabAddAdmin).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_users_to_adminForm));
+
+        // CRUD - Leer: get() de los administradores en Firestore (trae también los creados en otro celular)
+        UsuarioFirestore.obtenerAdmins(admins -> {
+            if (UserRepository.syncAdminsFromFirestore(admins) && isAdded() && getView() != null) {
+                mostrarUsuarios();
+            }
+        });
     }
 
     private void mostrarUsuarios() {

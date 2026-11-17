@@ -5,11 +5,17 @@
     android:id="@+id/nav_graph_superadmin"
     app:startDestination="@id/superadminDashboardFragment">
 
+    <!-- Sistema: host con pestañas Resumen (dashboard) y Logs; las acciones de sus páginas viven aquí -->
     <fragment
         android:id="@+id/superadminDashboardFragment"
-        android:name="com.example.hotelgo.superadmin.fragments.SuperadminDashboardFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminSystemHostFragment"
         android:label="Sistema"
-        tools:layout="@layout/superadmin_dashboard" />
+        tools:layout="@layout/superadmin_system_host">
+
+        <action
+            android:id="@+id/action_logs_to_logDetails"
+            app:destination="@id/superadminLogDetailsFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/superadminHotelsFragment"
@@ -35,17 +41,10 @@
         <action
             android:id="@+id/action_users_to_userDetails"
             app:destination="@id/superadminUserDetailsFragment" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/superadminLogsFragment"
-        android:name="com.example.hotelgo.superadmin.fragments.SuperadminLogsFragment"
-        android:label="Logs"
-        tools:layout="@layout/superadmin_logs">
 
         <action
-            android:id="@+id/action_logs_to_logDetails"
-            app:destination="@id/superadminLogDetailsFragment" />
+            android:id="@+id/action_users_to_adminForm"
+            app:destination="@id/superadminAdminFormFragment" />
     </fragment>
 
     <fragment
@@ -58,13 +57,35 @@
         android:id="@+id/superadminHotelDetailsFragment"
         android:name="com.example.hotelgo.superadmin.fragments.SuperadminHotelDetailsFragment"
         android:label="Detalles del Hotel"
-        tools:layout="@layout/superadmin_hotel_details" />
+        tools:layout="@layout/superadmin_hotel_details">
+
+        <action
+            android:id="@+id/action_hotelDetails_to_editHotel"
+            app:destination="@id/superadminEditHotelFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminEditHotelFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminEditHotelFragment"
+        android:label="Editar hotel"
+        tools:layout="@layout/superadmin_edit_hotel" />
 
     <fragment
         android:id="@+id/superadminUserDetailsFragment"
         android:name="com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment"
         android:label="Perfil de Usuario"
-        tools:layout="@layout/superadmin_user_details" />
+        tools:layout="@layout/superadmin_user_details">
+
+        <action
+            android:id="@+id/action_userDetails_to_adminForm"
+            app:destination="@id/superadminAdminFormFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/superadminAdminFormFragment"
+        android:name="com.example.hotelgo.superadmin.fragments.SuperadminAdminFormFragment"
+        android:label="Administrador"
+        tools:layout="@layout/superadmin_admin_form" />
 
     <fragment
         android:id="@+id/superadminLogDetailsFragment"

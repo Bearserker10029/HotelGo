@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.AdminHeader;
 import com.example.hotelgo.adapter.BookingAdapter;
 import com.example.hotelgo.admin.viewmodel.AdminBookingsViewModel;
 import com.example.hotelgo.model.Booking;
@@ -56,6 +57,8 @@ public class BookingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        AdminHeader.bind(view, "Reservas");
 
         viewModel = new ViewModelProvider(this).get(AdminBookingsViewModel.class);
 

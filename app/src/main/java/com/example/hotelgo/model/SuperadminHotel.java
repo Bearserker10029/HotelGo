@@ -31,6 +31,7 @@ public class SuperadminHotel {
 
     public int getId() { return id; }
     public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
     public String getCiudad() { return ciudad; }
     public int getHabitaciones() { return habitaciones; }
     public double getValoracion() { return valoracion; }

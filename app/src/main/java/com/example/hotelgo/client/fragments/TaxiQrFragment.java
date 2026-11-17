@@ -17,6 +17,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.model.TaxiService;
 import com.google.zxing.BarcodeFormat;
@@ -61,9 +62,6 @@ public class TaxiQrFragment extends Fragment {
                     ? "Esperando que el taxista escanee tu código…"
                     : "Estado: " + status);
 
-            // Sin app de taxista todavía: al estar EN TRASLADO se simula la lectura del QR
-            if (waitingScan) viewModel.simulateQrScan();
-
             if (TaxiService.FINALIZADO.equals(status)
                     && nav.getCurrentDestination() != null
                     && nav.getCurrentDestination().getId() == R.id.taxiQrFragment) {
@@ -74,11 +72,18 @@ public class TaxiQrFragment extends Fragment {
 
     private void bindStatic(View view, TaxiService service) {
         ((TextView) view.findViewById(R.id.tvQrHotel)).setText("Enviado por " + service.getHotel().getName());
-        ((TextView) view.findViewById(R.id.tvQrCode)).setText(service.getCode());
-        ((ImageView) view.findViewById(R.id.imgQr)).setImageBitmap(generateQr(service.getCode()));
+        // El taxista escanea ESTE código (lo emite el servidor) y el servidor valida que coincida al finalizar
+        String qr = service.getQrCode() != null ? service.getQrCode() : service.getCode();
+        ((TextView) view.findViewById(R.id.tvQrCode)).setText(qr);
+        ((ImageView) view.findViewById(R.id.imgQr)).setImageBitmap(generateQr(qr));
 
         if (service.hasDriver()) {
-            ((ImageView) view.findViewById(R.id.imgQrDriver)).setImageResource(service.getDriverPhotoRes());
+            ImageView photo = (ImageView) view.findViewById(R.id.imgQrDriver);
+            if (service.getDriverPhotoRes() != 0) {
+                photo.setImageResource(service.getDriverPhotoRes());
+            } else {
+                ImageLoader.load(photo, service.getDriverPhotoUrl(), R.drawable.ic_person);
+            }
             ((TextView) view.findViewById(R.id.tvQrDriver)).setText(service.getDriverName());
             ((TextView) view.findViewById(R.id.tvQrVehicle)).setText(service.getVehicle() + " • " + service.getPlate());
         }

@@ -18,6 +18,7 @@ import com.example.hotelgo.adapter.ReservationAdapter;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.model.Reservation;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Una pestaña del ViewPager de Mis Reservas: lista las reservas de un grupo (próximas, completadas, canceladas). */
@@ -29,14 +30,21 @@ public class ReservationsPageFragment extends Fragment {
     public static final int TAB_COUNT = 3;
 
     private static final String ARG_TAB = "tab";
+    private static final String ARG_HIGHLIGHT_ID = "highlightId";
 
     private RecyclerView rvReservations;
     private TextView tvEmpty;
 
     public static ReservationsPageFragment newInstance(int tab) {
+        return newInstance(tab, -1);
+    }
+
+    /** highlightId: reserva recién confirmada que se muestra primero y resaltada (-1 si ninguna). */
+    public static ReservationsPageFragment newInstance(int tab, int highlightId) {
         ReservationsPageFragment fragment = new ReservationsPageFragment();
         Bundle args = new Bundle();
         args.putInt(ARG_TAB, tab);
+        args.putInt(ARG_HIGHLIGHT_ID, highlightId);
         fragment.setArguments(args);
         return fragment;
     }
@@ -77,7 +85,16 @@ public class ReservationsPageFragment extends Fragment {
 
     private void showReservations() {
         int tab = requireArguments().getInt(ARG_TAB, TAB_UPCOMING);
-        List<Reservation> reservations = reservationsFor(tab);
+        List<Reservation> reservations = new ArrayList<>(reservationsFor(tab));
+
+        // La reserva recién confirmada va primero para que se vea de inmediato cuál fue
+        int highlightId = tab == TAB_UPCOMING ? requireArguments().getInt(ARG_HIGHLIGHT_ID, -1) : -1;
+        for (int i = 0; i < reservations.size(); i++) {
+            if (reservations.get(i).getId() == highlightId) {
+                reservations.add(0, reservations.remove(i));
+                break;
+            }
+        }
 
         tvEmpty.setText(emptyMessage(tab));
         tvEmpty.setVisibility(reservations.isEmpty() ? View.VISIBLE : View.GONE);
@@ -88,7 +105,8 @@ public class ReservationsPageFragment extends Fragment {
             args.putInt(ReservationDetailFragment.ARG_RESERVATION_ID, reservation.getId());
             Navigation.findNavController(requireView())
                     .navigate(R.id.action_reservationsFragment_to_reservationDetailFragment, args);
-        }));
+        }, highlightId));
+        rvReservations.scrollToPosition(0);
     }
 
     private static String emptyMessage(int tab) {

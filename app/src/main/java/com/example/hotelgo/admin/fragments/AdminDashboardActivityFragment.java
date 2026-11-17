@@ -19,13 +19,18 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ActivityAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.admin.viewmodel.AdminDashboardViewModel;
+import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.model.PendingCheckout;
+import com.google.firebase.firestore.ListenerRegistration;
 
 /** Pestaña "Actividad": alerta de checkouts pendientes de cobro + actividad reciente. */
 public class AdminDashboardActivityFragment extends Fragment {
 
     private AdminDashboardViewModel viewModel;
     private ActivityAdapter adapter;
+    /** Registro del listener de Firestore; se guarda para poder quitarlo en onStop. */
+    private ListenerRegistration checkoutsListener;
 
     @Nullable
     @Override
@@ -80,5 +85,29 @@ public class AdminDashboardActivityFragment extends Fragment {
                         .navigate(R.id.action_adminDashboardFragment_to_adminCheckoutChargeFragment, args);
             });
         });
+    }
+
+    /**
+     * Lab 6 (diapositivas 48-49): mientras la pantalla está visible se escucha la colección "checkouts".
+     * Cada cambio en Firestore (checkout nuevo o cobrado, desde cualquier celular) actualiza la alerta sola.
+     */
+    @Override
+    public void onStart() {
+        super.onStart();
+        checkoutsListener = CheckoutFirestore.escuchar((id, checkout) -> {
+            if (CheckoutChargeRepository.syncFromFirestore(checkout)) {
+                viewModel.publicarAlertas();
+            }
+        });
+    }
+
+    /** Se quita el listener al salir de la pantalla: si no, sigue conectado en segundo plano y gasta batería. */
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (checkoutsListener != null) {
+            checkoutsListener.remove();
+            checkoutsListener = null;
+        }
     }
 }

@@ -79,6 +79,19 @@
         <action
             android:id="@+id/action_adminRoomsFragment_to_adminRoomFormFragment"
             app:destination="@id/adminRoomFormFragment" />
+        <action
+            android:id="@+id/action_adminRoomsFragment_to_adminRoomDetailFragment"
+            app:destination="@id/adminRoomDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adminRoomDetailFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminRoomDetailFragment"
+        android:label="Detalle de habitación"
+        tools:layout="@layout/admin_room_detail" >
+        <argument
+            android:name="roomId"
+            app:argType="string" />
     </fragment>
 
     <fragment

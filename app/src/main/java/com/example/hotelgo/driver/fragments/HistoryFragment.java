@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,6 +28,8 @@ public class HistoryFragment extends Fragment {
     private static final float MAX_BAR_DP = 100f;
     private static final float MIN_BAR_DP = 4f;
 
+    private DriverHistoryViewModel viewModel;
+
     public HistoryFragment() {}
 
     @Override
@@ -41,10 +42,6 @@ public class HistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.llRatingBadge).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(
-                        R.id.action_driverHistoryFragment_to_driverRatingsFragment));
-
         TripHistoryAdapter adapter = new TripHistoryAdapter(new ArrayList<>(), requireContext(), trip ->
                 Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), Toast.LENGTH_SHORT).show());
 
@@ -52,9 +49,17 @@ public class HistoryFragment extends Fragment {
         rvTripHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvTripHistory.setAdapter(adapter);
 
-        DriverHistoryViewModel viewModel = new ViewModelProvider(this).get(DriverHistoryViewModel.class);
+        viewModel = new ViewModelProvider(this).get(DriverHistoryViewModel.class);
         viewModel.getTrips().observe(getViewLifecycleOwner(), adapter::setTrips);
         viewModel.getEarnings().observe(getViewLifecycleOwner(), earnings -> renderEarnings(view, earnings));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.refresh();
+        }
     }
 
     private void renderEarnings(View view, DriverHistoryViewModel.Earnings earnings) {

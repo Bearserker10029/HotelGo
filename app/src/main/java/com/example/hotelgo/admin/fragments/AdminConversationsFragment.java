@@ -19,6 +19,9 @@ import com.example.hotelgo.adapter.ConversationAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.client.fragments.ChatFragment;
 import com.example.hotelgo.data.BookingRepository;
+import com.example.hotelgo.data.ChatRepository;
+import com.example.hotelgo.firestore.ChatFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.example.hotelgo.model.Booking;
 import com.example.hotelgo.model.ChatMessage;
 
@@ -28,6 +31,10 @@ import java.util.List;
 public class AdminConversationsFragment extends Fragment {
 
     private View root;
+    private ListenerRegistration chatsListener;
+    private final Runnable refresh = () -> {
+        if (isAdded() && root != null) showConversations();
+    };
 
     @Nullable
     @Override
@@ -48,6 +55,26 @@ public class AdminConversationsFragment extends Fragment {
         super.onResume();
         // Al volver de un chat se actualiza el último mensaje de cada conversación
         showConversations();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // Tiempo real: último mensaje y "Requiere atención" se actualizan solos, aunque escriba otro celular
+        chatsListener = ChatFirestore.escucharChats((codigo, chat) -> {
+            ChatRepository.setEstado(codigo, chat);
+            if (root != null) {
+                root.removeCallbacks(refresh);
+                root.post(refresh); // un solo repintado aunque lleguen varios documentos juntos
+            }
+        });
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (chatsListener != null) chatsListener.remove();
+        chatsListener = null;
     }
 
     /** Abre el chat de una reserva visto desde el hotel. */

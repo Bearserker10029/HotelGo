@@ -18,13 +18,20 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
+import com.example.hotelgo.ApplicationThreads;
 import com.example.hotelgo.R;
 import com.example.hotelgo.data.local.DriverPreferences;
+import com.example.hotelgo.network.ApiClient;
+import com.example.hotelgo.network.dto.ViajeDto;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import java.io.IOException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+
+import retrofit2.Response;
 
 /**
  * Host Activity for the Taxista (Driver) role.
@@ -74,6 +81,46 @@ public class DriverActivity extends AppCompatActivity {
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
             bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
+        });
+
+        if (savedInstanceState == null) {
+            checkActiveTripOnStartup(bottomNav);
+        }
+    }
+
+    /**
+     * Consulta GET /api/viajes al abrir la app: si el taxista tiene algún viaje con estado
+     * ASIGNADO, EN_CAMINO o EN_TRASLADO, lo guarda y abre directamente ActiveTripFragment.
+     */
+    private void checkActiveTripOnStartup(BottomNavigationView bottomNav) {
+        ((ApplicationThreads) getApplication()).executorService.execute(() -> {
+            try {
+                Response<List<ViajeDto>> response = ApiClient.taxiApi()
+                        .listarViajes(null, null)
+                        .execute();
+                if (!response.isSuccessful() || response.body() == null) return;
+                ViajeDto enCurso = null;
+                for (ViajeDto dto : response.body()) {
+                    if ("ASIGNADO".equals(dto.estado)
+                            || "EN_CAMINO".equals(dto.estado)
+                            || "EN_TRASLADO".equals(dto.estado)) {
+                        enCurso = dto;
+                        break;
+                    }
+                }
+                final ViajeDto activo = enCurso;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (activo != null) {
+                        DriverPreferences.saveActiveTrip(this, activo);
+                        bottomNav.setSelectedItemId(R.id.driverActiveTripFragment);
+                    } else if (DriverPreferences.hasActiveTrip(this)) {
+                        DriverPreferences.clearActiveTrip(this);
+                    }
+                });
+            } catch (IOException e) {
+                Log.w(TAG, "No se pudo verificar viaje en curso al iniciar: " + e.getMessage());
+            }
         });
     }
 

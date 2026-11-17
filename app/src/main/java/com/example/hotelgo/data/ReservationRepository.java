@@ -2,6 +2,7 @@ package com.example.hotelgo.data;
 
 import android.content.Context;
 
+import com.example.hotelgo.firestore.ReservaFirestore;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
 
@@ -160,6 +161,7 @@ public class ReservationRepository {
         Reservation reservation = new Reservation(id, hotelId, roomId, guests, Reservation.CONFIRMED, checkIn, checkOut, code);
         reservations.add(reservation);
         persist();
+        ReservaFirestore.guardar(reservation); // Lab 6: también en Cloud Firestore
         return reservation;
     }
 
@@ -177,6 +179,7 @@ public class ReservationRepository {
         r.setStatus(status);
         if (id < FIRST_APP_ID) seedStatusChanges.put(String.valueOf(id), status);
         persist();
+        ReservaFirestore.guardar(r); // mismo documento (id = código): solo cambia el estado
     }
 
     /** La copia se arma en el hilo que llama; solo la escritura del archivo va en segundo plano. */

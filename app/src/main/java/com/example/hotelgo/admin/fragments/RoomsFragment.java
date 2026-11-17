@@ -11,7 +11,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -20,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.AdminHeader;
 import com.example.hotelgo.adapter.RoomAdapter;
 import com.example.hotelgo.admin.AdminSession;
 import com.example.hotelgo.admin.viewmodel.AdminRoomsViewModel;
@@ -44,20 +44,18 @@ public class RoomsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        AdminHeader.bind(view, "Habitaciones");
+
         viewModel = new ViewModelProvider(this).get(AdminRoomsViewModel.class);
 
         RecyclerView rvRooms = view.findViewById(R.id.rvRooms);
         rvRooms.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new RoomAdapter(Collections.emptyList(), requireContext(), room ->
-                new AlertDialog.Builder(requireContext())
-                        .setTitle(room.getNumero())
-                        .setMessage("Tipo: " + room.getTipo()
-                                + "\nCapacidad: " + room.getCapacidad()
-                                + "\nTamaño: " + room.getArea() + " m²"
-                                + "\nTarifa: " + room.getPrecio() + " / noche"
-                                + "\nEstado: " + estadoLabel(room.getEstado()))
-                        .setPositiveButton("Cerrar", null)
-                        .show());
+        adapter = new RoomAdapter(Collections.emptyList(), requireContext(), room -> {
+            Bundle args = new Bundle();
+            args.putString(AdminRoomDetailFragment.ARG_ROOM_ID, room.getNumero());
+            Navigation.findNavController(view)
+                    .navigate(R.id.action_adminRoomsFragment_to_adminRoomDetailFragment, args);
+        });
         rvRooms.setAdapter(adapter);
 
         // LiveData: lista filtrada (estado + búsqueda) calculada en el ViewModel
@@ -113,15 +111,6 @@ public class RoomsFragment extends Fragment {
             case "occupied": return R.id.chipOccupied;
             case "maintenance": return R.id.chipMaintenance;
             default: return R.id.chipAll;
-        }
-    }
-
-    private static String estadoLabel(String estado) {
-        switch (estado) {
-            case "available": return "Disponible";
-            case "occupied": return "Ocupada";
-            case "maintenance": return "Mantenimiento";
-            default: return estado;
         }
     }
 

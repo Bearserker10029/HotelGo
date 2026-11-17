@@ -1,5 +1,6 @@
 package com.example.hotelgo.client.fragments;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.adapter.TaxiStepAdapter;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
 import com.example.hotelgo.map.MapConfig;
@@ -74,12 +76,38 @@ public class TaxiTrackingFragment extends Fragment {
                 nav.navigate(R.id.action_taxiTrackingFragment_to_taxiQrFragment));
 
         ClientTaxiViewModel viewModel = new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class);
+        TextView btnCancel = view.findViewById(R.id.btnCancelTaxi);
+        btnCancel.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
+                .setTitle("¿Cancelar el servicio de taxi?")
+                .setMessage("Solo puedes cancelar antes de que el taxista salga a recogerte.")
+                .setNegativeButton("Seguir esperando", null)
+                .setPositiveButton("Cancelar servicio", (d, w) -> viewModel.cancelTaxi())
+                .show());
+
+        // Avisos del servidor mientras el servicio sigue activo (p. ej. "ya no se puede cancelar")
+        viewModel.getMessage().observe(getViewLifecycleOwner(), text -> {
+            if (text != null && viewModel.getService().getValue() != null) {
+                Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show();
+                viewModel.consumeMessage();
+            }
+        });
+
         viewModel.getService().observe(getViewLifecycleOwner(), service -> {
             if (service == null) {
-                Toast.makeText(requireContext(), "No tienes un servicio de taxi activo", Toast.LENGTH_SHORT).show();
+                String text = viewModel.consumeMessage();
+                Toast.makeText(requireContext(), text != null ? text : "No tienes un servicio de taxi activo",
+                        Toast.LENGTH_LONG).show();
                 nav.navigateUp();
                 return;
             }
+            if (TaxiService.CANCELADO.equals(service.getStatus())) {
+                viewModel.postNotice("Servicio cancelado"); // lo muestra la rama service == null, sin tostada duplicada
+                viewModel.clear();
+                return;
+            }
+            boolean cancellable = TaxiService.SOLICITADO.equals(service.getStatus())
+                    || TaxiService.ASIGNADO.equals(service.getStatus());
+            btnCancel.setVisibility(cancellable ? View.VISIBLE : View.GONE);
             bind(view, service);
             if (TaxiService.FINALIZADO.equals(service.getStatus())
                     && nav.getCurrentDestination() != null
@@ -106,7 +134,11 @@ public class TaxiTrackingFragment extends Fragment {
         if (taxiMap == null) {
             taxiMap = new TaxiMapController(requireContext(), hotelMap, lastService.getHotel(), lastService.getAirport());
         }
-        taxiMap.update(lastService.getStatus(), lastService.hasDriver());
+        if (lastService.hasTaxiLocation()) {
+            taxiMap.showAt(lastService.getTaxiLatitude(), lastService.getTaxiLongitude());
+        } else {
+            taxiMap.update(lastService.getStatus(), lastService.hasDriver());
+        }
     }
 
     @Override
@@ -119,6 +151,8 @@ public class TaxiTrackingFragment extends Fragment {
 
     private void bind(View view, TaxiService service) {
         lastService = service;
+        ((TextView) view.findViewById(R.id.tvLocationMode))
+                .setText(service.hasTaxiLocation() ? "Ubicación en vivo" : "Ubicación simulada");
         syncMap();
         ((TextView) view.findViewById(R.id.tvServiceCode)).setText("Servicio " + service.getCode());
         ((TextView) view.findViewById(R.id.tvRoute)).setText(service.getHotel().getName() + " → "
@@ -134,11 +168,15 @@ public class TaxiTrackingFragment extends Fragment {
         if (!hasDriver) return;
 
         ImageView photo = view.findViewById(R.id.imgDriver);
-        photo.setImageResource(service.getDriverPhotoRes());
+        if (service.getDriverPhotoRes() != 0) {
+            photo.setImageResource(service.getDriverPhotoRes());
+        } else {
+            ImageLoader.load(photo, service.getDriverPhotoUrl(), R.drawable.ic_person);
+        }
         photo.setContentDescription(service.getDriverName());
         ((TextView) view.findViewById(R.id.tvDriverName)).setText(service.getDriverName());
-        ((TextView) view.findViewById(R.id.tvDriverRating))
-                .setText(String.format(Locale.US, "%.1f", service.getDriverRating()));
+        ((TextView) view.findViewById(R.id.tvDriverRating)).setText(service.getDriverRating() > 0
+                ? String.format(Locale.US, "%.1f", service.getDriverRating()) : "Nuevo");
         ((TextView) view.findViewById(R.id.tvDriverVehicle)).setText(service.getVehicle());
         ((TextView) view.findViewById(R.id.tvDriverPlate)).setText(service.getPlate());
 
@@ -150,9 +188,13 @@ public class TaxiTrackingFragment extends Fragment {
         switch (service.getStatus()) {
             case TaxiService.ASIGNADO:
             case TaxiService.EN_CAMINO:
-                return "Llega a tu hotel en " + service.getEtaMinutes() + " min";
+                return service.getEtaMinutes() > 0
+                        ? "Llega a tu hotel en " + service.getEtaMinutes() + " min"
+                        : "Tu taxista va hacia tu hotel";
             case TaxiService.EN_TRASLADO:
-                return "Llegada al aeropuerto en " + service.getEtaMinutes() + " min";
+                return service.getEtaMinutes() > 0
+                        ? "Llegada al aeropuerto en " + service.getEtaMinutes() + " min"
+                        : "En ruta al aeropuerto";
             case TaxiService.FINALIZADO:
                 return "Servicio finalizado";
             default:

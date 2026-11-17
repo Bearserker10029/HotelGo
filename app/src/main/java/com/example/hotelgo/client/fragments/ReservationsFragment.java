@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
@@ -21,12 +22,16 @@ import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.android.material.badge.BadgeDrawable;
 
 /**
  * Mis Reservas con 3 pestañas deslizables (ViewPager2 + TabLayout): Próximas, Completadas y
  * Canceladas. Recuerda la última pestaña vista en SharedPreferences (Lab 5).
  */
 public class ReservationsFragment extends Fragment {
+
+    /** Id (Reservation.getId) de la reserva recién confirmada, que se muestra primero y resaltada. */
+    public static final String ARG_NEW_RESERVATION_ID = "newReservationId";
 
     private static final String[] TAB_TITLES = {"Próximas", "Completadas", "Canceladas"};
 
@@ -52,16 +57,27 @@ public class ReservationsFragment extends Fragment {
             tvBadge.setText(count > 9 ? "9+" : String.valueOf(count));
         });
 
+        // Si venimos de confirmar una reserva, se resalta y se abre "Próximas". El argumento se consume
+        // una sola vez para que al volver del detalle ya no aparezca marcada.
+        Bundle args = getArguments();
+        int newReservationId = args != null ? args.getInt(ARG_NEW_RESERVATION_ID, -1) : -1;
+        if (args != null) args.remove(ARG_NEW_RESERVATION_ID);
+
         ViewPager2 pager = view.findViewById(R.id.pagerReservations);
-        pager.setAdapter(new ReservationsPagerAdapter(this));
+        pager.setAdapter(new ReservationsPagerAdapter(this, newReservationId));
 
         tabs = view.findViewById(R.id.tabsReservations);
-        new TabLayoutMediator(tabs, pager, (tab, position) -> tab.setText(tabTitle(position))).attach();
+        new TabLayoutMediator(tabs, pager, (tab, position) -> {
+            tab.setText(TAB_TITLES[position]);
+            tab.setIcon(tabIcon(position));
+            mostrarContador(tab, position);
+        }).attach();
 
         // Última pestaña vista (por defecto "Próximas")
         SharedPreferences prefs = requireContext()
                 .getSharedPreferences(ClientActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        pager.setCurrentItem(prefs.getInt(ClientActivity.KEY_RESERVAS_TAB, ReservationsPageFragment.TAB_UPCOMING), false);
+        pager.setCurrentItem(newReservationId >= 0 ? ReservationsPageFragment.TAB_UPCOMING
+                : prefs.getInt(ClientActivity.KEY_RESERVAS_TAB, ReservationsPageFragment.TAB_UPCOMING), false);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
@@ -80,24 +96,46 @@ public class ReservationsFragment extends Fragment {
                 .setText(ReservationRepository.count() + " reservas en total");
         for (int i = 0; i < ReservationsPageFragment.TAB_COUNT; i++) {
             TabLayout.Tab tab = tabs.getTabAt(i);
-            if (tab != null) tab.setText(tabTitle(i));
+            if (tab != null) mostrarContador(tab, i);
         }
     }
 
-    private static String tabTitle(int position) {
-        return TAB_TITLES[position] + " (" + ReservationsPageFragment.reservationsFor(position).size() + ")";
+    /**
+     * La cantidad de reservas de cada pestaña va en un badge sobre su ícono: con el estilo de pestañas de
+     * Admin (mayúsculas, 14sp) el texto "Completadas (3)" no cabía y el número quedaba cortado.
+     */
+    private void mostrarContador(TabLayout.Tab tab, int position) {
+        BadgeDrawable badge = tab.getOrCreateBadge();
+        badge.setNumber(ReservationsPageFragment.reservationsFor(position).size());
+        badge.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.hg_gold_dark));
+        badge.setBadgeTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
+        badge.setVisible(true);
+    }
+
+    private static int tabIcon(int position) {
+        switch (position) {
+            case ReservationsPageFragment.TAB_COMPLETED:
+                return R.drawable.ic_check_circle;
+            case ReservationsPageFragment.TAB_CANCELLED:
+                return R.drawable.ic_close;
+            default:
+                return R.drawable.ic_schedule_24;
+        }
     }
 
     private static class ReservationsPagerAdapter extends FragmentStateAdapter {
 
-        ReservationsPagerAdapter(@NonNull Fragment fragment) {
+        private final int highlightId;
+
+        ReservationsPagerAdapter(@NonNull Fragment fragment, int highlightId) {
             super(fragment);
+            this.highlightId = highlightId;
         }
 
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return ReservationsPageFragment.newInstance(position);
+            return ReservationsPageFragment.newInstance(position, highlightId);
         }
 
         @Override

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Solo en builds de depuracion. Android 17 (API 37) protege la red local: sin este permiso la app no puede
+    conectar con 10.0.2.2 (la web de taxistas corriendo en tu PC desde el emulador) y la llamada se queda en timeout.
+    La version release usa la URL publica HTTPS del API Gateway y no lo necesita.
+    Se concede con: adb shell pm grant com.example.hotelgo android.permission.ACCESS_LOCAL_NETWORK
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+</manifest>

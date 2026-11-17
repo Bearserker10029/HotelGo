@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -25,10 +26,17 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
 
     private final List<Reservation> reservations;
     private final OnReservationClickListener listener;
+    /** Id de la reserva recién confirmada (se resalta con borde dorado y la etiqueta NUEVA); -1 si ninguna. */
+    private final int highlightId;
 
     public ReservationAdapter(List<Reservation> reservations, OnReservationClickListener listener) {
+        this(reservations, listener, -1);
+    }
+
+    public ReservationAdapter(List<Reservation> reservations, OnReservationClickListener listener, int highlightId) {
         this.reservations = reservations;
         this.listener = listener;
+        this.highlightId = highlightId;
     }
 
     @NonNull
@@ -71,6 +79,14 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
         holder.status.setBackgroundResource(badge);
         holder.status.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), color));
         
+        // Las vistas se reciclan: siempre se fija el estado normal o el resaltado
+        boolean isNew = reservation.getId() == highlightId;
+        holder.newBadge.setVisibility(isNew ? View.VISIBLE : View.GONE);
+        CardView card = (CardView) holder.itemView;
+        card.setCardBackgroundColor(ContextCompat.getColor(card.getContext(),
+                isNew ? R.color.hg_cream_chip : android.R.color.white));
+        card.setForeground(isNew ? ContextCompat.getDrawable(card.getContext(), R.drawable.bg_card_new_stroke) : null);
+
         holder.itemView.setOnClickListener(v -> listener.onReservationClick(reservation));
     }
 
@@ -81,10 +97,11 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
 
     static class ReservationViewHolder extends RecyclerView.ViewHolder {
         ImageView photo;
-        TextView hotelName, status, guests;
+        TextView hotelName, status, guests, newBadge;
 
         ReservationViewHolder(@NonNull View itemView) {
             super(itemView);
+            newBadge = itemView.findViewById(R.id.tvResNew);
             photo = itemView.findViewById(R.id.imgResHotel);
             hotelName = itemView.findViewById(R.id.tvResHotelName);
             status = itemView.findViewById(R.id.tvResStatus);

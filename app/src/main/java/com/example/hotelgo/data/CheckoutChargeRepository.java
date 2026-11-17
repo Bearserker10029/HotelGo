@@ -2,6 +2,7 @@ package com.example.hotelgo.data;
 
 import android.content.Context;
 
+import com.example.hotelgo.firestore.CheckoutDto;
 import com.example.hotelgo.model.ExtraCharge;
 import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.storage.StorageHelper;
@@ -70,6 +71,30 @@ public class CheckoutChargeRepository {
             if (c.isFromApp() && !c.isCharged()) result.add(c);
         }
         return result;
+    }
+
+    /**
+     * Lab 6: aplica un checkout que llegó por el listener de Firestore. Si viene de otro celular y no está en
+     * la lista local se agrega; si ya está, solo se actualiza si se cobró. Devuelve true si algo cambió.
+     */
+    public static synchronized boolean syncFromFirestore(CheckoutDto dto) {
+        for (PendingCheckout c : checkouts) {
+            if (c.isFromApp() && c.getReservationCode().equals(dto.getCodigoReserva())) {
+                if (dto.isCobrado() && !c.isCharged()) {
+                    c.setCharged(true);
+                    persist();
+                    return true;
+                }
+                return false;
+            }
+        }
+        PendingCheckout nuevo = new PendingCheckout(nextId++, dto.getHuesped(), dto.getHabitacion(),
+                dto.getCodigoReserva(), dto.getMontoEstadia(), dto.getTarjeta(), true,
+                dto.getCalificacion(), dto.getObservaciones());
+        nuevo.setCharged(dto.isCobrado());
+        checkouts.add(0, nuevo);
+        persist();
+        return true;
     }
 
     /** Llamado desde el checkout del cliente. */
