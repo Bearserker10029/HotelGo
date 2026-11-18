@@ -175,6 +175,12 @@
     </fragment>
 
     <fragment
+        android:id="@+id/adminDescriptionFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminDescriptionFragment"
+        android:label="Descripción del hotel"
+        tools:layout="@layout/admin_description" />
+
+    <fragment
         android:id="@+id/adminPoliciesFragment"
         android:name="com.example.hotelgo.admin.fragments.AdminPoliciesFragment"
         android:label="Políticas y accesibilidad"

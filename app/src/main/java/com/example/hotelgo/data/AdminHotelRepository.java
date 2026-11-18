@@ -53,9 +53,28 @@ public final class AdminHotelRepository {
         Hotel hotel = getHotel();
         return hotel != null ? hotel.getId() : 0;
     }
-    public static synchronized String getAddress() { return address; }
-    public static synchronized double getLatitude() { return latitude; }
-    public static synchronized double getLongitude() { return longitude; }
+    /**
+     * La ubicación sale del hotel que el superadmin le asignó a este admin (hoteles/{id} en Firestore). Lo guardado
+     * en el celular es solo un respaldo: antes se mostraba siempre eso, y en un celular nuevo salía vacío y en (0, 0),
+     * en pleno océano.
+     */
+    public static synchronized String getAddress() {
+        Hotel hotel = getHotel();
+        if (hotel != null && !hotel.getAddress().trim().isEmpty()) return hotel.getAddress();
+        return address;
+    }
+
+    public static synchronized double getLatitude() {
+        Hotel hotel = getHotel();
+        if (hotel != null && (hotel.getLatitude() != 0 || hotel.getLongitude() != 0)) return hotel.getLatitude();
+        return latitude;
+    }
+
+    public static synchronized double getLongitude() {
+        Hotel hotel = getHotel();
+        if (hotel != null && (hotel.getLatitude() != 0 || hotel.getLongitude() != 0)) return hotel.getLongitude();
+        return longitude;
+    }
 
     public static synchronized void initLocation(Context context) {
         if (locationLoaded) return;
@@ -95,7 +114,10 @@ public final class AdminHotelRepository {
     public static synchronized void addPhoto(HotelPhoto photo) { photos.add(photo); }
     public static synchronized void removePhoto(HotelPhoto photo) { photos.remove(photo); }
 
+    private static Context prefsContext;
+
     public static synchronized void initServices(Context context) {
+        prefsContext = context.getApplicationContext();
         if (servicesLoaded) return;
         servicesLoaded = true;
         HotelService[] cached = StorageHelper.leerJsonInterno(context.getApplicationContext(),
@@ -109,7 +131,7 @@ public final class AdminHotelRepository {
         }
     }
 
-    private static int iconFor(String name) {
+    public static int iconFor(String name) {
         String value = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
         if (value.contains("wifi")) return R.drawable.ic_wifi;
         if (value.contains("taxi") || value.contains("transfer")) return R.drawable.ic_taxi;
@@ -121,15 +143,52 @@ public final class AdminHotelRepository {
         return R.drawable.ic_gift;
     }
 
-    public static synchronized List<HotelService> getServices() { return new ArrayList<>(services); }
+    /** Servicios del hotel de este admin (de Firestore). Sin hotel conocido, los que había en el celular. */
+    public static synchronized List<HotelService> getServices() {
+        int hotelId = getHotelId();
+        if (hotelId != 0) return HotelServiceRepository.getForHotel(hotelId);
+        return new ArrayList<>(services);
+    }
     public static synchronized HotelService findService(int id) {
-        for (HotelService service : services) if (service.getId() == id) return service;
+        for (HotelService service : getServices()) if (service.getId() == id) return service;
         return null;
     }
+
+    /** Crea el servicio en memoria con el siguiente id libre; no se guarda hasta llamar a {@link #saveService}. */
     public static synchronized HotelService addService(String name, String description, double price, boolean paid) {
-        HotelService service = new HotelService(nextServiceId++, name, description, price, paid, iconFor(name), 0);
-        services.add(service);
-        return service;
+        int hotelId = getHotelId();
+        int id = hotelId != 0 ? HotelServiceRepository.nextId(hotelId) : nextServiceId++;
+        return new HotelService(id, name, description, price, paid, iconFor(name), 0);
+    }
+
+    /** Guarda (crea o edita) el servicio en Firestore para que los clientes lo vean. */
+    public static void saveService(HotelService service) {
+        int hotelId = getHotelId();
+        if (hotelId != 0) HotelServiceRepository.guardar(hotelId, service);
+    }
+
+    /**
+     * Una sola vez por hotel: los servicios que el admin había creado antes de que existiera la sincronización
+     * (solo estaban en su celular) se suben a Firestore para que los clientes puedan verlos.
+     */
+    public static synchronized void migrarServiciosLocales() {
+        int hotelId = getHotelId();
+        if (hotelId == 0 || services.isEmpty() || prefsContext == null) return;
+        android.content.SharedPreferences prefs = prefsContext.getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE);
+        String clave = "servicios_migrados_" + hotelId;
+        if (prefs.getBoolean(clave, false)) return;
+        if (!HotelServiceRepository.getForHotel(hotelId).isEmpty()) {
+            prefs.edit().putBoolean(clave, true).apply(); // ya hay servicios en Firestore: no se pisan
+            return;
+        }
+        int id = 1;
+        for (HotelService local : services) {
+            HotelService copia = new HotelService(id++, local.getName(), local.getDescription(), local.getPrice(),
+                    local.isPaid(), local.getIconRes(), 0);
+            copia.getImageUris().addAll(local.getImageUris());
+            HotelServiceRepository.guardar(hotelId, copia);
+        }
+        prefs.edit().putBoolean(clave, true).apply();
     }
     public static synchronized List<HotelService> getRevenueReport() {
         List<HotelService> report = new ArrayList<>();

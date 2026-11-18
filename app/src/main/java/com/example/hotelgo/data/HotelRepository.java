@@ -93,6 +93,16 @@ public final class HotelRepository {
         return null;
     }
 
+    /** El admin cambia la descripción del hotel: se guarda en hoteles/{id}.descripcion y la ven los clientes. */
+    public static void saveDescription(Hotel h, String description) {
+        if (h == null) return;
+        h.setDescription(description);
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("descripcion", description)
+                .addOnFailureListener(e -> android.util.Log.e("HotelRepository",
+                        "No se pudo guardar la descripción del hotel " + h.getId(), e));
+    }
+
     /** Guarda las políticas editadas por el hotel en el mismo documento. */
     public static void savePolicies(Hotel h) {
         if (h == null) return;

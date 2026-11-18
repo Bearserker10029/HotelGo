@@ -131,9 +131,11 @@ public final class HotelBot {
             return responde("Puedes llamar al hotel con el ícono del teléfono que está arriba a la derecha de este chat.");
         }
 
+        if (hotel != null) {
+            Respuesta servicio = respuestaDeServicio(t, hotel.getId());
+            if (servicio != null) return servicio;
+        }
         if (hotel != null && hotel.getId() == ADMIN_HOTEL_ID) {
-            Respuesta r = respuestaDeServicio(t);
-            if (r != null) return r;
             if (tiene(t, "cerca*", "visitar", "turistic*", "lugares", "que hacer", "conocer")) {
                 List<NearbyPlace> places = AdminHotelRepository.getPlaces();
                 if (!places.isEmpty()) {
@@ -177,8 +179,8 @@ public final class HotelBot {
             {"piscina*|pileta|nadar", "piscina"},
     };
 
-    private static Respuesta respuestaDeServicio(String t) {
-        List<HotelService> servicios = AdminHotelRepository.getServices();
+    private static Respuesta respuestaDeServicio(String t, int hotelId) {
+        List<HotelService> servicios = com.example.hotelgo.data.HotelServiceRepository.getForHotel(hotelId);
         for (String[] regla : SERVICIOS) {
             if (!tiene(t, regla[0].split("\\|"))) continue;
             for (HotelService s : servicios) {

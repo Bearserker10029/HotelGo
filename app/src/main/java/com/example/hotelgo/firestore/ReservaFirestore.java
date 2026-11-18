@@ -132,6 +132,11 @@ public final class ReservaFirestore {
             return Resultado.CREADA;
         }).addOnSuccessListener(resultado -> {
             Log.d(TAG, "Reserva " + r.getCode() + ": " + resultado);
+            if (resultado == Resultado.CREADA) {
+                LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Creó la reserva " + r.getCode(),
+                        "Reserva " + r.getCode() + " del " + r.getCheckInDate() + " al " + r.getCheckOutDate() + ".",
+                        "Reservas");
+            }
             alTerminar.accept(resultado);
         }).addOnFailureListener(e -> {
             Log.e(TAG, "No se pudo crear la reserva " + r.getCode(), e);
@@ -214,7 +219,11 @@ public final class ReservaFirestore {
     public static void cambiarEstadoDesdeHotel(ReservaDto reserva, String estado) {
         FirebaseFirestore.getInstance().collection(COLECCION).document(reserva.getCodigo())
                 .update("estado", estado, "actualizadoEn", System.currentTimeMillis())
-                .addOnSuccessListener(unused -> Log.d(TAG, "Reserva " + reserva.getCodigo() + " -> " + estado))
+                .addOnSuccessListener(unused -> {
+                    Log.d(TAG, "Reserva " + reserva.getCodigo() + " -> " + estado);
+                    LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Cambió la reserva " + reserva.getCodigo(),
+                            "La reserva " + reserva.getCodigo() + " pasó a " + estado + ".", "Reservas");
+                })
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo cambiar el estado de " + reserva.getCodigo(), e));
         if (Reservation.CANCELLED.equals(estado)) {
             liberarNoches(reserva.getHotelId(), reserva.getHabitacionId(), LocalDate.parse(reserva.getCheckIn()),

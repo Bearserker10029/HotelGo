@@ -36,6 +36,8 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.data.DriverTripRepository;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.data.local.DriverTripEntity;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
@@ -281,6 +283,8 @@ public class ActiveTripFragment extends Fragment {
                         btnTripAction.setEnabled(true);
                         if (response.isSuccessful() && body != null) {
                             DriverPreferences.saveActiveTrip(requireContext(), body);
+                            LogFirestore.evento(CuentaFirestore.ROL_TAXISTA, "Cambió el estado del viaje",
+                                    "Viaje " + tripId + " pasó a " + nuevoEstado + ".", "Taxi");
                             renderStateUi(body.estado != null ? body.estado : nuevoEstado);
                             Toast.makeText(requireContext(),
                                     "EN_CAMINO".equals(nuevoEstado) ? "En camino hacia el hotel" : "Pasajero a bordo",
@@ -537,6 +541,8 @@ public class ActiveTripFragment extends Fragment {
                         if (!isAdded()) return;
                         btnTripAction.setEnabled(true);
                         if (response.isSuccessful()) {
+                            LogFirestore.evento(CuentaFirestore.ROL_TAXISTA, "Finalizó un viaje",
+                                    "Viaje " + tripId + " finalizado con el QR del huésped.", "Taxi");
                             completarViajeLocalmente();
                         } else if (code == 409) {
                             Toast.makeText(requireContext(),

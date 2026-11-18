@@ -15,6 +15,8 @@ import androidx.lifecycle.MutableLiveData;
 import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.TaxiRepository;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
@@ -134,6 +136,8 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                 }
                 ViajeMapper.aplicar(newService, response.body());
                 service.postValue(newService);
+                LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Pidió un taxi al aeropuerto",
+                        "Servicio de taxi de la reserva " + newService.getCode() + ".", "Taxi");
                 startPolling();
             } catch (IOException e) {
                 fail(newService, "Sin conexión con el servicio de taxis. Revisa tu internet e inténtalo de nuevo.");
@@ -214,6 +218,8 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                 stopPolling();
                 current.setStatus(TaxiService.CANCELADO);
                 service.postValue(current);
+                LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Canceló el taxi",
+                        "Servicio de taxi " + current.getCode() + " cancelado.", "Taxi");
             } catch (IOException e) {
                 message.postValue("Sin conexión: no se pudo cancelar el servicio");
             }

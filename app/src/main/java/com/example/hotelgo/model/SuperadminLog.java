@@ -16,6 +16,7 @@ public class SuperadminLog {
     private String description;
     private String dateTime;
     private String module;
+    private String role; // superadmin, admin, cliente o taxista
 
     public SuperadminLog(int id, String userName, String time, String action, String type,
                          String description, String dateTime, String module) {
@@ -27,6 +28,25 @@ public class SuperadminLog {
         this.description = description;
         this.dateTime = dateTime;
         this.module = module;
+        this.role = "superadmin";
+    }
+
+    public SuperadminLog(int id, String userName, String time, String action, String type,
+                         String description, String dateTime, String module, String role) {
+        this(id, userName, time, action, type, description, dateTime, module);
+        this.role = role == null || role.isEmpty() ? "superadmin" : role;
+    }
+
+    public String getRole() { return role; }
+
+    /** Nombre del rol para mostrar en la lista y en el detalle. */
+    public String getRoleLabel() {
+        switch (role) {
+            case "admin": return "Admin hotel";
+            case "cliente": return "Cliente";
+            case "taxista": return "Taxista";
+            default: return "Superadmin";
+        }
     }
 
     /** Título del detalle según el tipo de evento. */

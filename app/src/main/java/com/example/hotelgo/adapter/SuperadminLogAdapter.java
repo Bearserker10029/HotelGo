@@ -53,7 +53,7 @@ public class SuperadminLogAdapter extends RecyclerView.Adapter<SuperadminLogAdap
     @Override
     public void onBindViewHolder(@NonNull LogViewHolder holder, int position) {
         SuperadminLog log = lista.get(position);
-        holder.tvUser.setText(log.getUserName());
+        holder.tvUser.setText(log.getUserName() + " · " + log.getRoleLabel());
         holder.tvTime.setText(log.getTime());
         holder.tvAction.setText(log.getAction());
 

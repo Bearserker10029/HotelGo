@@ -1,5 +1,10 @@
 package com.example.hotelgo.superadmin.fragments;
 
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.LayoutInflater;
@@ -11,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -19,6 +25,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.auth.AdminProvisioner;
+import com.example.hotelgo.auth.PasswordPolicy;
 import com.example.hotelgo.data.UserRepository;
 import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
@@ -47,6 +55,7 @@ public class SuperadminAdminFormFragment extends Fragment {
     private TextView tvSelectedHotel;
     private SwitchCompat switchStatus;
     private TextView tvStatus;
+    private EditText etPassword;
 
     /** Argumentos para editar un administrador existente. */
     public static Bundle argsEditar(int userId) {
@@ -72,6 +81,7 @@ public class SuperadminAdminFormFragment extends Fragment {
         switchStatus = view.findViewById(R.id.switchAdminStatus);
         tvStatus = view.findViewById(R.id.tvAdminStatus);
         TextView btnSave = view.findViewById(R.id.btnSaveAdmin);
+        etPassword = view.findViewById(R.id.etAdminPassword);
 
         int userId = getArguments() != null ? getArguments().getInt(ARG_USER_ID, -1) : -1;
         editando = userId > 0 ? UserRepository.findByIdOrNull(userId) : null;
@@ -89,6 +99,15 @@ public class SuperadminAdminFormFragment extends Fragment {
         }
         if (savedInstanceState != null) {
             hotelSeleccionado = savedInstanceState.getString(STATE_HOTEL);
+        }
+
+        // Contraseña temporal: solo al crear. Ya viene generada; el superadmin puede cambiarla o generar otra
+        View layoutPassword = view.findViewById(R.id.layoutPassword);
+        layoutPassword.setVisibility(editando == null ? View.VISIBLE : View.GONE);
+        if (editando == null) {
+            if (savedInstanceState == null) etPassword.setText(AdminProvisioner.claveTemporal());
+            view.findViewById(R.id.btnGeneratePassword).setOnClickListener(v ->
+                    etPassword.setText(AdminProvisioner.claveTemporal()));
         }
 
         mostrarHotel();
@@ -181,15 +200,18 @@ public class SuperadminAdminFormFragment extends Fragment {
             etEmail.setError("Ya existe un usuario con ese correo");
             ok = false;
         }
+        if (editando == null) {
+            String problema = PasswordPolicy.validar(etPassword.getText().toString().trim(), email);
+            if (problema != null) {
+                etPassword.setError(problema);
+                ok = false;
+            }
+        }
         if (!ok) return;
 
         if (editando == null) {
-            User nuevo = UserRepository.createAdmin(requireContext(), nombre, email, hotelSeleccionado, activo);
-            LogFirestore.agregar("Creó al administrador " + nuevo.getNombre(), SuperadminLog.TYPE_SYSTEM,
-                    "Nuevo administrador " + nuevo.getNombre() + " (" + nuevo.getEmail() + ")"
-                            + (hotelSeleccionado != null ? " asignado al hotel " + hotelSeleccionado : " sin hotel asignado")
-                            + ".", "Gestión de usuarios");
-            Toast.makeText(requireContext(), "Administrador creado", Toast.LENGTH_SHORT).show();
+            crearConClaveTemporal(nombre, email, activo);
+            return; // sigue en pantalla hasta que el superadmin vea la clave temporal
         } else {
             UserRepository.updateAdmin(requireContext(), editando, nombre, email, hotelSeleccionado, activo);
             LogFirestore.agregar("Editó al administrador " + nombre, SuperadminLog.TYPE_SYSTEM,
@@ -199,6 +221,88 @@ public class SuperadminAdminFormFragment extends Fragment {
             Toast.makeText(requireContext(), "Cambios guardados", Toast.LENGTH_SHORT).show();
         }
         Navigation.findNavController(requireView()).navigateUp();
+    }
+
+    /**
+     * Crea la cuenta de Firebase con una contraseña temporal, guarda al administrador y muestra la clave para
+     * enviársela por correo con el aviso de cambiarla a la brevedad.
+     */
+    private void crearConClaveTemporal(String nombre, String email, boolean activo) {
+        final String clave = etPassword.getText().toString().trim();
+        final String hotel = hotelSeleccionado;
+        final View btnSave = requireView().findViewById(R.id.btnSaveAdmin);
+        final Context contexto = requireContext().getApplicationContext();
+        btnSave.setEnabled(false);
+        Toast.makeText(requireContext(), "Creando la cuenta…", Toast.LENGTH_SHORT).show();
+
+        AdminProvisioner.crearCuenta(requireContext(), email, clave, new AdminProvisioner.Resultado() {
+            @Override
+            public void creada() {
+                guardarNuevo(contexto, nombre, email, activo, hotel, clave, true);
+            }
+
+            @Override
+            public void yaExistia() {
+                // Ya tiene cuenta (p. ej. entró antes con Google): no se le asigna clave temporal
+                guardarNuevo(contexto, nombre, email, activo, hotel, null, false);
+            }
+
+            @Override
+            public void error(Exception e) {
+                if (!isAdded()) return;
+                btnSave.setEnabled(true);
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("No se pudo crear la cuenta")
+                        .setMessage("Firebase no pudo crear la cuenta del administrador. Revisa tu conexión "
+                                + "e inténtalo de nuevo.")
+                        .setPositiveButton("Entendido", null)
+                        .show();
+            }
+        });
+    }
+
+    private void guardarNuevo(Context contexto, String nombre, String email, boolean activo, String hotel,
+                              String clave, boolean conClave) {
+        // La pantalla pudo cerrarse mientras Firebase respondía: el administrador se guarda igual
+        User nuevo = UserRepository.createAdmin(contexto, nombre, email, hotel, activo, conClave);
+        LogFirestore.agregar("Creó al administrador " + nuevo.getNombre(), SuperadminLog.TYPE_SYSTEM,
+                "Nuevo administrador " + nuevo.getNombre() + " (" + nuevo.getEmail() + ")"
+                        + (hotel != null ? " asignado al hotel " + hotel : " sin hotel asignado")
+                        + (conClave ? ", con contraseña temporal." : ", con una cuenta que ya existía."),
+                "Gestión de usuarios");
+        if (!isAdded()) return;
+
+        View raiz = requireView();
+        AlertDialog.Builder dialogo = new AlertDialog.Builder(requireContext()).setCancelable(false);
+        if (conClave) {
+            dialogo.setTitle("Administrador creado")
+                    .setMessage("Cuenta: " + email + "\nContraseña temporal: " + clave
+                            + "\n\nEnvíale estos datos por correo. El mensaje le indica que cambie la contraseña "
+                            + "a la brevedad; la app también se lo pedirá al ingresar.\n\n"
+                            + "Esta clave no se vuelve a mostrar.")
+                    .setPositiveButton("Enviar por correo", (d, w) -> {
+                        try {
+                            startActivity(Intent.createChooser(
+                                    AdminProvisioner.intentCorreo(nombre, email, clave, hotel), "Enviar con"));
+                        } catch (ActivityNotFoundException e) {
+                            Toast.makeText(contexto, "No hay una app de correo instalada", Toast.LENGTH_LONG).show();
+                        }
+                        Navigation.findNavController(raiz).navigateUp();
+                    })
+                    .setNeutralButton("Copiar clave", (d, w) -> {
+                        ClipboardManager cm = (ClipboardManager) contexto.getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(ClipData.newPlainText("Contraseña temporal", clave));
+                        Toast.makeText(contexto, "Clave copiada", Toast.LENGTH_SHORT).show();
+                        Navigation.findNavController(raiz).navigateUp();
+                    })
+                    .setNegativeButton("Cerrar", (d, w) -> Navigation.findNavController(raiz).navigateUp());
+        } else {
+            dialogo.setTitle("Administrador creado")
+                    .setMessage(email + " ya tenía una cuenta en HotelGo, así que entra con su contraseña "
+                            + "actual (o con Google). No se asignó contraseña temporal.")
+                    .setPositiveButton("Entendido", (d, w) -> Navigation.findNavController(raiz).navigateUp());
+        }
+        dialogo.show();
     }
 
     /** Fila del bottom sheet: ícono, nombre y ciudad del hotel (mismo estilo que el selector de admins). */

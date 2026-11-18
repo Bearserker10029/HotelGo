@@ -21,13 +21,14 @@ import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.firestore.CuentaDto;
 import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.firestore.UsuarioDto;
+import com.example.hotelgo.firestore.UsuarioFirestore;
 import com.example.hotelgo.model.UserProfile;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.dto.FirebaseLoginResponse;
 import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.superadmin.SuperadminActivity;
-import com.firebase.ui.auth.AuthMethodPickerLayout;
 import com.firebase.ui.auth.AuthUI;
 import com.firebase.ui.auth.FirebaseAuthUIActivityResultContract;
 import com.firebase.ui.auth.IdpResponse;
@@ -72,7 +73,12 @@ public class LoginActivity extends AppCompatActivity {
             "usuario9@example.com"
     );
 
+    /** Administrador (usuarios/{id}) con el que se está entrando: dice si aún tiene la clave temporal. */
+    private UsuarioDto adminPendiente;
+
     private TextView tvStatus;
+    private View layoutCorreo;
+    private boolean modoRegistro = false;
     private View layoutLoading;
     private View layoutElegirRol;
     private final ExecutorService authExecutor = Executors.newSingleThreadExecutor();
@@ -98,6 +104,8 @@ public class LoginActivity extends AppCompatActivity {
         tvStatus = findViewById(R.id.tvLoginStatus);
         layoutLoading = findViewById(R.id.layoutLoading);
         layoutElegirRol = findViewById(R.id.layoutElegirRol);
+        layoutCorreo = findViewById(R.id.layoutCorreo);
+        configurarFormulario();
 
         if (MODO_PRUEBA) {
             mostrarRolesDePrueba();
@@ -120,23 +128,142 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 
-    /** Diapositivas 24, 30 y 40: FirebaseUI con correo y Google, y la pantalla de elección con diseño propio. */
+    /** Muestra el formulario propio de HotelGo (correo y contraseña, o Google). */
     private void lanzarLogin() {
-        mostrarEspera("Abriendo el inicio de sesión…");
-        AuthMethodPickerLayout picker = new AuthMethodPickerLayout.Builder(R.layout.auth_picker)
-                .setEmailButtonId(R.id.btnAuthEmail)
-                .setGoogleButtonId(R.id.btnAuthGoogle)
-                .build();
+        layoutLoading.setVisibility(View.GONE);
+        layoutElegirRol.setVisibility(View.GONE);
+        layoutCorreo.setVisibility(View.VISIBLE);
+        mostrarErrorAuth(null);
+    }
 
+    /** Google sigue con FirebaseUI (un solo proveedor: va directo a elegir la cuenta de Google). */
+    private void lanzarGoogle() {
+        mostrarEspera("Abriendo Google…");
         Intent intent = AuthUI.getInstance()
                 .createSignInIntentBuilder()
-                .setAvailableProviders(Arrays.asList(
-                        new AuthUI.IdpConfig.EmailBuilder().build(),
-                        new AuthUI.IdpConfig.GoogleBuilder().build()))
-                .setAuthMethodPickerLayout(picker)
+                .setAvailableProviders(Arrays.asList(new AuthUI.IdpConfig.GoogleBuilder().build()))
                 .setTheme(R.style.Theme_HotelGo_Auth)
                 .build();
         signInLauncher.launch(intent);
+    }
+
+    // ---------------- Formulario propio: correo y contraseña ----------------
+
+    private void configurarFormulario() {
+        findViewById(R.id.btnAuthGoogle).setOnClickListener(v -> lanzarGoogle());
+        findViewById(R.id.btnAuthPrincipal).setOnClickListener(v -> enviarFormulario());
+        findViewById(R.id.btnAuthCambiarModo).setOnClickListener(v -> {
+            modoRegistro = !modoRegistro;
+            pintarModo();
+        });
+        findViewById(R.id.btnAuthOlvide).setOnClickListener(v -> recuperarClave());
+
+        android.widget.EditText etClave = findViewById(R.id.etAuthClave);
+        findViewById(R.id.btnAuthVerClave).setOnClickListener(v -> {
+            boolean oculta = (etClave.getInputType() & android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD) != 0;
+            etClave.setInputType(android.text.InputType.TYPE_CLASS_TEXT | (oculta
+                    ? android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    : android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD));
+            etClave.setSelection(etClave.getText().length());
+        });
+        pintarModo();
+    }
+
+    private void pintarModo() {
+        ((TextView) findViewById(R.id.tvAuthSubtitulo)).setText(
+                modoRegistro ? "Crea tu cuenta para continuar" : "Inicia sesión para continuar");
+        ((TextView) findViewById(R.id.btnAuthPrincipal)).setText(modoRegistro ? "Crear cuenta" : "Iniciar sesión");
+        ((TextView) findViewById(R.id.btnAuthCambiarModo)).setText(modoRegistro
+                ? "¿Ya tienes cuenta? Inicia sesión" : "¿No tienes cuenta? Crear cuenta");
+        findViewById(R.id.boxAuthNombre).setVisibility(modoRegistro ? View.VISIBLE : View.GONE);
+        findViewById(R.id.btnAuthOlvide).setVisibility(modoRegistro ? View.GONE : View.VISIBLE);
+        mostrarErrorAuth(null);
+    }
+
+    private void mostrarErrorAuth(String mensaje) {
+        TextView tv = findViewById(R.id.tvAuthError);
+        tv.setText(mensaje);
+        tv.setVisibility(mensaje == null ? View.GONE : View.VISIBLE);
+    }
+
+    private void enviarFormulario() {
+        String correo = ((android.widget.EditText) findViewById(R.id.etAuthCorreo)).getText().toString().trim();
+        String clave = ((android.widget.EditText) findViewById(R.id.etAuthClave)).getText().toString();
+        String nombre = ((android.widget.EditText) findViewById(R.id.etAuthNombre)).getText().toString()
+                .trim().replaceAll("\\s+", " ");
+
+        if (modoRegistro && nombre.split(" ").length < 2) {
+            mostrarErrorAuth("Ingresa tu nombre y apellido.");
+        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
+            mostrarErrorAuth("Escribe un correo electrónico válido.");
+        } else if (clave.isEmpty()) {
+            mostrarErrorAuth("Escribe tu contraseña.");
+        } else if (modoRegistro && PasswordPolicy.validar(clave, correo) != null) {
+            mostrarErrorAuth("Contraseña: " + PasswordPolicy.validar(clave, correo));
+        } else {
+            mostrarErrorAuth(null);
+            mostrarEspera(modoRegistro ? "Creando tu cuenta…" : "Iniciando sesión…");
+            FirebaseAuth auth = FirebaseAuth.getInstance();
+            if (modoRegistro) {
+                auth.createUserWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
+                    if (!task.isSuccessful() || auth.getCurrentUser() == null) {
+                        falloAuth(task.getException());
+                        return;
+                    }
+                    FirebaseUser nuevo = auth.getCurrentUser();
+                    nuevo.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                                    .setDisplayName(nombre).build())
+                            .addOnCompleteListener(t -> verificarCorreo(nuevo));
+                });
+            } else {
+                auth.signInWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
+                    if (!task.isSuccessful() || auth.getCurrentUser() == null) {
+                        falloAuth(task.getException());
+                    } else {
+                        verificarCorreo(auth.getCurrentUser());
+                    }
+                });
+            }
+        }
+    }
+
+    private void recuperarClave() {
+        String correo = ((android.widget.EditText) findViewById(R.id.etAuthCorreo)).getText().toString().trim();
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
+            mostrarErrorAuth("Escribe tu correo arriba y vuelve a tocar \"¿Olvidaste tu contraseña?\".");
+            return;
+        }
+        FirebaseAuth.getInstance().sendPasswordResetEmail(correo).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                mostrarErrorAuth(null);
+                Toast.makeText(this, "Si el correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.",
+                        Toast.LENGTH_LONG).show();
+            } else {
+                falloAuth(task.getException());
+            }
+        });
+    }
+
+    /** Vuelve al formulario con un mensaje en español según el error de Firebase. */
+    private void falloAuth(Exception e) {
+        Log.e(TAG, "Error de autenticación", e);
+        String mensaje;
+        if (e instanceof com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+            mensaje = "Ese correo ya tiene una cuenta. Inicia sesión o usa \"¿Olvidaste tu contraseña?\".";
+        } else if (e instanceof com.google.firebase.auth.FirebaseAuthWeakPasswordException) {
+            mensaje = "La contraseña es muy débil. Usa al menos 8 caracteres.";
+        } else if (e instanceof com.google.firebase.auth.FirebaseAuthInvalidUserException
+                || e instanceof com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
+            mensaje = "Correo o contraseña incorrectos.";
+        } else if (e instanceof com.google.firebase.FirebaseNetworkException) {
+            mensaje = "Sin conexión. Revisa tu internet e inténtalo de nuevo.";
+        } else if (e instanceof com.google.firebase.FirebaseTooManyRequestsException) {
+            mensaje = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
+        } else {
+            mensaje = "No se pudo completar la operación. Inténtalo de nuevo.";
+        }
+        lanzarLogin();
+        mostrarErrorAuth(mensaje);
     }
 
     private void onSignInResult(FirebaseAuthUIAuthenticationResult result) {
@@ -151,8 +278,8 @@ public class LoginActivity extends AppCompatActivity {
             Log.d(TAG, "Resultado cancelado pero hay sesión, uid: " + user.getUid());
             verificarCorreo(user);
         } else if (response == null) {
-            Log.d(TAG, "Canceló el Log-in");
-            finish(); // Atrás desde FirebaseUI: sale de la app
+            Log.d(TAG, "Canceló el Log-in con Google");
+            lanzarLogin(); // vuelve al formulario en vez de salir de la app
         } else {
             Log.e(TAG, "Error al iniciar sesión", response.getError());
             Toast.makeText(this, "No se pudo iniciar sesión. Revisa tu conexión.", Toast.LENGTH_LONG).show();
@@ -213,6 +340,8 @@ public class LoginActivity extends AppCompatActivity {
             public void onResultado(CuentaDto cuenta) {
                 if (cuenta == null) {
                     primerIngreso(user);
+                } else if (!cuenta.estaActiva()) {
+                    rechazar("Tu cuenta está suspendida. Comunícate con el superadministrador.");
                 } else if (CuentaFirestore.ROL_ADMIN.equals(cuenta.getRol())) {
                     revisarAdminVigente(cuenta.getUsuarioId());
                 } else if (CuentaFirestore.ROL_SUPERADMIN.equals(cuenta.getRol())) {
@@ -244,6 +373,7 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onResultado(UsuarioDto admin) {
                 if (admin != null && admin.isActivo()) {
+                    adminPendiente = admin;
                     ascender(user, CuentaFirestore.ROL_ADMIN, admin.getId(), cuenta);
                 } else {
                     abrirRol(cuenta.getRol());
@@ -283,6 +413,7 @@ public class LoginActivity extends AppCompatActivity {
                 } else if (!admin.isActivo()) {
                     rechazar("Tu cuenta de administrador está suspendida. Comunícate con el superadministrador.");
                 } else {
+                    adminPendiente = admin;
                     registrar(user, CuentaFirestore.ROL_ADMIN, admin.getId());
                 }
             }
@@ -370,6 +501,7 @@ public class LoginActivity extends AppCompatActivity {
                     boolean habilitado = body.habilitado || "HABILITADO".equalsIgnoreCase(body.estado);
                     if (habilitado) {
                         Log.d(TAG, "Taxista habilitado, taxistaId=" + body.taxistaId);
+                        registrarInicioDeSesion(CuentaFirestore.ROL_TAXISTA);
                         startActivity(new Intent(this, DriverActivity.class));
                         finish();
                     } else if ("PENDIENTE".equalsIgnoreCase(body.estado)) {
@@ -430,6 +562,7 @@ public class LoginActivity extends AppCompatActivity {
                 } else if (!admin.isActivo()) {
                     rechazar("Tu cuenta de administrador está suspendida. Comunícate con el superadministrador.");
                 } else {
+                    adminPendiente = admin;
                     abrirRol(CuentaFirestore.ROL_ADMIN);
                 }
             }
@@ -442,6 +575,16 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void abrirRol(String rol) {
+        if (CuentaFirestore.ROL_ADMIN.equals(rol) && !MODO_PRUEBA && adminPendiente != null
+                && adminPendiente.isClaveTemporal()) {
+            FirebaseUser actual = FirebaseAuth.getInstance().getCurrentUser();
+            if (actual != null && entroConContrasena(actual)) {
+                UsuarioDto admin = adminPendiente;
+                adminPendiente = null; // "Más tarde" entra sin volver a preguntar en este ingreso
+                pedirCambioDeClave(actual, admin);
+                return;
+            }
+        }
         if (CuentaFirestore.ROL_TAXISTA.equals(rol) && !MODO_PRUEBA) {
             validarTaxista(FirebaseAuth.getInstance().getCurrentUser(), false);
             return;
@@ -462,8 +605,95 @@ public class LoginActivity extends AppCompatActivity {
                 break;
         }
         Log.d(TAG, "Entrando como " + rol);
+        registrarInicioDeSesion(rol);
         startActivity(new Intent(this, destino));
         finish();
+    }
+
+    /**
+     * El superadmin le asignó una contraseña temporal: se le pide cambiarla ahora. Puede dejarlo para después,
+     * pero se le vuelve a pedir en cada ingreso hasta que la cambie.
+     */
+    private void pedirCambioDeClave(FirebaseUser user, UsuarioDto admin) {
+        layoutLoading.setVisibility(View.GONE);
+        int dp = (int) (getResources().getDisplayMetrics().density * 20);
+        android.widget.LinearLayout caja = new android.widget.LinearLayout(this);
+        caja.setOrientation(android.widget.LinearLayout.VERTICAL);
+        caja.setPadding(dp, dp / 2, dp, 0);
+        android.widget.EditText etNueva = campoClave("Nueva contraseña");
+        android.widget.EditText etRepetir = campoClave("Repite la nueva contraseña");
+        caja.addView(etNueva);
+        caja.addView(etRepetir);
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle("Cambia tu contraseña temporal")
+                .setMessage("Entraste con una contraseña temporal que te asignó el superadministrador. "
+                        + "Cámbiala a la brevedad para proteger tu cuenta.\n\nRequisitos: "
+                        + PasswordPolicy.requisitos())
+                .setView(caja)
+                .setCancelable(false)
+                .setPositiveButton("Cambiar ahora", null) // se asigna abajo para no cerrarse si hay un error
+                .setNegativeButton("Más tarde", (d, w) -> abrirRol(CuentaFirestore.ROL_ADMIN))
+                .create();
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String nueva = etNueva.getText().toString();
+            String problema = PasswordPolicy.validar(nueva, user.getEmail());
+            if (problema != null) {
+                etNueva.setError(problema);
+            } else if (!nueva.equals(etRepetir.getText().toString())) {
+                etRepetir.setError("Las contraseñas no coinciden");
+            } else {
+                v.setEnabled(false);
+                // Si la nueva sirve para re-autenticarse, es IGUAL a la actual: no se permite
+                com.google.firebase.auth.AuthCredential prueba =
+                        com.google.firebase.auth.EmailAuthProvider.getCredential(user.getEmail(), nueva);
+                user.reauthenticate(prueba).addOnCompleteListener(reauth -> {
+                    if (reauth.isSuccessful()) {
+                        v.setEnabled(true);
+                        etNueva.setError("La nueva contraseña no puede ser igual a la actual");
+                    } else if (reauth.getException() instanceof com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
+                        cambiarClave(user, admin, nueva, v, dialogo); // es distinta: se puede cambiar
+                    } else {
+                        v.setEnabled(true);
+                        Log.e(TAG, "No se pudo comprobar la contraseña actual", reauth.getException());
+                        Toast.makeText(this, "No se pudo verificar la contraseña. Revisa tu conexión e inténtalo "
+                                + "de nuevo.", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        }));
+        dialogo.show();
+    }
+
+    private void cambiarClave(FirebaseUser user, UsuarioDto admin, String nueva, View boton, AlertDialog dialogo) {
+        user.updatePassword(nueva).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                UsuarioFirestore.marcarClaveCambiada(admin.getId());
+                LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Cambió su contraseña temporal",
+                        "El administrador reemplazó la contraseña temporal por una propia.", "Autenticación");
+                Toast.makeText(this, "Contraseña actualizada", Toast.LENGTH_SHORT).show();
+                dialogo.dismiss();
+                abrirRol(CuentaFirestore.ROL_ADMIN);
+            } else {
+                boton.setEnabled(true);
+                Log.e(TAG, "No se pudo cambiar la contraseña", task.getException());
+                Toast.makeText(this, "No se pudo cambiar la contraseña. Cierra sesión, vuelve a entrar "
+                        + "e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private android.widget.EditText campoClave(String pista) {
+        android.widget.EditText campo = new android.widget.EditText(this);
+        campo.setHint(pista);
+        campo.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return campo;
+    }
+
+    /** Deja en "logs" que esta cuenta inició sesión (el superadmin lo ve en Logs, filtrable por rol). */
+    private void registrarInicioDeSesion(String rol) {
+        if (MODO_PRUEBA) return;
+        LogFirestore.evento(rol, "Inicio de sesión", "La cuenta entró a la app como " + rol + ".", "Autenticación");
     }
 
     private void rechazar(String mensaje) {
@@ -514,6 +744,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void mostrarEspera(String texto) {
         layoutElegirRol.setVisibility(View.GONE);
+        layoutCorreo.setVisibility(View.GONE);
         layoutLoading.setVisibility(View.VISIBLE);
         tvStatus.setText(texto);
     }

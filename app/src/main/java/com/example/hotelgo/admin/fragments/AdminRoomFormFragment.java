@@ -144,8 +144,16 @@ public class AdminRoomFormFragment extends Fragment {
         }
 
         String label = "Hab. " + viewModel.getNumero();
+        String estado = "available";
+        if (viewModel.isEdicion()) { // conserva el estado (p. ej. mantenimiento) de la habitación que se edita
+            for (Room existente : RoomRepository.getAdminRooms()) {
+                if (label.equalsIgnoreCase(existente.getNumero()) && existente.getEstado() != null) {
+                    estado = existente.getEstado();
+                }
+            }
+        }
         Room room = new Room(label, viewModel.getTipo(), "S/ " + viewModel.getPrecioBase(),
-                "available", viewModel.getAdultos(), viewModel.getNinos(), viewModel.getArea());
+                estado, viewModel.getAdultos(), viewModel.getNinos(), viewModel.getArea());
         if (viewModel.isEdicion()) {
             RoomRepository.updateAdminRoom(room);
         } else {

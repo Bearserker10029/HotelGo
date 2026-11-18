@@ -38,6 +38,36 @@ public class AdminServiceFormFragment extends Fragment {
     public static final String ARG_SERVICE_ID = "serviceId";
 
     private static final int MAX_IMAGES = 6;
+    private static final int NAME_MIN = 3;
+    private static final int NAME_MAX = 40;
+    private static final int DESC_MIN = 10;
+    private static final int DESC_MAX = 200;
+    private static final double MAX_PRICE = 10000;
+
+    /** Nombre de 3 a 40 caracteres con letras y sin repetir otro servicio del hotel. */
+    @Nullable
+    private static String validarNombre(String name, @Nullable HotelService editing) {
+        if (name.isEmpty()) return "Ingresa el nombre del servicio";
+        if (name.length() < NAME_MIN) return "Mínimo " + NAME_MIN + " caracteres";
+        if (name.length() > NAME_MAX) return "Máximo " + NAME_MAX + " caracteres";
+        if (!name.matches(".*\\p{L}.*")) return "El nombre debe tener letras";
+        for (HotelService otro : AdminHotelRepository.getServices()) {
+            boolean mismo = editing != null && otro.getId() == editing.getId();
+            if (!mismo && otro.getName() != null && otro.getName().trim().equalsIgnoreCase(name)) {
+                return "Ya tienes un servicio con ese nombre";
+            }
+        }
+        return null;
+    }
+
+    /** Descripción de 10 a 200 caracteres. */
+    @Nullable
+    private static String validarDescripcion(String description) {
+        if (description.isEmpty()) return "Describe el servicio";
+        if (description.length() < DESC_MIN) return "Descríbelo con al menos " + DESC_MIN + " caracteres";
+        if (description.length() > DESC_MAX) return "Máximo " + DESC_MAX + " caracteres (tienes " + description.length() + ")";
+        return null;
+    }
 
     private final List<String> imageUris = new ArrayList<>();
     private RecyclerView rvImages;
@@ -76,6 +106,12 @@ public class AdminServiceFormFragment extends Fragment {
         HotelService editing = serviceId >= 0 ? AdminHotelRepository.findService(serviceId) : null;
         AdminUi.bindTopBar(view, editing == null ? "Nuevo servicio" : "Editar servicio",
                 editing == null ? null : editing.getName());
+        // La flecha de volver siempre visible en esta pantalla
+        View btnBack = view.findViewById(R.id.btnBack);
+        if (btnBack != null) {
+            btnBack.setVisibility(View.VISIBLE);
+            btnBack.setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        }
 
         EditText etName = view.findViewById(R.id.etServiceName);
         EditText etDescription = view.findViewById(R.id.etServiceDescription);
@@ -119,22 +155,40 @@ public class AdminServiceFormFragment extends Fragment {
             boolean paid = switchPaid.isChecked();
             double price = 0;
 
-            if (name.isEmpty()) {
-                etName.setError("Ingresa el nombre del servicio");
+            name = name.replaceAll("\\s+", " ");
+            description = description.replaceAll("[ \\t]+", " ");
+            if (AdminHotelRepository.getHotelId() == 0) {
+                Toast.makeText(requireContext(), "Tu hotel aún no se ha cargado. Inténtalo en unos segundos.",
+                        Toast.LENGTH_LONG).show();
                 return;
             }
-            if (description.isEmpty()) {
-                etDescription.setError("Describe el servicio");
+            String problema = validarNombre(name, editing);
+            if (problema != null) {
+                etName.setError(problema);
+                return;
+            }
+            problema = validarDescripcion(description);
+            if (problema != null) {
+                etDescription.setError(problema);
                 return;
             }
             if (paid) {
+                String texto = etPrice.getText().toString().trim().replace(',', '.');
                 try {
-                    price = Double.parseDouble(etPrice.getText().toString().trim());
+                    price = Double.parseDouble(texto);
                 } catch (NumberFormatException e) {
                     price = 0;
                 }
                 if (price <= 0) {
                     etPrice.setError("Ingresa un precio mayor a 0");
+                    return;
+                }
+                if (price > MAX_PRICE) {
+                    etPrice.setError("El precio máximo es S/ " + (int) MAX_PRICE);
+                    return;
+                }
+                if (texto.contains(".") && texto.length() - texto.indexOf('.') - 1 > 2) {
+                    etPrice.setError("Máximo 2 decimales");
                     return;
                 }
             }
@@ -147,9 +201,12 @@ public class AdminServiceFormFragment extends Fragment {
             service.getImageUris().clear();
             service.getImageUris().addAll(imageUris);
 
-            // Lab 5: mantener el caché local en sync con los servicios
-            StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
-                    StorageHelper.SERVICIOS_CACHE, AdminHotelRepository.getServices());
+            // Firestore: así los clientes ven el servicio en el detalle del hotel y al reservar
+            AdminHotelRepository.saveService(service);
+            com.example.hotelgo.firestore.LogFirestore.evento(com.example.hotelgo.firestore.CuentaFirestore.ROL_ADMIN,
+                    (editing == null ? "Creó" : "Editó") + " el servicio " + service.getName(),
+                    service.isPaid() ? "Servicio con costo de S/ " + String.format(Locale.US, "%.2f", service.getPrice())
+                            : "Servicio gratuito.", "Servicios");
 
             Toast.makeText(requireContext(), editing == null ? "Servicio creado" : "Servicio actualizado",
                     Toast.LENGTH_SHORT).show();

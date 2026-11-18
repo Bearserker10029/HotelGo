@@ -2,6 +2,7 @@ package com.example.hotelgo.network;
 
 import com.example.hotelgo.network.dto.AceptarRequest;
 import com.example.hotelgo.network.dto.CalificacionRequest;
+import com.example.hotelgo.network.dto.CambiarEstadoTaxistaRequest;
 import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
 import com.example.hotelgo.network.dto.DispositivoRequest;
 import com.example.hotelgo.network.dto.FinalizarRequest;
@@ -66,6 +67,14 @@ public interface TaxiApi {
 
     @GET("api/taxistas/{id}")
     Call<TaxistaDto> obtenerTaxista(@Path("id") long id);
+
+    /** Todos los taxistas (solo SUPERADMIN): pestaña Usuarios del superadmin. */
+    @GET("api/taxistas")
+    Call<List<TaxistaDto>> listarTaxistas();
+
+    /** Habilita o deshabilita a un taxista (solo SUPERADMIN). */
+    @PATCH("api/taxistas/{id}/estado")
+    Call<TaxistaDto> cambiarEstadoTaxista(@Path("id") long id, @Body CambiarEstadoTaxistaRequest request);
 
     @GET("api/taxistas/disponibles")
     Call<List<TaxistaDto>> taxistasDisponibles();
