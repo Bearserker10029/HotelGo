@@ -74,4 +74,9 @@ public class HotelDto {
     public void setTaxiAptoDiscapacidad(boolean v) { taxiAptoDiscapacidad = v; }
     public double getTaxiMontoMinimo() { return taxiMontoMinimo; }
     public void setTaxiMontoMinimo(double v) { taxiMontoMinimo = v; }
+
+    /** Servicios adicionales que publicó el admin del hotel; null si todavía no publicó su lista. */
+    private java.util.List<ServicioDto> servicios;
+    public java.util.List<ServicioDto> getServicios() { return servicios; }
+    public void setServicios(java.util.List<ServicioDto> v) { servicios = v; }
 }

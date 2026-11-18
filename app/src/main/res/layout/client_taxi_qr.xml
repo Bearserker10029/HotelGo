@@ -75,10 +75,18 @@
                     android:contentDescription="Código QR del servicio de taxi" />
 
                 <TextView
-                    android:id="@+id/tvQrCode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:text="Código para el taxista (si no puede escanear)"
+                    android:textColor="@color/hg_gray"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvQrCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:letterSpacing="0.1"
                     android:text="TX-2025-0847"
                     android:textColor="@color/hg_ink"

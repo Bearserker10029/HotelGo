@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.PaymentMethod;
+import com.example.hotelgo.payment.CardValidator;
 import com.example.hotelgo.storage.StorageHelper;
 
 import java.util.ArrayList;
@@ -30,8 +31,8 @@ public final class PaymentRepository {
     public static synchronized List<PaymentMethod> getMethods() { return new ArrayList<>(methods); }
 
     public static synchronized PaymentMethod add(String number) {
-        String digits = number == null ? "" : number.replaceAll("\\D", "");
-        if (digits.length() < 12) return null;
+        String digits = CardValidator.digits(number);
+        if (digits.length() != CardValidator.CARD_DIGITS) return null; // la tarjeta debe tener 16 dígitos
         String brand = digits.startsWith("4") ? "Visa" : digits.matches("5[1-5].*") ? "Mastercard" : "Tarjeta";
         int id = 1;
         for (PaymentMethod method : methods) id = Math.max(id, method.getId() + 1);

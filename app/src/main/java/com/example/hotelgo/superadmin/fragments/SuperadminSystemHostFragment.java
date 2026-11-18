@@ -60,7 +60,7 @@ public class SuperadminSystemHostFragment extends Fragment {
     public void onResume() {
         super.onResume();
         // Si el Superadmin subió una foto en su perfil, se ve también en el encabezado
-        ProfileAvatar.apply(requireView().findViewById(R.id.imgHeaderAvatar), ProfileRepository.ROLE_SUPERADMIN);
+        ProfileAvatar.applyHeader(requireView().findViewById(R.id.imgHeaderAvatar), ProfileRepository.ROLE_SUPERADMIN);
     }
 
     private static class SystemPagerAdapter extends FragmentStateAdapter {

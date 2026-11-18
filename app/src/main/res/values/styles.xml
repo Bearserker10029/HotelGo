@@ -109,6 +109,138 @@
         <item name="android:letterSpacing">0.03</item>
     </style>
 
+    <!-- ═══════════ Login (FirebaseUI): diseño propio, estilo apps grandes de viajes ═══════════ -->
+
+    <style name="HgAuthTitle">
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="HgAuthSubtitle">
+        <item name="android:textColor">@color/hg_gray_nav</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <style name="HgAuthNote">
+        <item name="android:textColor">@color/hg_gray</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+    </style>
+
+    <style name="HgAuthLink">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/hg_gold_dark</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Botón principal dorado, esquinas de 14 dp y texto sin mayúsculas -->
+    <style name="HgAuthButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:minHeight">54dp</item>
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="backgroundTint">@color/hg_gold_light</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="iconTint">@color/hg_ink</item>
+        <item name="rippleColor">#33000000</item>
+    </style>
+
+    <!-- Botón secundario: fondo blanco y borde fino -->
+    <style name="HgAuthButtonOutline" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">54dp</item>
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/white</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="strokeColor">@color/hg_border</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="rippleColor">#1A000000</item>
+    </style>
+
+    <!-- Campos: caja con borde fino, esquinas de 14 dp y borde dorado al escribir. Heredan los de FirebaseUI
+         para conservar su hint, el teclado y el autocompletado de cada campo -->
+    <style name="HgAuthFieldEmail" parent="FirebaseUI.TextInputLayout.EmailField">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeColor">@color/hg_gold_dark</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintTextColor">@color/hg_gold_dark</item>
+        <item name="android:textColorHint">@color/hg_gray</item>
+    </style>
+
+    <style name="HgAuthFieldName" parent="FirebaseUI.TextInputLayout.NameField">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeColor">@color/hg_gold_dark</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintTextColor">@color/hg_gold_dark</item>
+        <item name="android:textColorHint">@color/hg_gray</item>
+    </style>
+
+    <style name="HgAuthFieldNewPassword" parent="FirebaseUI.TextInputLayout.NewPasswordField">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeColor">@color/hg_gold_dark</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintTextColor">@color/hg_gold_dark</item>
+        <item name="endIconTint">@color/hg_gray_nav</item>
+        <item name="android:textColorHint">@color/hg_gray</item>
+    </style>
+
+    <style name="HgAuthFieldPassword" parent="FirebaseUI.TextInputLayout.PasswordField">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeColor">@color/hg_gold_dark</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="hintTextColor">@color/hg_gold_dark</item>
+        <item name="endIconTint">@color/hg_gray_nav</item>
+        <item name="android:textColorHint">@color/hg_gray</item>
+    </style>
+
+    <style name="HgAuthEditEmail" parent="FirebaseUI.TextInputEditText.EmailField">
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
+    <style name="HgAuthEditName" parent="FirebaseUI.TextInputEditText.NameField">
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
+    <style name="HgAuthEditPassword" parent="FirebaseUI.TextInputEditText.PasswordField">
+        <item name="android:textColor">@color/hg_ink</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
     <style name="HgFilterChip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">34dp</item>

@@ -1,9 +1,14 @@
 package com.example.hotelgo.profile;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.widget.ImageView;
 
+import androidx.core.content.ContextCompat;
+
+import com.example.hotelgo.R;
 import com.example.hotelgo.data.ProfileRepository;
 
 import java.io.File;
@@ -30,5 +35,20 @@ public final class ProfileAvatar {
         imageView.setClipToOutline(true);
         imageView.setImageBitmap(bitmap);
         return true;
+    }
+
+    /**
+     * Para el botón de perfil de un encabezado (círculo de 44 dp): pinta la foto si hay una y, si no (o si se
+     * acaba de eliminar), vuelve al ícono por defecto con su tinte y margen. Así el encabezado siempre refleja la foto
+     * actual cuando se vuelve a la pantalla.
+     */
+    public static void applyHeader(ImageView imageView, String role) {
+        if (apply(imageView, role)) return;
+        Context context = imageView.getContext();
+        int padding = Math.round(10 * context.getResources().getDisplayMetrics().density);
+        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        imageView.setImageResource(R.drawable.ic_person);
+        imageView.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.hg_gold_dark)));
+        imageView.setPadding(padding, padding, padding, padding);
     }
 }

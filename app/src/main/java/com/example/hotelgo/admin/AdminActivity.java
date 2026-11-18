@@ -74,6 +74,12 @@ public class AdminActivity extends AppCompatActivity {
     private NavController navController;
     private ListenerRegistration chatsListener;
     private final Set<String> chatsAvisados = new HashSet<>();
+    /** Último mensaje de cliente ya avisado por chat, y desde cuándo se escuchan (para no avisar del historial). */
+    private final java.util.Map<String, Long> mensajesAvisados = new java.util.HashMap<>();
+    private final long inicioChats = System.currentTimeMillis();
+    /** Reservas pendientes en la última carga (-1 = todavía no cargó: la primera carga no avisa). */
+    private int pendientesConocidas = -1;
+    private final Runnable alCambiarReservas = this::avisarReservasPendientes;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -247,6 +253,7 @@ public class AdminActivity extends AppCompatActivity {
             AdminSession.saveSession(this, hotel.getName(), hotel.getId());
         }
         BookingRepository.listen(hotel.getId());
+        AdminHotelRepository.syncServicesWithHotel(); // publica o recupera los servicios del hotel (ver el método)
         if (started) startHotelListeners(hotel.getId());
     }
 
@@ -286,6 +293,9 @@ public class AdminActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         started = true;
+        // Si las reservas ya estaban cargadas, esa es la cantidad de partida; si no, la primera carga no avisa
+        pendientesConocidas = BookingRepository.getAll().isEmpty() ? -1 : contarPendientes();
+        BookingRepository.addListener(alCambiarReservas); // reserva nueva por confirmar → aviso al admin
         int hotelId = AdminHotelRepository.getHotelId();
         if (hotelId != 0) startHotelListeners(hotelId);
     }
@@ -298,12 +308,47 @@ public class AdminActivity extends AppCompatActivity {
             AdminNotifications.notifyChatEscalated(this,
                     chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo, "consulta derivada");
         }
+        avisarMensajeDelCliente(codigo, chat);
+    }
+
+    /**
+     * Un cliente escribió mientras atiende una persona del hotel: el aviso llega a ESTE celular (el del admin).
+     * Antes lo disparaba el celular del cliente, así que el admin nunca se enteraba. No se avisa de mensajes
+     * anteriores a esta sesión ni del chat que el admin ya tiene abierto.
+     */
+    private void avisarMensajeDelCliente(String codigo, ChatDto chat) {
+        boolean escribioElCliente = ChatMessage.FROM_CLIENT.equals(chat.getUltimoEmisor());
+        boolean atiendePersona = ChatDto.ESTADO_HUMANO.equals(chat.getEstado());
+        if (!escribioElCliente || !atiendePersona || chat.getActualizadoEn() <= inicioChats) return;
+        if (codigo.equals(com.example.hotelgo.client.fragments.ChatFragment.abierto())) return;
+        Long ultimo = mensajesAvisados.get(codigo);
+        if (ultimo != null && chat.getActualizadoEn() <= ultimo) return;
+        mensajesAvisados.put(codigo, chat.getActualizadoEn());
+        AdminNotifications.notifyNewChatMessage(this,
+                chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo);
+    }
+
+    /** Avisa cuando llega una reserva nueva por confirmar (la primera carga solo fija la cantidad de partida). */
+    private void avisarReservasPendientes() {
+        int pendientes = contarPendientes();
+        int antes = pendientesConocidas;
+        pendientesConocidas = pendientes;
+        if (antes >= 0 && pendientes > antes) AdminNotifications.notifyPendingReservations(this, pendientes);
+    }
+
+    private static int contarPendientes() {
+        int pendientes = 0;
+        for (com.example.hotelgo.model.Booking b : BookingRepository.getAll()) {
+            if (BookingRepository.PENDING.equals(b.getEstado())) pendientes++;
+        }
+        return pendientes;
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         started = false;
+        BookingRepository.removeListener(alCambiarReservas);
         if (chatsListener != null) chatsListener.remove();
         if (checkoutsListener != null) checkoutsListener.remove();
         chatsListener = null;

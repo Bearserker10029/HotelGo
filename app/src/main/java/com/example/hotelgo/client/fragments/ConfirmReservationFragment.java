@@ -22,7 +22,7 @@ import com.example.hotelgo.adapter.PaymentMethodAdapter;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.client.SearchCriteria;
-import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.ExtraServiceRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -30,7 +30,9 @@ import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.HotelService;
+import com.example.hotelgo.model.PaymentMethod;
 import com.example.hotelgo.model.PriceLine;
+import com.example.hotelgo.payment.AddCardDialog;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
 import java.time.LocalDate;
@@ -91,7 +93,8 @@ public class ConfirmReservationFragment extends Fragment {
 
         RecyclerView rvLines = view.findViewById(R.id.rvPriceLines);
         rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));
-        List<HotelService> services = AdminHotelRepository.getServices();
+        // Los servicios de ESTE hotel (los que publicó su admin; los estándar si aún no publicó su lista)
+        List<HotelService> services = ExtraServiceRepository.forHotel(hotel);
         List<HotelService> selected = new ArrayList<>();
         LinearLayout serviceContainer = view.findViewById(R.id.llAdditionalServices);
         serviceContainer.removeAllViews();
@@ -117,7 +120,7 @@ public class ConfirmReservationFragment extends Fragment {
                 rvLines.setAdapter(new PriceLineAdapter(lines));
                 String total = money(subtotal + igv);
                 ((TextView) view.findViewById(R.id.tvConfirmTotal)).setText(total);
-                ((TextView) view.findViewById(R.id.btnConfirmReservation)).setText("Confirmar reserva • " + total);
+                ((TextView) view.findViewById(R.id.btnConfirmReservation)).setText("Solicitar reserva • " + total);
             }
         };
         for (HotelService service : services) {
@@ -134,21 +137,24 @@ public class ConfirmReservationFragment extends Fragment {
         }
         updatePrice.run();
 
-        if (PaymentRepository.getMethods().isEmpty()) {
-            TextView notice = new TextView(requireContext());
-            notice.setText("Agrega un método de pago en Perfil → Pagos antes de reservar.");
-            notice.setTextColor(getResources().getColor(R.color.hg_gray_nav));
-            notice.setPadding(0, 8, 0, 8);
-            ((ViewGroup) view.findViewById(R.id.rvPayment).getParent()).addView(notice,
-                    ((ViewGroup) view.findViewById(R.id.rvPayment).getParent()).indexOfChild(view.findViewById(R.id.rvPayment)) + 1);
-        }
+        // Método de pago: sin tarjeta guardada se ofrece agregarla aquí mismo y la lista se refresca al guardarla
         RecyclerView rvPayment = view.findViewById(R.id.rvPayment);
         rvPayment.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvPayment.setAdapter(new PaymentMethodAdapter(PaymentRepository.getMethods()));
+        View paymentEmpty = view.findViewById(R.id.tvPaymentEmpty);
+        View btnAddCard = view.findViewById(R.id.btnAddCardInline);
+        Runnable renderPayment = () -> {
+            List<PaymentMethod> cards = PaymentRepository.getMethods();
+            rvPayment.setAdapter(new PaymentMethodAdapter(cards));
+            int noCards = cards.isEmpty() ? View.VISIBLE : View.GONE;
+            paymentEmpty.setVisibility(noCards);
+            btnAddCard.setVisibility(noCards);
+        };
+        renderPayment.run();
+        btnAddCard.setOnClickListener(v -> AddCardDialog.show(requireContext(), renderPayment));
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         view.findViewById(R.id.btnConfirmReservation).setOnClickListener(v -> {
             if (PaymentRepository.getMethods().isEmpty()) {
-                Toast.makeText(requireContext(), "Agrega un método de pago para continuar", Toast.LENGTH_LONG).show();
+                AddCardDialog.show(requireContext(), renderPayment);
                 return;
             }
             Reservation overlap = ReservationRepository.findOverlap(checkIn, checkOut);
@@ -177,10 +183,11 @@ public class ConfirmReservationFragment extends Fragment {
                 @Override public void onCreated(Reservation reservation) {
                     // La notificación se publica aunque el usuario ya haya salido de la pantalla
                     ClientNotifications.notify(v.getContext().getApplicationContext(), AppNotification.RESERVATION,
-                            "Reserva confirmada", "Tu reserva " + reservation.getCode() + " en " + hotel.getName()
-                                    + " (" + reservation.getDateRange() + ") está confirmada.");
+                            "Reserva enviada al hotel", "Tu reserva " + reservation.getCode() + " en " + hotel.getName()
+                                    + " (" + reservation.getDateRange() + ") está pendiente: el hotel debe confirmarla.");
                     if (!isAdded()) return;
-                    Toast.makeText(requireContext(), "¡Reserva " + reservation.getCode() + " confirmada!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), "Reserva " + reservation.getCode()
+                            + " enviada: espera la confirmación del hotel", Toast.LENGTH_LONG).show();
                     Bundle result = new Bundle();
                     result.putInt(ReservationsFragment.ARG_NEW_RESERVATION_ID, reservation.getId());
                     Navigation.findNavController(v).navigate(R.id.action_confirmReservationFragment_to_reservationsFragment, result);

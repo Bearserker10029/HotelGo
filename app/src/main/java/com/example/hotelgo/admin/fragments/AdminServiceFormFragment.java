@@ -150,6 +150,8 @@ public class AdminServiceFormFragment extends Fragment {
             // Lab 5: mantener el caché local en sync con los servicios
             StorageHelper.guardarJsonInterno(requireContext().getApplicationContext(),
                     StorageHelper.SERVICIOS_CACHE, AdminHotelRepository.getServices());
+            // Y se publican para que los clientes los vean al reservar en este hotel
+            AdminHotelRepository.publishServices();
 
             Toast.makeText(requireContext(), editing == null ? "Servicio creado" : "Servicio actualizado",
                     Toast.LENGTH_SHORT).show();

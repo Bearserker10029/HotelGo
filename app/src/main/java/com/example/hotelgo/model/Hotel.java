@@ -1,5 +1,7 @@
 package com.example.hotelgo.model;
 
+import java.util.List;
+
 public class Hotel {
     private int id;
     private String name;
@@ -20,6 +22,7 @@ public class Hotel {
     private boolean taxiChildrenAllowed;
     private boolean taxiAccessible;
     private double taxiMinAmount;
+    private List<HotelService> services;
 
     public Hotel(int id, String name, String city, float rating, int reviews, String address, String description,
                  int imageRes, double latitude, double longitude) {
@@ -64,4 +67,11 @@ public class Hotel {
     public void setTaxiAccessible(boolean value) { taxiAccessible = value; }
     public double getTaxiMinAmount() { return taxiMinAmount; }
     public void setTaxiMinAmount(double value) { taxiMinAmount = value; }
+
+    /**
+     * Servicios adicionales que el admin publicó para este hotel (los que el cliente puede sumar al reservar).
+     * null = el hotel todavía no publicó su lista; una lista vacía = publicó que no ofrece ninguno.
+     */
+    public List<HotelService> getServices() { return services; }
+    public void setServices(List<HotelService> services) { this.services = services; }
 }

@@ -1,0 +1,2365 @@
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/client/fragments/ClientStatsFragment.java
+--- a/app/src/main/java/com/example/hotelgo/client/fragments/ClientStatsFragment.java	2026-11-03 00:30:48.352046500 -0500
++++ b/app/src/main/java/com/example/hotelgo/client/fragments/ClientStatsFragment.java	2026-11-03 00:37:28.495188300 -0500
+@@ -49,6 +49,10 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
++        // Como pestaña del perfil el título lo da la pestaña y "Atrás" lo maneja el host
++        if (getParentFragment() instanceof ProfileHostFragment) {
++            view.findViewById(R.id.clientTopBar).setVisibility(View.GONE);
++        }
+ 
+         List<Reservation> reservations = ReservationRepository.getAll();
+         ClientStatsRepository.Summary summary = ClientStatsRepository.summary(reservations);
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/client/fragments/ProfileFragment.java
+--- a/app/src/main/java/com/example/hotelgo/client/fragments/ProfileFragment.java	2026-11-03 00:30:48.356105700 -0500
++++ b/app/src/main/java/com/example/hotelgo/client/fragments/ProfileFragment.java	2026-11-03 00:37:09.625196100 -0500
+@@ -51,16 +51,16 @@
+                 new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", soon),
+                 new MenuRow(R.drawable.ic_location, "Direcciones guardadas", soon),
+                 new MenuRow(R.drawable.ic_bar_chart_24, "Mis estadísticas", () ->
+-                        Navigation.findNavController(view)
+-                                .navigate(R.id.action_profileFragment_to_clientStatsFragment))));
++                        openSection(view, ProfileHostFragment.TAB_STATS,
++                                R.id.action_profileFragment_to_clientStatsFragment))));
+ 
+         bindMenu(view, R.id.rvPreferencesMenu, Arrays.asList(
+                 new MenuRow(R.drawable.ic_bell, "Notificaciones", () ->
+                         Navigation.findNavController(view)
+                                 .navigate(R.id.action_profileFragment_to_notificationsFragment)),
+                 new MenuRow(R.drawable.ic_document, "Almacenamiento local", () ->
+-                        Navigation.findNavController(view)
+-                                .navigate(R.id.action_profileFragment_to_storageFragment))));
++                        openSection(view, ProfileHostFragment.TAB_STORAGE,
++                                R.id.action_profileFragment_to_storageFragment))));
+ 
+         bindMenu(view, R.id.rvSupportMenu, Arrays.asList(
+                 new MenuRow(R.drawable.ic_help, "Ayuda y soporte", soon),
+@@ -82,6 +82,16 @@
+         ProfileAvatar.apply((ImageView) root.findViewById(R.id.imgProfileAvatar), ProfileRepository.ROLE_CLIENT);
+     }
+ 
++    /** Dentro del host del perfil la sección es una pestaña; fuera de él, una pantalla apilada. */
++    private void openSection(View root, int tab, int actionId) {
++        Fragment parent = getParentFragment();
++        if (parent instanceof ProfileHostFragment) {
++            ((ProfileHostFragment) parent).showTab(tab);
++        } else {
++            Navigation.findNavController(root).navigate(actionId);
++        }
++    }
++
+     private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {
+         RecyclerView rv = root.findViewById(recyclerId);
+         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/client/fragments/ProfileHostFragment.java
+--- a/app/src/main/java/com/example/hotelgo/client/fragments/ProfileHostFragment.java	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/java/com/example/hotelgo/client/fragments/ProfileHostFragment.java	2026-11-03 00:44:18.718463200 -0500
+@@ -0,0 +1,126 @@
++package com.example.hotelgo.client.fragments;
++
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++
++import androidx.activity.OnBackPressedCallback;
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++import androidx.viewpager2.adapter.FragmentStateAdapter;
++import androidx.viewpager2.widget.ViewPager2;
++
++import com.example.hotelgo.R;
++import com.google.android.material.tabs.TabLayout;
++import com.google.android.material.tabs.TabLayoutMediator;
++
++/**
++ * Host del "Perfil" del cliente con 3 pestañas: Cuenta, Estadísticas y Almacenamiento.
++ * Las filas "Mis estadísticas" y "Almacenamiento local" del perfil abren su pestaña, y
++ * "Atrás" desde ellas vuelve a Cuenta (como antes, cuando eran pantallas apiladas).
++ */
++public class ProfileHostFragment extends Fragment {
++
++    public static final int TAB_ACCOUNT = 0;
++    public static final int TAB_STATS = 1;
++    public static final int TAB_STORAGE = 2;
++
++    private ViewPager2 pager;
++    private OnBackPressedCallback backToAccount;
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.client_profile_host, container, false);
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++
++        pager = view.findViewById(R.id.pagerProfileClient);
++        pager.setAdapter(new ProfilePagerAdapter(this));
++        pager.setOffscreenPageLimit(2);
++
++        TabLayout tabs = view.findViewById(R.id.tabsProfileClient);
++        new TabLayoutMediator(tabs, pager, (tab, position) -> {
++            switch (position) {
++                case TAB_ACCOUNT:
++                    tab.setText("Cuenta");
++                    tab.setIcon(R.drawable.ic_person);
++                    break;
++                case TAB_STATS:
++                    tab.setText("Resumen");
++                    tab.setIcon(R.drawable.ic_bar_chart_24);
++                    break;
++                default:
++                    tab.setText("Archivos");
++                    tab.setIcon(R.drawable.ic_document);
++                    break;
++            }
++        }).attach();
++
++        backToAccount = new OnBackPressedCallback(false) {
++            @Override
++            public void handleOnBackPressed() {
++                pager.setCurrentItem(TAB_ACCOUNT);
++            }
++        };
++        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backToAccount);
++        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
++            @Override
++            public void onPageSelected(int position) {
++                if (backToAccount != null) backToAccount.setEnabled(position != TAB_ACCOUNT);
++            }
++        });
++    }
++
++    @Override
++    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
++        super.onViewStateRestored(savedInstanceState);
++        // Al volver a esta pestaña (o al rotar) el pager restaura la página que estaba abierta
++        if (pager != null && backToAccount != null) {
++            backToAccount.setEnabled(pager.getCurrentItem() != TAB_ACCOUNT);
++        }
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        pager = null;
++        backToAccount = null;
++    }
++
++    /** Lo usan las filas del perfil para abrir Estadísticas o Almacenamiento. */
++    public void showTab(int position) {
++        if (pager != null) pager.setCurrentItem(position);
++    }
++
++    private static class ProfilePagerAdapter extends FragmentStateAdapter {
++
++        ProfilePagerAdapter(@NonNull Fragment fragment) {
++            super(fragment);
++        }
++
++        @NonNull
++        @Override
++        public Fragment createFragment(int position) {
++            switch (position) {
++                case TAB_ACCOUNT:
++                    return new ProfileFragment();
++                case TAB_STATS:
++                    return new ClientStatsFragment();
++                default:
++                    return new StorageFragment();
++            }
++        }
++
++        @Override
++        public int getItemCount() {
++            return 3;
++        }
++    }
++}
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/client/fragments/ReservationsFragment.java
+--- a/app/src/main/java/com/example/hotelgo/client/fragments/ReservationsFragment.java	2026-11-03 00:30:48.332768900 -0500
++++ b/app/src/main/java/com/example/hotelgo/client/fragments/ReservationsFragment.java	2026-11-03 00:48:37.403368800 -0500
+@@ -10,6 +10,7 @@
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
++import androidx.core.content.ContextCompat;
+ import androidx.fragment.app.Fragment;
+ import androidx.navigation.Navigation;
+ import androidx.viewpager2.adapter.FragmentStateAdapter;
+@@ -21,6 +22,7 @@
+ import com.example.hotelgo.data.ReservationRepository;
+ import com.google.android.material.tabs.TabLayout;
+ import com.google.android.material.tabs.TabLayoutMediator;
++import com.google.android.material.badge.BadgeDrawable;
+ 
+ /**
+  * Mis Reservas con 3 pestañas deslizables (ViewPager2 + TabLayout): Próximas, Completadas y
+@@ -56,7 +58,11 @@
+         pager.setAdapter(new ReservationsPagerAdapter(this));
+ 
+         tabs = view.findViewById(R.id.tabsReservations);
+-        new TabLayoutMediator(tabs, pager, (tab, position) -> tab.setText(tabTitle(position))).attach();
++        new TabLayoutMediator(tabs, pager, (tab, position) -> {
++            tab.setText(TAB_TITLES[position]);
++            tab.setIcon(tabIcon(position));
++            mostrarContador(tab, position);
++        }).attach();
+ 
+         // Última pestaña vista (por defecto "Próximas")
+         SharedPreferences prefs = requireContext()
+@@ -80,12 +86,31 @@
+                 .setText(ReservationRepository.count() + " reservas en total");
+         for (int i = 0; i < ReservationsPageFragment.TAB_COUNT; i++) {
+             TabLayout.Tab tab = tabs.getTabAt(i);
+-            if (tab != null) tab.setText(tabTitle(i));
++            if (tab != null) mostrarContador(tab, i);
+         }
+     }
+ 
+-    private static String tabTitle(int position) {
+-        return TAB_TITLES[position] + " (" + ReservationsPageFragment.reservationsFor(position).size() + ")";
++    /**
++     * La cantidad de reservas de cada pestaña va en un badge sobre su ícono: con el estilo de pestañas de
++     * Admin (mayúsculas, 14sp) el texto "Completadas (3)" no cabía y el número quedaba cortado.
++     */
++    private void mostrarContador(TabLayout.Tab tab, int position) {
++        BadgeDrawable badge = tab.getOrCreateBadge();
++        badge.setNumber(ReservationsPageFragment.reservationsFor(position).size());
++        badge.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.hg_gold_dark));
++        badge.setBadgeTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
++        badge.setVisible(true);
++    }
++
++    private static int tabIcon(int position) {
++        switch (position) {
++            case ReservationsPageFragment.TAB_COMPLETED:
++                return R.drawable.ic_check_circle;
++            case ReservationsPageFragment.TAB_CANCELLED:
++                return R.drawable.ic_close;
++            default:
++                return R.drawable.ic_schedule_24;
++        }
+     }
+ 
+     private static class ReservationsPagerAdapter extends FragmentStateAdapter {
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/client/fragments/StorageFragment.java
+--- a/app/src/main/java/com/example/hotelgo/client/fragments/StorageFragment.java	2026-11-03 00:30:48.405521300 -0500
++++ b/app/src/main/java/com/example/hotelgo/client/fragments/StorageFragment.java	2026-11-03 00:37:28.583298800 -0500
+@@ -90,6 +90,10 @@
+         restaurarPreferencias();
+ 
+         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
++        // Como pestaña del perfil el título lo da la pestaña y "Atrás" lo maneja el host
++        if (getParentFragment() instanceof ProfileHostFragment) {
++            binding.clientTopBar.setVisibility(View.GONE);
++        }
+         binding.etTexto.addTextChangedListener(new TextWatcher() {
+             @Override
+             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverHistoryHostFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/DriverHistoryHostFragment.java	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverHistoryHostFragment.java	2026-11-03 00:36:25.493632200 -0500
+@@ -0,0 +1,108 @@
++package com.example.hotelgo.driver.fragments;
++
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++
++import androidx.activity.OnBackPressedCallback;
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++import androidx.viewpager2.adapter.FragmentStateAdapter;
++import androidx.viewpager2.widget.ViewPager2;
++
++import com.example.hotelgo.R;
++import com.google.android.material.bottomnavigation.BottomNavigationView;
++import com.google.android.material.tabs.TabLayout;
++import com.google.android.material.tabs.TabLayoutMediator;
++
++/**
++ * Host del historial del taxista con 2 pestañas: Ganancias y Calificaciones.
++ * Atrás desde Calificaciones vuelve a Ganancias (como cuando era una pantalla aparte).
++ */
++public class DriverHistoryHostFragment extends Fragment {
++
++    public static final int PAGE_EARNINGS = 0;
++    public static final int PAGE_RATINGS = 1;
++
++    private ViewPager2 pager;
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.driver_history_host, container, false);
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++
++        ViewPager2 viewPager = view.findViewById(R.id.pagerDriverHistory);
++        pager = viewPager;
++        pager.setAdapter(new HistoryPagerAdapter(this));
++        pager.setOffscreenPageLimit(1);
++
++        TabLayout tabs = view.findViewById(R.id.tabsDriverHistory);
++        new TabLayoutMediator(tabs, pager, (tab, position) -> {
++            if (position == PAGE_EARNINGS) {
++                tab.setText("Ganancias");
++                tab.setIcon(R.drawable.ic_attach_money_24);
++            } else {
++                tab.setText("Calificaciones");
++                tab.setIcon(R.drawable.ic_star);
++            }
++        }).attach();
++
++        OnBackPressedCallback backToFirstPage = new OnBackPressedCallback(false) {
++            @Override
++            public void handleOnBackPressed() {
++                showPage(PAGE_EARNINGS);
++            }
++        };
++        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backToFirstPage);
++        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
++            @Override
++            public void onPageSelected(int position) {
++                backToFirstPage.setEnabled(position != PAGE_EARNINGS);
++            }
++        });
++        // La página actual se restaura después de onViewCreated (p. ej. al volver de otra pantalla)
++        viewPager.post(() -> backToFirstPage.setEnabled(viewPager.getCurrentItem() != PAGE_EARNINGS));
++
++        view.findViewById(R.id.btnDriverAvatar).setOnClickListener(v -> {
++            BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavDriver);
++            bottomNav.setSelectedItemId(R.id.driverProfileFragment);
++        });
++    }
++
++    /** Lo usan las páginas para cambiar de pestaña (antes navegaban a otra pantalla). */
++    public void showPage(int position) {
++        if (pager != null) pager.setCurrentItem(position);
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        pager = null;
++    }
++
++    private static class HistoryPagerAdapter extends FragmentStateAdapter {
++
++        HistoryPagerAdapter(@NonNull Fragment fragment) {
++            super(fragment);
++        }
++
++        @NonNull
++        @Override
++        public Fragment createFragment(int position) {
++            return position == PAGE_EARNINGS ? new HistoryFragment() : new DriverRatingsFragment();
++        }
++
++        @Override
++        public int getItemCount() {
++            return 2;
++        }
++    }
++}
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverProfileHostFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/DriverProfileHostFragment.java	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverProfileHostFragment.java	2026-11-03 00:44:18.781547100 -0500
+@@ -0,0 +1,118 @@
++package com.example.hotelgo.driver.fragments;
++
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++
++import androidx.activity.OnBackPressedCallback;
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++import androidx.viewpager2.adapter.FragmentStateAdapter;
++import androidx.viewpager2.widget.ViewPager2;
++
++import com.example.hotelgo.R;
++import com.google.android.material.tabs.TabLayout;
++import com.google.android.material.tabs.TabLayoutMediator;
++
++/**
++ * Host del perfil del taxista con 3 pestañas: Perfil, Vehículo y Configuración.
++ * Atrás desde Vehículo o Configuración vuelve a Perfil (como cuando eran pantallas aparte).
++ * "Información Personal" sigue siendo un destino propio del nav graph.
++ */
++public class DriverProfileHostFragment extends Fragment {
++
++    public static final int PAGE_PROFILE = 0;
++    public static final int PAGE_VEHICLE = 1;
++    public static final int PAGE_SETTINGS = 2;
++
++    private ViewPager2 pager;
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.driver_profile_host, container, false);
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++
++        ViewPager2 viewPager = view.findViewById(R.id.pagerDriverProfile);
++        pager = viewPager;
++        pager.setAdapter(new ProfilePagerAdapter(this));
++        pager.setOffscreenPageLimit(2);
++
++        TabLayout tabs = view.findViewById(R.id.tabsDriverProfile);
++        new TabLayoutMediator(tabs, pager, (tab, position) -> {
++            switch (position) {
++                case PAGE_PROFILE:
++                    tab.setText("Perfil");
++                    tab.setIcon(R.drawable.ic_person);
++                    break;
++                case PAGE_VEHICLE:
++                    tab.setText("Vehículo");
++                    tab.setIcon(R.drawable.ic_taxi);
++                    break;
++                default:
++                    tab.setText("Ajustes");
++                    tab.setIcon(R.drawable.ic_help);
++                    break;
++            }
++        }).attach();
++
++        OnBackPressedCallback backToFirstPage = new OnBackPressedCallback(false) {
++            @Override
++            public void handleOnBackPressed() {
++                showPage(PAGE_PROFILE);
++            }
++        };
++        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backToFirstPage);
++        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
++            @Override
++            public void onPageSelected(int position) {
++                backToFirstPage.setEnabled(position != PAGE_PROFILE);
++            }
++        });
++        // La página actual se restaura después de onViewCreated (p. ej. al volver de Información Personal)
++        viewPager.post(() -> backToFirstPage.setEnabled(viewPager.getCurrentItem() != PAGE_PROFILE));
++    }
++
++    /** Lo usan las páginas para cambiar de pestaña (antes navegaban a otra pantalla). */
++    public void showPage(int position) {
++        if (pager != null) pager.setCurrentItem(position);
++    }
++
++    @Override
++    public void onDestroyView() {
++        super.onDestroyView();
++        pager = null;
++    }
++
++    private static class ProfilePagerAdapter extends FragmentStateAdapter {
++
++        ProfilePagerAdapter(@NonNull Fragment fragment) {
++            super(fragment);
++        }
++
++        @NonNull
++        @Override
++        public Fragment createFragment(int position) {
++            switch (position) {
++                case PAGE_PROFILE:
++                    return new ProfileFragment();
++                case PAGE_VEHICLE:
++                    return new DriverVehicleFragment();
++                default:
++                    return new DriverSettingsFragment();
++            }
++        }
++
++        @Override
++        public int getItemCount() {
++            return 3;
++        }
++    }
++}
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverRatingsFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/DriverRatingsFragment.java	2026-11-03 00:30:47.864156300 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverRatingsFragment.java	2026-11-03 00:37:01.234110000 -0500
+@@ -30,8 +30,15 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+ 
+-        view.findViewById(R.id.btnBack).setOnClickListener(v ->
+-                Navigation.findNavController(v).navigateUp());
++        // Dentro del host de Historial, volver = regresar a la pestaña Ganancias
++        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
++            if (getParentFragment() instanceof DriverHistoryHostFragment) {
++                ((DriverHistoryHostFragment) getParentFragment())
++                        .showPage(DriverHistoryHostFragment.PAGE_EARNINGS);
++            } else {
++                Navigation.findNavController(v).navigateUp();
++            }
++        });
+ 
+         RecyclerView rvReviews = view.findViewById(R.id.rvReviews);
+         rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverSettingsFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/DriverSettingsFragment.java	2026-11-03 00:30:47.862640300 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverSettingsFragment.java	2026-11-03 00:37:01.618513100 -0500
+@@ -29,8 +29,15 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+ 
+-        view.findViewById(R.id.btnBack).setOnClickListener(v -> 
+-                Navigation.findNavController(v).navigateUp());
++        // Dentro del host de Perfil, volver = regresar a la pestaña Perfil
++        view.findViewById(R.id.btnBack).setOnClickListener(v -> {
++            if (getParentFragment() instanceof DriverProfileHostFragment) {
++                ((DriverProfileHostFragment) getParentFragment())
++                        .showPage(DriverProfileHostFragment.PAGE_PROFILE);
++            } else {
++                Navigation.findNavController(v).navigateUp();
++            }
++        });
+ 
+         bindSwitch(view, R.id.switchPush, DriverPreferences.KEY_PUSH, true,
+                 "Notificaciones activadas", "Notificaciones desactivadas");
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverVehicleFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/DriverVehicleFragment.java	2026-11-03 00:30:47.861128500 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/DriverVehicleFragment.java	2026-11-03 00:37:01.486845700 -0500
+@@ -26,12 +26,21 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+ 
+-        view.findViewById(R.id.btnBack).setOnClickListener(v -> 
+-                Navigation.findNavController(v).navigateUp());
++        view.findViewById(R.id.btnBack).setOnClickListener(this::goBack);
+ 
+         view.findViewById(R.id.btnSave).setOnClickListener(v -> {
+             Toast.makeText(requireContext(), "Vehículo guardado correctamente", Toast.LENGTH_SHORT).show();
+-            Navigation.findNavController(v).navigateUp();
++            goBack(v);
+         });
+     }
++
++    /** Dentro del host de Perfil, volver = regresar a la pestaña Perfil. */
++    private void goBack(View v) {
++        if (getParentFragment() instanceof DriverProfileHostFragment) {
++            ((DriverProfileHostFragment) getParentFragment())
++                    .showPage(DriverProfileHostFragment.PAGE_PROFILE);
++        } else {
++            Navigation.findNavController(v).navigateUp();
++        }
++    }
+ }
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/HistoryFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/HistoryFragment.java	2026-11-03 00:30:47.865818400 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/HistoryFragment.java	2026-11-03 00:37:01.140886900 -0500
+@@ -13,7 +13,6 @@
+ import androidx.core.content.ContextCompat;
+ import androidx.fragment.app.Fragment;
+ import androidx.lifecycle.ViewModelProvider;
+-import androidx.navigation.Navigation;
+ import androidx.recyclerview.widget.LinearLayoutManager;
+ import androidx.recyclerview.widget.RecyclerView;
+ 
+@@ -41,9 +40,13 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+ 
+-        view.findViewById(R.id.llRatingBadge).setOnClickListener(v ->
+-                Navigation.findNavController(v).navigate(
+-                        R.id.action_driverHistoryFragment_to_driverRatingsFragment));
++        // Calificaciones ahora es la segunda pestaña del host de Historial
++        view.findViewById(R.id.llRatingBadge).setOnClickListener(v -> {
++            if (getParentFragment() instanceof DriverHistoryHostFragment) {
++                ((DriverHistoryHostFragment) getParentFragment())
++                        .showPage(DriverHistoryHostFragment.PAGE_RATINGS);
++            }
++        });
+ 
+         TripHistoryAdapter adapter = new TripHistoryAdapter(new ArrayList<>(), requireContext(), trip ->
+                 Toast.makeText(requireContext(), "Detalle del viaje: " + trip.getCode(), Toast.LENGTH_SHORT).show());
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/driver/fragments/ProfileFragment.java
+--- a/app/src/main/java/com/example/hotelgo/driver/fragments/ProfileFragment.java	2026-11-03 00:30:47.857129200 -0500
++++ b/app/src/main/java/com/example/hotelgo/driver/fragments/ProfileFragment.java	2026-11-03 00:37:01.381968200 -0500
+@@ -58,11 +58,9 @@
+                         Navigation.findNavController(view)
+                                 .navigate(R.id.action_driverProfileFragment_to_driverPersonalInfoFragment)),
+                 new MenuRow(R.drawable.ic_taxi, "Mi Vehículo", () ->
+-                        Navigation.findNavController(view)
+-                                .navigate(R.id.action_driverProfileFragment_to_driverVehicleFragment)),
++                        showHostPage(DriverProfileHostFragment.PAGE_VEHICLE)),
+                 new MenuRow(R.drawable.ic_help, "Configuración", () ->
+-                        Navigation.findNavController(view)
+-                                .navigate(R.id.action_driverProfileFragment_to_driverSettingsFragment)))));
++                        showHostPage(DriverProfileHostFragment.PAGE_SETTINGS)))));
+ 
+         // Tocar la foto también abre "Información Personal" (la edición del perfil)
+         view.findViewById(R.id.imgProfileAvatar).setOnClickListener(v ->
+@@ -77,4 +75,11 @@
+             requireActivity().finish();
+         });
+     }
++
++    /** Vehículo y Configuración ahora son pestañas del host de Perfil. */
++    private void showHostPage(int page) {
++        if (getParentFragment() instanceof DriverProfileHostFragment) {
++            ((DriverProfileHostFragment) getParentFragment()).showPage(page);
++        }
++    }
+ }
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/superadmin/SuperadminActivity.java
+--- a/app/src/main/java/com/example/hotelgo/superadmin/SuperadminActivity.java	2026-11-03 00:30:47.718571000 -0500
++++ b/app/src/main/java/com/example/hotelgo/superadmin/SuperadminActivity.java	2026-11-03 00:37:00.134293600 -0500
+@@ -31,12 +31,12 @@
+     private static final String TAG = "SuperadminActivity";
+     private static final int REQ_NOTIFICATIONS = 101;
+ 
+-    // Pestañas en el orden del menú inferior; en SharedPreferences se guarda la posición, no el R.id
++    // Pestañas en el orden del menú inferior; en SharedPreferences se guarda la posición, no el R.id.
++    // Sistema es un host con ViewPager2 (Resumen y Logs); el bottom nav solo se ve en estas raíces
+     private static final int[] TABS = {
+             R.id.superadminDashboardFragment,
+             R.id.superadminHotelsFragment,
+-            R.id.superadminUsersFragment,
+-            R.id.superadminLogsFragment
++            R.id.superadminUsersFragment
+     };
+ 
+     private NavController navController;
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/superadmin/SuperadminSession.java
+--- a/app/src/main/java/com/example/hotelgo/superadmin/SuperadminSession.java	2026-11-03 00:30:47.684375800 -0500
++++ b/app/src/main/java/com/example/hotelgo/superadmin/SuperadminSession.java	2026-11-03 00:37:00.134293600 -0500
+@@ -27,7 +27,7 @@
+         return count;
+     }
+ 
+-    /** Se guarda la posición de la pestaña (0-3), no el R.id, porque los ids cambian entre compilaciones. */
++    /** Se guarda la posición de la pestaña (0-2), no el R.id, porque los ids cambian entre compilaciones. */
+     public static void saveLastTab(Context context, int tabIndex) {
+         getPrefs(context).edit().putInt(KEY_LAST_TAB_INDEX, tabIndex).apply();
+     }
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminDashboardFragment.java
+--- a/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminDashboardFragment.java	2026-11-03 00:30:47.689899700 -0500
++++ b/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminDashboardFragment.java	2026-11-03 00:35:34.799623700 -0500
+@@ -9,19 +9,17 @@
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.fragment.app.Fragment;
+-import androidx.navigation.Navigation;
+ import androidx.recyclerview.widget.LinearLayoutManager;
+ import androidx.recyclerview.widget.RecyclerView;
+ 
+ import com.example.hotelgo.R;
+ import com.example.hotelgo.adapter.SuperadminLogAdapter;
+-import com.example.hotelgo.data.ProfileRepository;
+ import com.example.hotelgo.data.SuperadminLogRepository;
+ import com.example.hotelgo.model.SuperadminLog;
+-import com.example.hotelgo.profile.ProfileAvatar;
+ 
+ import java.util.List;
+ 
++/** Página "Resumen" del host Sistema; el encabezado con el avatar vive en el host. */
+ public class SuperadminDashboardFragment extends Fragment {
+ 
+     @Nullable
+@@ -35,10 +33,6 @@
+     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+         super.onViewCreated(view, savedInstanceState);
+ 
+-        // Avatar del encabezado: abre el perfil del Superadmin
+-        view.findViewById(R.id.imgHeaderAvatar).setOnClickListener(v ->
+-                Navigation.findNavController(v).navigate(R.id.superadminProfileFragment));
+-
+         //Obtenemos todos los logs del repositorio
+         List<SuperadminLog> todosLosLogs = SuperadminLogRepository.getLogs();
+ 
+@@ -55,11 +49,4 @@
+                 Toast.makeText(requireContext(), "Evento: " + log.getAction(), Toast.LENGTH_SHORT).show()
+         ));
+     }
+-
+-    @Override
+-    public void onResume() {
+-        super.onResume();
+-        // Si el Superadmin subió una foto en su perfil, se ve también en el encabezado
+-        ProfileAvatar.apply(requireView().findViewById(R.id.imgHeaderAvatar), ProfileRepository.ROLE_SUPERADMIN);
+-    }
+ }
+\ No newline at end of file
+diff -ruN a/app/src/main/ b/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminSystemHostFragment.java
+--- a/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminSystemHostFragment.java	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/java/com/example/hotelgo/superadmin/fragments/SuperadminSystemHostFragment.java	2026-11-03 00:37:23.700082700 -0500
+@@ -0,0 +1,83 @@
++package com.example.hotelgo.superadmin.fragments;
++
++import android.os.Bundle;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.ViewGroup;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.fragment.app.Fragment;
++import androidx.navigation.Navigation;
++import androidx.viewpager2.adapter.FragmentStateAdapter;
++import androidx.viewpager2.widget.ViewPager2;
++
++import com.example.hotelgo.R;
++import com.example.hotelgo.data.ProfileRepository;
++import com.example.hotelgo.profile.ProfileAvatar;
++import com.google.android.material.tabs.TabLayout;
++import com.google.android.material.tabs.TabLayoutMediator;
++
++/**
++ * Host de "Sistema" con 2 pestañas: Resumen (dashboard) y Logs.
++ * Las acciones que usan las páginas (p. ej. action_logs_to_logDetails) están
++ * definidas en este destino, así navigate() funciona desde dentro del ViewPager2.
++ */
++public class SuperadminSystemHostFragment extends Fragment {
++
++    @Nullable
++    @Override
++    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
++                             @Nullable Bundle savedInstanceState) {
++        return inflater.inflate(R.layout.superadmin_system_host, container, false);
++    }
++
++    @Override
++    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++        super.onViewCreated(view, savedInstanceState);
++
++        ViewPager2 pager = view.findViewById(R.id.pagerSystem);
++        // Sin offscreenPageLimit: la página Logs (y su get() a Firestore) se crea al abrir esa pestaña
++        pager.setAdapter(new SystemPagerAdapter(this));
++
++        TabLayout tabs = view.findViewById(R.id.tabsSystem);
++        new TabLayoutMediator(tabs, pager, (tab, position) -> {
++            if (position == 0) {
++                tab.setText("Resumen");
++                tab.setIcon(R.drawable.ic_bar_chart_24);
++            } else {
++                tab.setText("Logs");
++                tab.setIcon(R.drawable.ic_history_24);
++            }
++        }).attach();
++
++        // Avatar del encabezado: abre el perfil del Superadmin
++        view.findViewById(R.id.btnSuperadminAvatar).setOnClickListener(v ->
++                Navigation.findNavController(v).navigate(R.id.superadminProfileFragment));
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        // Si el Superadmin subió una foto en su perfil, se ve también en el encabezado
++        ProfileAvatar.apply(requireView().findViewById(R.id.imgHeaderAvatar), ProfileRepository.ROLE_SUPERADMIN);
++    }
++
++    private static class SystemPagerAdapter extends FragmentStateAdapter {
++
++        SystemPagerAdapter(@NonNull Fragment fragment) {
++            super(fragment);
++        }
++
++        @NonNull
++        @Override
++        public Fragment createFragment(int position) {
++            return position == 0 ? new SuperadminDashboardFragment() : new SuperadminLogsFragment();
++        }
++
++        @Override
++        public int getItemCount() {
++            return 2;
++        }
++    }
++}
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/activity_client.xml
+--- a/app/src/main/res/layout/activity_client.xml	2026-11-03 00:30:48.770305400 -0500
++++ b/app/src/main/res/layout/activity_client.xml	2026-11-03 00:35:27.666746200 -0500
+@@ -1,27 +1,34 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg"
+-    android:orientation="vertical">
++    tools:context=".client.ClientActivity">
+ 
+     <androidx.fragment.app.FragmentContainerView
+         android:id="@+id/navHostFragmentClient"
+         android:name="androidx.navigation.fragment.NavHostFragment"
+-        android:layout_width="match_parent"
++        android:layout_width="0dp"
+         android:layout_height="0dp"
+-        android:layout_weight="1"
+         app:defaultNavHost="true"
++        app:layout_constraintBottom_toTopOf="@id/bottomNavClient"
++        app:layout_constraintEnd_toEndOf="parent"
++        app:layout_constraintStart_toStartOf="parent"
++        app:layout_constraintTop_toTopOf="parent"
+         app:navGraph="@navigation/nav_graph_client" />
+ 
+     <com.google.android.material.bottomnavigation.BottomNavigationView
+         android:id="@+id/bottomNavClient"
+-        android:layout_width="match_parent"
++        android:layout_width="0dp"
+         android:layout_height="wrap_content"
+-        android:background="#FFFFFF"
+-        app:itemIconTint="@color/nav_item_color"
+-        app:itemTextColor="@color/nav_item_color"
+-        app:labelVisibilityMode="labeled"
++        android:background="@color/hg_bg"
++        app:itemIconTint="@color/hg_gold_dark"
++        app:itemTextColor="@color/hg_gold_dark"
++        app:layout_constraintBottom_toBottomOf="parent"
++        app:layout_constraintEnd_toEndOf="parent"
++        app:layout_constraintStart_toStartOf="parent"
+         app:menu="@menu/menu_bottom_nav_client" />
+-</LinearLayout>
++
++</androidx.constraintlayout.widget.ConstraintLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/activity_superadmin.xml
+--- a/app/src/main/res/layout/activity_superadmin.xml	2026-11-03 00:30:48.480097500 -0500
++++ b/app/src/main/res/layout/activity_superadmin.xml	2026-11-03 00:37:22.457928400 -0500
+@@ -1,26 +1,34 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg"
+-    android:orientation="vertical">
++    tools:context=".superadmin.SuperadminActivity">
+ 
+     <androidx.fragment.app.FragmentContainerView
+         android:id="@+id/navHostFragmentSuperadmin"
+         android:name="androidx.navigation.fragment.NavHostFragment"
+-        android:layout_width="match_parent"
++        android:layout_width="0dp"
+         android:layout_height="0dp"
+-        android:layout_weight="1"
+         app:defaultNavHost="true"
++        app:layout_constraintBottom_toTopOf="@id/bottomNavSuperadmin"
++        app:layout_constraintEnd_toEndOf="parent"
++        app:layout_constraintStart_toStartOf="parent"
++        app:layout_constraintTop_toTopOf="parent"
+         app:navGraph="@navigation/nav_graph_superadmin" />
+ 
+     <com.google.android.material.bottomnavigation.BottomNavigationView
+         android:id="@+id/bottomNavSuperadmin"
+-        android:layout_width="match_parent"
++        android:layout_width="0dp"
+         android:layout_height="wrap_content"
+-        android:background="#FFFFFF"
+-        app:labelVisibilityMode="labeled"
++        android:background="@color/hg_bg"
++        app:itemIconTint="@color/hg_gold_dark"
++        app:itemTextColor="@color/hg_gold_dark"
++        app:layout_constraintBottom_toBottomOf="parent"
++        app:layout_constraintEnd_toEndOf="parent"
++        app:layout_constraintStart_toStartOf="parent"
+         app:menu="@menu/menu_bottom_nav_superadmin" />
+ 
+-</LinearLayout>
+\ No newline at end of file
++</androidx.constraintlayout.widget.ConstraintLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/client_profile_host.xml
+--- a/app/src/main/res/layout/client_profile_host.xml	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/res/layout/client_profile_host.xml	2026-11-03 00:36:07.420845200 -0500
+@@ -0,0 +1,24 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@color/hg_bg"
++    android:orientation="vertical">
++
++    <com.google.android.material.tabs.TabLayout
++        android:id="@+id/tabsProfileClient"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        app:tabIndicatorColor="@color/hg_gold"
++        app:tabSelectedTextColor="@color/hg_ink"
++        app:tabTextColor="@color/hg_gray" />
++
++    <androidx.viewpager2.widget.ViewPager2
++        android:id="@+id/pagerProfileClient"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1" />
++
++</LinearLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/client_reservations.xml
+--- a/app/src/main/res/layout/client_reservations.xml	2026-11-03 00:30:48.474085700 -0500
++++ b/app/src/main/res/layout/client_reservations.xml	2026-11-03 00:51:33.638469400 -0500
+@@ -3,85 +3,82 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
++    android:background="@color/hg_bg"
+     android:orientation="vertical">
+ 
+-    <!-- Encabezado -->
++    <!-- Encabezado: total de reservas + acceso a la bandeja de notificaciones -->
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="vertical"
++        android:background="@color/hg_bg"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
+         android:paddingStart="20dp"
+         android:paddingEnd="20dp"
+-        android:paddingTop="24dp">
++        android:paddingTop="16dp"
++        android:paddingBottom="8dp">
+ 
+         <LinearLayout
+-            android:baselineAligned="false"
+-            android:layout_width="match_parent"
++            android:layout_width="0dp"
+             android:layout_height="wrap_content"
+-            android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:layout_weight="1"
++            android:orientation="vertical">
+ 
+-            <LinearLayout
+-                android:layout_width="0dp"
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="Mis Reservas"
++                android:textColor="@color/hg_ink"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/tvReservationsCount"
++                android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:layout_weight="1"
+-                android:orientation="vertical">
++                android:text="3 reservas en total"
++                android:textColor="@color/hg_gold_dark"
++                android:textSize="13sp" />
++        </LinearLayout>
+ 
+-                <TextView
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content"
+-                    android:text="Mis Reservas"
+-                    android:textColor="@color/hg_ink"
+-                    android:textSize="26sp"
+-                    android:textStyle="bold" />
+-
+-                <TextView
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content"
+-                    android:layout_marginTop="2dp"
+-                    android:id="@+id/tvReservationsCount"
+-                    android:text="3 reservas en total"
+-                    android:textColor="@color/hg_gray"
+-                    android:textSize="13sp" />
+-            </LinearLayout>
++        <FrameLayout
++            android:id="@+id/btnNotifications"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:clickable="true"
++            android:focusable="true">
+ 
+             <FrameLayout
+-                android:id="@+id/btnNotifications"
+                 android:layout_width="44dp"
+-                android:layout_height="44dp">
++                android:layout_height="44dp"
++                android:background="@drawable/bg_avatar">
+ 
+-                <FrameLayout
+-                    android:layout_width="44dp"
+-                    android:layout_height="44dp"
+-                    android:background="@drawable/bg_icon_square">
+-
+-                    <ImageView
+-                        android:layout_width="22dp"
+-                        android:layout_height="22dp"
+-                        android:layout_gravity="center"
+-                        android:contentDescription="Notificaciones"
+-                        android:src="@drawable/ic_bell"
+-                        android:tint="@color/hg_gold_dark" />
+-                </FrameLayout>
+-
+-                <TextView
+-                    android:id="@+id/tvNotifBadge"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="18dp"
+-                    android:layout_gravity="top|end"
+-                    android:layout_marginTop="-4dp"
+-                    android:layout_marginEnd="-4dp"
+-                    android:background="@drawable/bg_badge_count"
+-                    android:gravity="center"
+-                    android:minWidth="18dp"
+-                    android:paddingStart="5dp"
+-                    android:paddingEnd="5dp"
+-                    android:text="1"
+-                    android:textColor="#FFFFFF"
+-                    android:textSize="10sp"
+-                    android:textStyle="bold" />
++                <ImageView
++                    android:layout_width="24dp"
++                    android:layout_height="24dp"
++                    android:layout_gravity="center"
++                    android:contentDescription="Notificaciones"
++                    android:src="@drawable/ic_bell"
++                    app:tint="@color/hg_gold_dark" />
+             </FrameLayout>
+-        </LinearLayout>
++
++            <TextView
++                android:id="@+id/tvNotifBadge"
++                android:layout_width="wrap_content"
++                android:layout_height="18dp"
++                android:layout_gravity="top|end"
++                android:layout_marginTop="-4dp"
++                android:layout_marginEnd="-4dp"
++                android:background="@drawable/bg_badge_count"
++                android:gravity="center"
++                android:minWidth="18dp"
++                android:paddingStart="5dp"
++                android:paddingEnd="5dp"
++                android:text="1"
++                android:textColor="#FFFFFF"
++                android:textSize="10sp"
++                android:textStyle="bold" />
++        </FrameLayout>
+     </LinearLayout>
+ 
+     <!-- Pestañas deslizables: Próximas / Completadas / Canceladas -->
+@@ -89,11 +86,10 @@
+         android:id="@+id/tabsReservations"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_marginTop="14dp"
+         android:background="@color/hg_bg"
+         app:tabIndicatorColor="@color/hg_gold"
+         app:tabSelectedTextColor="@color/hg_ink"
+-        app:tabTextAppearance="@style/HgTabText"
++        app:tabTextAppearance="@style/HgTabTextCompact"
+         app:tabTextColor="@color/hg_gray" />
+ 
+     <androidx.viewpager2.widget.ViewPager2
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/client_stats.xml
+--- a/app/src/main/res/layout/client_stats.xml	2026-11-03 00:30:48.787325100 -0500
++++ b/app/src/main/res/layout/client_stats.xml	2026-11-03 00:37:21.518133300 -0500
+@@ -5,8 +5,9 @@
+     android:layout_height="match_parent"
+     android:orientation="vertical">
+ 
+-    <!-- Top bar -->
++    <!-- Top bar (se oculta cuando la pantalla es una pestaña del perfil) -->
+     <LinearLayout
++        android:id="@+id/clientTopBar"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:background="#FFFFFF"
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/client_storage.xml
+--- a/app/src/main/res/layout/client_storage.xml	2026-11-03 00:30:48.527537500 -0500
++++ b/app/src/main/res/layout/client_storage.xml	2026-11-03 00:37:21.527657300 -0500
+@@ -5,8 +5,9 @@
+     android:layout_height="match_parent"
+     android:orientation="vertical">
+ 
+-    <!-- Top bar -->
++    <!-- Top bar (se oculta cuando la pantalla es una pestaña del perfil) -->
+     <LinearLayout
++        android:id="@+id/clientTopBar"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:background="#FFFFFF"
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_history.xml
+--- a/app/src/main/res/layout/driver_history.xml	2026-11-03 00:30:48.822570300 -0500
++++ b/app/src/main/res/layout/driver_history.xml	2026-11-03 00:38:08.861522300 -0500
+@@ -9,8 +9,8 @@
+     <androidx.constraintlayout.widget.ConstraintLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:paddingTop="32dp"
+-        android:paddingHorizontal="24dp"
++        android:paddingTop="18dp"
++        android:paddingHorizontal="20dp"
+         android:paddingBottom="80dp">
+ 
+         <TextView
+@@ -19,7 +19,7 @@
+             android:layout_height="wrap_content"
+             android:text="Mis ganancias"
+             android:textColor="@color/hg_ink"
+-            android:textSize="28sp"
++            android:textSize="24sp"
+             android:textStyle="bold"
+             app:layout_constraintStart_toStartOf="parent"
+             app:layout_constraintTop_toTopOf="parent" />
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_history_host.xml
+--- a/app/src/main/res/layout/driver_history_host.xml	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/res/layout/driver_history_host.xml	2026-11-03 00:38:14.688335600 -0500
+@@ -0,0 +1,76 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@color/hg_bg"
++    android:orientation="vertical">
++
++    <!-- Encabezado: historial + acceso al perfil del taxista -->
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="16dp"
++        android:paddingBottom="8dp">
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="Historial"
++                android:textColor="@color/hg_ink"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="HotelGo Conductor"
++                android:textColor="@color/hg_gold_dark"
++                android:textSize="13sp" />
++        </LinearLayout>
++
++        <FrameLayout
++            android:id="@+id/btnDriverAvatar"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:background="@drawable/bg_avatar"
++            android:clickable="true"
++            android:focusable="true">
++
++            <ImageView
++                android:layout_width="24dp"
++                android:layout_height="24dp"
++                android:layout_gravity="center"
++                android:contentDescription="Perfil"
++                android:src="@drawable/ic_person"
++                app:tint="@color/hg_gold_dark" />
++        </FrameLayout>
++    </LinearLayout>
++
++    <com.google.android.material.tabs.TabLayout
++        android:id="@+id/tabsDriverHistory"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        app:tabIndicatorColor="@color/hg_gold"
++        app:tabSelectedTextColor="@color/hg_ink"
++        app:tabTextColor="@color/hg_gray" />
++
++    <androidx.viewpager2.widget.ViewPager2
++        android:id="@+id/pagerDriverHistory"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1" />
++
++</LinearLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_home.xml
+--- a/app/src/main/res/layout/driver_home.xml	2026-11-03 00:30:48.759930800 -0500
++++ b/app/src/main/res/layout/driver_home.xml	2026-11-03 00:37:54.204147400 -0500
+@@ -1,58 +1,77 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg"
+-    android:paddingTop="32dp"
+-    android:paddingHorizontal="24dp">
++    android:orientation="vertical">
+ 
+-    <!-- Header Area -->
+-    <TextView
+-        android:id="@+id/tvTitle"
+-        android:layout_width="0dp"
+-        android:layout_height="wrap_content"
+-        android:text="Viajes disponibles"
+-        android:textColor="@color/hg_ink"
+-        android:textSize="28sp"
+-        android:textStyle="bold"
+-        app:layout_constraintStart_toStartOf="parent"
+-        app:layout_constraintTop_toTopOf="parent"
+-        app:layout_constraintEnd_toStartOf="@id/btnNotification" />
+-
+-    <TextView
+-        android:id="@+id/tvSubtitle"
+-        android:layout_width="wrap_content"
++    <!-- Encabezado: mismo patrón que el panel del admin (la campana ocupa el lugar del avatar) -->
++    <LinearLayout
++        android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:text="HotelGo Conductor"
+-        android:textColor="@color/hg_gold_dark"
+-        android:textSize="14sp"
+-        app:layout_constraintStart_toStartOf="parent"
+-        app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+-
+-    <ImageView
+-        android:id="@+id/btnNotification"
+-        android:layout_width="48dp"
+-        android:layout_height="48dp"
+-        android:background="@drawable/bg_icon_square"
+-        android:padding="12dp"
+-        android:src="@drawable/ic_bell"
+-        app:tint="@color/hg_ink"
+-        app:layout_constraintEnd_toEndOf="parent"
+-        app:layout_constraintTop_toTopOf="parent"
+-        app:layout_constraintBottom_toBottomOf="@id/tvSubtitle" />
++        android:background="@color/hg_bg"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="16dp"
++        android:paddingBottom="8dp">
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/tvTitle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="Viajes disponibles"
++                android:textColor="@color/hg_ink"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/tvSubtitle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="HotelGo Conductor"
++                android:textColor="@color/hg_gold_dark"
++                android:textSize="13sp" />
++        </LinearLayout>
++
++        <FrameLayout
++            android:id="@+id/btnNotification"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:background="@drawable/bg_avatar"
++            android:clickable="true"
++            android:focusable="true">
++
++            <ImageView
++                android:layout_width="24dp"
++                android:layout_height="24dp"
++                android:layout_gravity="center"
++                android:contentDescription="Notificaciones"
++                android:src="@drawable/ic_bell"
++                app:tint="@color/hg_gold_dark" />
++        </FrameLayout>
++    </LinearLayout>
+ 
+     <!-- Online Toggle Card -->
+     <LinearLayout
+         android:id="@+id/cardOnlineStatus"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_marginTop="24dp"
++        android:layout_marginStart="20dp"
++        android:layout_marginEnd="20dp"
++        android:layout_marginTop="8dp"
+         android:background="@drawable/bg_card"
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+-        android:padding="16dp"
+-        app:layout_constraintTop_toBottomOf="@id/tvSubtitle">
++        android:padding="16dp">
+ 
+         <View
+             android:id="@+id/dotOnlineStatus"
+@@ -80,29 +99,34 @@
+             app:trackTint="@color/hg_green" />
+     </LinearLayout>
+ 
+-    <!-- RecyclerView: viajes disponibles -->
+-    <androidx.recyclerview.widget.RecyclerView
+-        android:id="@+id/rvTrips"
++    <FrameLayout
+         android:layout_width="match_parent"
+         android:layout_height="0dp"
+-        android:layout_marginTop="16dp"
+-        android:paddingBottom="80dp"
+-        android:clipToPadding="false"
+-        app:layout_constraintTop_toBottomOf="@id/cardOnlineStatus"
+-        app:layout_constraintBottom_toBottomOf="parent" />
++        android:layout_weight="1">
+ 
+-    <TextView
+-        android:id="@+id/tvEmptyTrips"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:layout_marginTop="48dp"
+-        android:gravity="center"
+-        android:paddingStart="24dp"
+-        android:paddingEnd="24dp"
+-        android:text="No hay viajes disponibles por ahora.\nTe avisaremos cuando llegue una solicitud."
+-        android:textColor="@color/hg_gray"
+-        android:textSize="14sp"
+-        android:visibility="gone"
+-        app:layout_constraintTop_toBottomOf="@id/cardOnlineStatus" />
++        <!-- RecyclerView: viajes disponibles -->
++        <androidx.recyclerview.widget.RecyclerView
++            android:id="@+id/rvTrips"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:paddingStart="20dp"
++            android:paddingEnd="20dp"
++            android:paddingTop="16dp"
++            android:paddingBottom="24dp"
++            android:clipToPadding="false" />
++
++        <TextView
++            android:id="@+id/tvEmptyTrips"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="48dp"
++            android:gravity="center"
++            android:paddingStart="24dp"
++            android:paddingEnd="24dp"
++            android:text="No hay viajes disponibles por ahora.\nTe avisaremos cuando llegue una solicitud."
++            android:textColor="@color/hg_gray"
++            android:textSize="14sp"
++            android:visibility="gone" />
++    </FrameLayout>
+ 
+-</androidx.constraintlayout.widget.ConstraintLayout>
++</LinearLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_profile.xml
+--- a/app/src/main/res/layout/driver_profile.xml	2026-11-03 00:30:48.559812600 -0500
++++ b/app/src/main/res/layout/driver_profile.xml	2026-11-03 00:38:08.250164200 -0500
+@@ -9,30 +9,18 @@
+     <androidx.constraintlayout.widget.ConstraintLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:paddingTop="32dp"
+-        android:paddingHorizontal="24dp"
++        android:paddingTop="18dp"
++        android:paddingHorizontal="20dp"
+         android:paddingBottom="80dp">
+ 
+-        <TextView
+-            android:id="@+id/tvTitle"
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:text="Mi Perfil"
+-            android:textColor="@color/hg_ink"
+-            android:textSize="28sp"
+-            android:textStyle="bold"
+-            app:layout_constraintStart_toStartOf="parent"
+-            app:layout_constraintTop_toTopOf="parent" />
+-
+-        <!-- Profile Header -->
++        <!-- Profile Header (el título "Mi Perfil" está en el encabezado del host) -->
+         <LinearLayout
+             android:id="@+id/llProfileHeader"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="24dp"
+             android:gravity="center"
+             android:orientation="vertical"
+-            app:layout_constraintTop_toBottomOf="@id/tvTitle">
++            app:layout_constraintTop_toTopOf="parent">
+ 
+             <ImageView
+                 android:id="@+id/imgProfileAvatar"
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_profile_host.xml
+--- a/app/src/main/res/layout/driver_profile_host.xml	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/res/layout/driver_profile_host.xml	2026-11-03 00:38:14.688335600 -0500
+@@ -0,0 +1,59 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@color/hg_bg"
++    android:orientation="vertical">
++
++    <!-- Encabezado del perfil del taxista -->
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="16dp"
++        android:paddingBottom="8dp">
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="Mi Perfil"
++                android:textColor="@color/hg_ink"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="HotelGo Conductor"
++                android:textColor="@color/hg_gold_dark"
++                android:textSize="13sp" />
++        </LinearLayout>
++    </LinearLayout>
++
++    <com.google.android.material.tabs.TabLayout
++        android:id="@+id/tabsDriverProfile"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        app:tabIndicatorColor="@color/hg_gold"
++        app:tabSelectedTextColor="@color/hg_ink"
++        app:tabTextColor="@color/hg_gray" />
++
++    <androidx.viewpager2.widget.ViewPager2
++        android:id="@+id/pagerDriverProfile"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1" />
++
++</LinearLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/driver_ratings.xml
+--- a/app/src/main/res/layout/driver_ratings.xml	2026-11-03 00:30:48.714269800 -0500
++++ b/app/src/main/res/layout/driver_ratings.xml	2026-11-03 00:38:08.964080000 -0500
+@@ -9,8 +9,8 @@
+     <androidx.constraintlayout.widget.ConstraintLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:paddingTop="32dp"
+-        android:paddingHorizontal="24dp"
++        android:paddingTop="18dp"
++        android:paddingHorizontal="20dp"
+         android:paddingBottom="80dp">
+ 
+         <!-- Top nav -->
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_dashboard.xml
+--- a/app/src/main/res/layout/superadmin_dashboard.xml	2026-11-03 00:30:48.833673100 -0500
++++ b/app/src/main/res/layout/superadmin_dashboard.xml	2026-11-03 00:35:44.568866100 -0500
+@@ -1,6 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg"
+@@ -17,57 +16,14 @@
+             android:orientation="vertical"
+             android:paddingStart="20dp"
+             android:paddingEnd="20dp"
+-            android:paddingTop="24dp"
++            android:paddingTop="18dp"
+             android:paddingBottom="24dp">
+ 
+-            <!-- Header -->
+-            <LinearLayout
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:gravity="center_vertical"
+-                android:orientation="horizontal">
+-
+-                <LinearLayout
+-                    android:layout_width="0dp"
+-                    android:layout_height="wrap_content"
+-                    android:layout_weight="1"
+-                    android:orientation="vertical">
+-
+-                    <TextView
+-                        android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:text="HotelGo SuperAdmin"
+-                        android:textColor="@color/hg_ink"
+-                        android:textSize="26sp"
+-                        android:textStyle="bold" />
+-
+-                    <TextView
+-                        android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:layout_marginTop="2dp"
+-                        android:text="Consola Global de Sistema"
+-                        android:textColor="@color/hg_gold_dark"
+-                        android:textSize="14sp" />
+-                </LinearLayout>
+-
+-                <ImageView
+-                    android:id="@+id/imgHeaderAvatar"
+-                    android:layout_width="44dp"
+-                    android:layout_height="44dp"
+-                    android:background="@drawable/bg_avatar"
+-                    android:clickable="true"
+-                    android:contentDescription="Mi perfil"
+-                    android:focusable="true"
+-                    android:padding="10dp"
+-                    android:src="@drawable/ic_person"
+-                    app:tint="@color/hg_gold_dark" />
+-            </LinearLayout>
+-
++            <!-- Página "Resumen" del host Sistema: el encabezado con el avatar está en superadmin_system_host -->
+             <!-- Fila 1: Hoteles / Reservas -->
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:layout_marginTop="22dp"
+                 android:orientation="horizontal">
+ 
+                 <LinearLayout
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_hotel_details.xml
+--- a/app/src/main/res/layout/superadmin_hotel_details.xml	2026-11-03 00:30:48.772823800 -0500
++++ b/app/src/main/res/layout/superadmin_hotel_details.xml	2026-11-03 00:36:40.397498600 -0500
+@@ -1,15 +1,21 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg">
+ 
++<LinearLayout
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="vertical">
++
+     <!-- Top bar -->
+     <LinearLayout
+         android:id="@+id/topBarContainer"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_alignParentTop="true"
+         android:background="#FFFFFF"
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+@@ -81,8 +87,8 @@
+ 
+     <androidx.core.widget.NestedScrollView
+         android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:layout_below="@id/topBarContainer"
++        android:layout_height="0dp"
++        android:layout_weight="1"
+         android:clipToPadding="false"
+         android:fillViewport="true"
+         android:paddingBottom="80dp"> <!-- Espacio extra para que el botón flotante no tape el contenido -->
+@@ -347,31 +353,21 @@
+         </LinearLayout>
+     </androidx.core.widget.NestedScrollView>
+ 
+-    <!-- Botón Flotante para Extraer Reporte -->
+-    <LinearLayout
++</LinearLayout>
++
++    <!-- Botón flotante: extraer reporte (SAF) -->
++    <com.google.android.material.floatingactionbutton.FloatingActionButton
+         android:id="@+id/btnExtractReport"
+         android:layout_width="wrap_content"
+-        android:layout_height="52dp"
+-        android:layout_alignParentEnd="true"
+-        android:layout_alignParentBottom="true"
++        android:layout_height="wrap_content"
++        android:layout_gravity="bottom|end"
+         android:layout_marginEnd="20dp"
+-        android:layout_marginBottom="24dp"
+-        android:background="@drawable/bg_btn_gold"
++        android:layout_marginBottom="20dp"
+         android:clickable="true"
+-        android:elevation="4dp"
+         android:focusable="true"
+-        android:gravity="center"
+-        android:orientation="horizontal"
+-        android:paddingStart="20dp"
+-        android:paddingEnd="20dp">
+-
+-        <TextView
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:text="Extraer Reporte"
+-            android:textColor="@color/hg_ink"
+-            android:textSize="15sp"
+-            android:textStyle="bold" />
+-    </LinearLayout>
++        android:contentDescription="Extraer reporte"
++        android:src="@drawable/ic_document"
++        app:backgroundTint="@color/hg_gold_dark"
++        app:tint="@android:color/white" />
+ 
+-</RelativeLayout>
+\ No newline at end of file
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
+\ No newline at end of file
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_hotels.xml
+--- a/app/src/main/res/layout/superadmin_hotels.xml	2026-11-03 00:30:48.739426100 -0500
++++ b/app/src/main/res/layout/superadmin_hotels.xml	2026-11-03 00:36:09.965697200 -0500
+@@ -1,204 +1,198 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg">
+ 
+-    <!-- Contenido principal con header fijo -->
+     <LinearLayout
+-        android:id="@+id/headerContainer"
+         android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:orientation="vertical"
+-        android:paddingStart="20dp"
+-        android:paddingEnd="20dp"
+-        android:paddingTop="24dp"
+-        android:paddingBottom="8dp">
+-
+-        <!-- Título -->
+-        <TextView
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:text="Gestión de hoteles"
+-            android:textColor="@color/hg_ink"
+-            android:textSize="26sp"
+-            android:textStyle="bold" />
++        android:layout_height="match_parent"
++        android:orientation="vertical">
+ 
+-        <!-- Buscador -->
++        <!-- Contenido principal con header fijo -->
+         <LinearLayout
++            android:id="@+id/headerContainer"
+             android:layout_width="match_parent"
+-            android:layout_height="52dp"
+-            android:layout_marginTop="16dp"
+-            android:background="@drawable/bg_search"
+-            android:gravity="center_vertical"
+-            android:orientation="horizontal"
+-            android:paddingStart="16dp"
+-            android:paddingEnd="16dp">
+-
+-            <ImageView
+-                android:layout_width="20dp"
+-                android:layout_height="20dp"
+-                android:contentDescription="Buscar"
+-                android:src="@drawable/ic_location"
+-                android:tint="@color/hg_gray" />
+-
+-            <EditText
+-                android:id="@+id/etSearch"
+-                android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingEnd="20dp"
++            android:paddingTop="24dp"
++            android:paddingBottom="8dp">
++
++            <!-- Título -->
++            <TextView
++                android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:layout_marginStart="12dp"
+-                android:layout_weight="1"
+-                android:background="@null"
+-                android:hint="Buscar hotel por nombre o ubicación..."
+-                android:inputType="text"
+-                android:singleLine="true"
++                android:text="Gestión de hoteles"
+                 android:textColor="@color/hg_ink"
+-                android:textColorHint="@color/hg_gray"
+-                android:textSize="14sp" />
+-        </LinearLayout>
+-
+-        <!-- Filtros (Chips) -->
+-        <HorizontalScrollView
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:layout_marginTop="16dp"
+-            android:scrollbars="none">
++                android:textSize="26sp"
++                android:textStyle="bold" />
+ 
++            <!-- Buscador -->
+             <LinearLayout
+-                android:id="@+id/layoutFilterChips"
+-                android:layout_width="wrap_content"
++                android:layout_width="match_parent"
++                android:layout_height="52dp"
++                android:layout_marginTop="16dp"
++                android:background="@drawable/bg_search"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:paddingStart="16dp"
++                android:paddingEnd="16dp">
++
++                <ImageView
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="Buscar"
++                    android:src="@drawable/ic_location"
++                    android:tint="@color/hg_gray" />
++
++                <EditText
++                    android:id="@+id/etSearch"
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="12dp"
++                    android:layout_weight="1"
++                    android:background="@null"
++                    android:hint="Buscar hotel por nombre o ubicación..."
++                    android:inputType="text"
++                    android:singleLine="true"
++                    android:textColor="@color/hg_ink"
++                    android:textColorHint="@color/hg_gray"
++                    android:textSize="14sp" />
++            </LinearLayout>
++
++            <!-- Filtros (Chips) -->
++            <HorizontalScrollView
++                android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:orientation="horizontal">
++                android:layout_marginTop="16dp"
++                android:scrollbars="none">
+ 
+                 <LinearLayout
++                    android:id="@+id/layoutFilterChips"
+                     android:layout_width="wrap_content"
+-                    android:layout_height="36dp"
+-                    android:background="@drawable/bg_chip_active"
+-                    android:gravity="center_vertical"
+-                    android:orientation="horizontal"
+-                    android:paddingStart="16dp"
+-                    android:paddingEnd="16dp">
++                    android:layout_height="wrap_content"
++                    android:orientation="horizontal">
+ 
+-                    <TextView
++                    <LinearLayout
+                         android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:text="Todos"
+-                        android:textColor="#FFFFFF"
+-                        android:textSize="13sp"
+-                        android:textStyle="bold" />
+-                </LinearLayout>
++                        android:layout_height="36dp"
++                        android:background="@drawable/bg_chip_active"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal"
++                        android:paddingStart="16dp"
++                        android:paddingEnd="16dp">
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:text="Todos"
++                            android:textColor="#FFFFFF"
++                            android:textSize="13sp"
++                            android:textStyle="bold" />
++                    </LinearLayout>
+ 
+-                <LinearLayout
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="36dp"
+-                    android:layout_marginStart="10dp"
+-                    android:background="@drawable/bg_chip_active"
+-                    android:gravity="center_vertical"
+-                    android:orientation="horizontal"
+-                    android:paddingStart="16dp"
+-                    android:paddingEnd="16dp">
+-
+-                    <TextView
++                    <LinearLayout
+                         android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:text="Activos"
+-                        android:textColor="#FFFFFF"
+-                        android:textSize="13sp"
+-                        android:textStyle="bold" />
+-                </LinearLayout>
++                        android:layout_height="36dp"
++                        android:layout_marginStart="10dp"
++                        android:background="@drawable/bg_chip_active"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal"
++                        android:paddingStart="16dp"
++                        android:paddingEnd="16dp">
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:text="Activos"
++                            android:textColor="#FFFFFF"
++                            android:textSize="13sp"
++                            android:textStyle="bold" />
++                    </LinearLayout>
+ 
+-                <LinearLayout
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="36dp"
+-                    android:layout_marginStart="10dp"
+-                    android:background="@drawable/bg_chip_cream"
+-                    android:gravity="center_vertical"
+-                    android:orientation="horizontal"
+-                    android:paddingStart="16dp"
+-                    android:paddingEnd="16dp">
++                    <LinearLayout
++                        android:layout_width="wrap_content"
++                        android:layout_height="36dp"
++                        android:layout_marginStart="10dp"
++                        android:background="@drawable/bg_chip_cream"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal"
++                        android:paddingStart="16dp"
++                        android:paddingEnd="16dp">
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:text="Pendientes"
++                            android:textColor="@color/hg_gold_dark"
++                            android:textSize="13sp" />
++                    </LinearLayout>
+ 
+-                    <TextView
++                    <LinearLayout
+                         android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:text="Pendientes"
+-                        android:textColor="@color/hg_gold_dark"
+-                        android:textSize="13sp" />
++                        android:layout_height="36dp"
++                        android:layout_marginStart="10dp"
++                        android:background="@drawable/bg_chip_cream"
++                        android:gravity="center_vertical"
++                        android:orientation="horizontal"
++                        android:paddingStart="16dp"
++                        android:paddingEnd="16dp">
++
++                        <TextView
++                            android:layout_width="wrap_content"
++                            android:layout_height="wrap_content"
++                            android:text="Suspendidos"
++                            android:textColor="@color/hg_gold_dark"
++                            android:textSize="13sp" />
++                    </LinearLayout>
+                 </LinearLayout>
++            </HorizontalScrollView>
++        </LinearLayout>
+ 
+-                <LinearLayout
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="36dp"
+-                    android:layout_marginStart="10dp"
+-                    android:background="@drawable/bg_chip_cream"
+-                    android:gravity="center_vertical"
+-                    android:orientation="horizontal"
+-                    android:paddingStart="16dp"
+-                    android:paddingEnd="16dp">
++        <!-- RecyclerView: hoteles -->
++        <androidx.recyclerview.widget.RecyclerView
++            android:id="@+id/rvHotels"
++            android:layout_width="match_parent"
++            android:layout_height="0dp"
++            android:layout_weight="1"
++            android:paddingStart="20dp"
++            android:paddingEnd="20dp"
++            android:paddingTop="20dp"
++            android:paddingBottom="88dp"
++            android:clipToPadding="false" />
+ 
+-                    <TextView
+-                        android:layout_width="wrap_content"
+-                        android:layout_height="wrap_content"
+-                        android:text="Suspendidos"
+-                        android:textColor="@color/hg_gold_dark"
+-                        android:textSize="13sp" />
+-                </LinearLayout>
+-            </LinearLayout>
+-        </HorizontalScrollView>
++        <!-- Mensaje cuando la lista queda vacía (sin datos o por el filtro) -->
++        <TextView
++            android:id="@+id/tvEmpty"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="48dp"
++            android:gravity="center"
++            android:paddingStart="32dp"
++            android:paddingEnd="32dp"
++            android:text="No hay resultados"
++            android:textColor="@color/hg_gray"
++            android:textSize="14sp"
++            android:visibility="gone" />
+     </LinearLayout>
+ 
+-    <!-- RecyclerView: hoteles -->
+-    <androidx.recyclerview.widget.RecyclerView
+-        android:id="@+id/rvHotels"
+-        android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:layout_below="@id/headerContainer"
+-        android:layout_above="@id/fabAddHotel"
+-        android:paddingStart="20dp"
+-        android:paddingEnd="20dp"
+-        android:paddingTop="20dp"
+-        android:paddingBottom="80dp"
+-        android:clipToPadding="false" />
+-
+-    <!-- Mensaje cuando la lista queda vacía (sin datos o por el filtro) -->
+-    <TextView
+-        android:id="@+id/tvEmpty"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/headerContainer"
+-        android:layout_marginTop="48dp"
+-        android:gravity="center"
+-        android:paddingStart="32dp"
+-        android:paddingEnd="32dp"
+-        android:text="No hay resultados"
+-        android:textColor="@color/hg_gray"
+-        android:textSize="14sp"
+-        android:visibility="gone" />
+-
+-    <!-- Botón Flotante para Agregar Hotel -->
+-    <LinearLayout
++    <!-- Botón flotante: agregar hotel -->
++    <com.google.android.material.floatingactionbutton.FloatingActionButton
+         android:id="@+id/fabAddHotel"
+         android:layout_width="wrap_content"
+-        android:layout_height="52dp"
+-        android:layout_alignParentEnd="true"
+-        android:layout_alignParentBottom="true"
++        android:layout_height="wrap_content"
++        android:layout_gravity="bottom|end"
+         android:layout_marginEnd="20dp"
+-        android:layout_marginBottom="24dp"
+-        android:background="@drawable/bg_btn_gold"
++        android:layout_marginBottom="20dp"
+         android:clickable="true"
+-        android:elevation="4dp"
+         android:focusable="true"
+-        android:gravity="center"
+-        android:orientation="horizontal"
+-        android:paddingStart="20dp"
+-        android:paddingEnd="20dp">
+-
+-        <TextView
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:text="+ Agregar hotel"
+-            android:textColor="@color/hg_ink"
+-            android:textSize="15sp"
+-            android:textStyle="bold" />
+-    </LinearLayout>
++        android:contentDescription="Agregar hotel"
++        android:src="@drawable/ic_add"
++        app:backgroundTint="@color/hg_gold_dark"
++        app:tint="@android:color/white" />
+ 
+-</RelativeLayout>
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_logs.xml
+--- a/app/src/main/res/layout/superadmin_logs.xml	2026-11-03 00:30:48.782858600 -0500
++++ b/app/src/main/res/layout/superadmin_logs.xml	2026-11-03 00:35:54.833437700 -0500
+@@ -16,31 +16,14 @@
+             android:orientation="vertical"
+             android:paddingStart="20dp"
+             android:paddingEnd="20dp"
+-            android:paddingTop="24dp"
++            android:paddingTop="18dp"
+             android:paddingBottom="24dp">
+ 
+-            <!-- Título y Subtítulo -->
+-            <TextView
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:text="Logs de Eventos"
+-                android:textColor="@color/hg_ink"
+-                android:textSize="26sp"
+-                android:textStyle="bold" />
+-
+-            <TextView
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="2dp"
+-                android:text="Registro de actividad"
+-                android:textColor="@color/hg_gold_dark"
+-                android:textSize="14sp" />
+-
++            <!-- Página "Logs" del host Sistema (el título lo da la pestaña) -->
+             <!-- Buscador -->
+             <LinearLayout
+                 android:layout_width="match_parent"
+                 android:layout_height="52dp"
+-                android:layout_marginTop="16dp"
+                 android:background="@drawable/bg_search"
+                 android:gravity="center_vertical"
+                 android:orientation="horizontal"
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_system_host.xml
+--- a/app/src/main/res/layout/superadmin_system_host.xml	1969-12-31 19:00:00.000000000 -0500
++++ b/app/src/main/res/layout/superadmin_system_host.xml	2026-11-03 00:37:23.308368800 -0500
+@@ -0,0 +1,79 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@color/hg_bg"
++    android:orientation="vertical">
++
++    <!-- Encabezado: consola del sistema + acceso al perfil del Superadmin -->
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="20dp"
++        android:paddingEnd="20dp"
++        android:paddingTop="16dp"
++        android:paddingBottom="8dp">
++
++        <LinearLayout
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:orientation="vertical">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="HotelGo SuperAdmin"
++                android:textColor="@color/hg_ink"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:text="Consola Global de Sistema"
++                android:textColor="@color/hg_gold_dark"
++                android:textSize="13sp" />
++        </LinearLayout>
++
++        <FrameLayout
++            android:id="@+id/btnSuperadminAvatar"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:background="@drawable/bg_avatar"
++            android:clickable="true"
++            android:focusable="true">
++
++            <!-- Ícono por defecto; si hay foto de perfil, ProfileAvatar la pinta recortada al círculo -->
++            <ImageView
++                android:id="@+id/imgHeaderAvatar"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:background="@drawable/bg_avatar"
++                android:contentDescription="Mi perfil"
++                android:padding="10dp"
++                android:src="@drawable/ic_person"
++                app:tint="@color/hg_gold_dark" />
++        </FrameLayout>
++    </LinearLayout>
++
++    <com.google.android.material.tabs.TabLayout
++        android:id="@+id/tabsSystem"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:background="@color/hg_bg"
++        app:tabIndicatorColor="@color/hg_gold"
++        app:tabSelectedTextColor="@color/hg_ink"
++        app:tabTextColor="@color/hg_gray" />
++
++    <androidx.viewpager2.widget.ViewPager2
++        android:id="@+id/pagerSystem"
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1" />
++
++</LinearLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/layout/superadmin_users.xml
+--- a/app/src/main/res/layout/superadmin_users.xml	2026-11-03 00:30:48.656817100 -0500
++++ b/app/src/main/res/layout/superadmin_users.xml	2026-11-03 00:36:22.308184800 -0500
+@@ -1,5 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<androidx.coordinatorlayout.widget.CoordinatorLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/hg_bg">
+@@ -158,7 +160,7 @@
+         android:paddingStart="20dp"
+         android:paddingEnd="20dp"
+         android:paddingTop="20dp"
+-        android:paddingBottom="96dp"
++        android:paddingBottom="88dp"
+         android:clipToPadding="false" />
+ 
+     <!-- Mensaje cuando la lista queda vacía (sin datos o por el filtro) -->
+@@ -178,29 +180,18 @@
+ </LinearLayout>
+ 
+     <!-- Botón flotante: crear administrador (CRUD) -->
+-    <LinearLayout
++    <com.google.android.material.floatingactionbutton.FloatingActionButton
+         android:id="@+id/fabAddAdmin"
+         android:layout_width="wrap_content"
+-        android:layout_height="52dp"
++        android:layout_height="wrap_content"
+         android:layout_gravity="bottom|end"
+         android:layout_marginEnd="20dp"
+-        android:layout_marginBottom="24dp"
+-        android:background="@drawable/bg_btn_gold"
++        android:layout_marginBottom="20dp"
+         android:clickable="true"
+-        android:elevation="4dp"
+         android:focusable="true"
+-        android:gravity="center"
+-        android:orientation="horizontal"
+-        android:paddingStart="20dp"
+-        android:paddingEnd="20dp">
+-
+-        <TextView
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:text="+ Nuevo admin"
+-            android:textColor="@color/hg_ink"
+-            android:textSize="15sp"
+-            android:textStyle="bold" />
+-    </LinearLayout>
++        android:contentDescription="Nuevo administrador"
++        android:src="@drawable/ic_add"
++        app:backgroundTint="@color/hg_gold_dark"
++        app:tint="@android:color/white" />
+ 
+-</FrameLayout>
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
+diff -ruN a/app/src/main/ b/app/src/main/res/menu/menu_bottom_nav_superadmin.xml
+--- a/app/src/main/res/menu/menu_bottom_nav_superadmin.xml	2026-11-03 00:30:49.581153900 -0500
++++ b/app/src/main/res/menu/menu_bottom_nav_superadmin.xml	2026-11-03 00:37:22.929510500 -0500
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <menu xmlns:android="http://schemas.android.com/apk/res/android">
+ 
+-    <!-- Vista 1: Dashboard -->
++    <!-- Vista 1: Sistema (host con pestañas Resumen y Logs) -->
+     <item
+         android:id="@+id/superadminDashboardFragment"
+         android:icon="@drawable/ic_home"
+@@ -19,10 +19,4 @@
+         android:icon="@drawable/ic_person"
+         android:title="Usuarios" />
+ 
+-    <!-- Vista 4: Logs de eventos -->
+-    <item
+-        android:id="@+id/superadminLogsFragment"
+-        android:icon="@drawable/ic_list"
+-        android:title="Logs" />
+-
+-</menu>
+\ No newline at end of file
++</menu>
+diff -ruN a/app/src/main/ b/app/src/main/res/navigation/nav_graph_client.xml
+--- a/app/src/main/res/navigation/nav_graph_client.xml	2026-11-03 00:30:49.626597800 -0500
++++ b/app/src/main/res/navigation/nav_graph_client.xml	2026-11-03 00:37:34.565275700 -0500
+@@ -257,11 +257,12 @@
+         tools:layout="@layout/client_storage"
+         xmlns:tools="http://schemas.android.com/tools" />
+ 
++    <!-- Perfil: host con pestañas Cuenta / Estadísticas / Almacenamiento (ViewPager2) -->
+     <fragment
+         android:id="@+id/profileFragment"
+-        android:name="com.example.hotelgo.client.fragments.ProfileFragment"
++        android:name="com.example.hotelgo.client.fragments.ProfileHostFragment"
+         android:label="Perfil"
+-        tools:layout="@layout/client_profile"
++        tools:layout="@layout/client_profile_host"
+         xmlns:tools="http://schemas.android.com/tools">
+ 
+         <action
+diff -ruN a/app/src/main/ b/app/src/main/res/navigation/nav_graph_driver.xml
+--- a/app/src/main/res/navigation/nav_graph_driver.xml	2026-11-03 00:30:49.636847700 -0500
++++ b/app/src/main/res/navigation/nav_graph_driver.xml	2026-11-03 00:36:38.968201300 -0500
+@@ -22,36 +22,22 @@
+         android:label="En curso"
+         tools:layout="@layout/driver_active_trip" />
+ 
++    <!-- Historial: pestañas Ganancias (HistoryFragment) y Calificaciones (DriverRatingsFragment) -->
+     <fragment
+         android:id="@+id/driverHistoryFragment"
+-        android:name="com.example.hotelgo.driver.fragments.HistoryFragment"
++        android:name="com.example.hotelgo.driver.fragments.DriverHistoryHostFragment"
+         android:label="Historial"
+-        tools:layout="@layout/driver_history">
+-        <action
+-            android:id="@+id/action_driverHistoryFragment_to_driverRatingsFragment"
+-            app:destination="@id/driverRatingsFragment" />
+-    </fragment>
+-
+-    <fragment
+-        android:id="@+id/driverRatingsFragment"
+-        android:name="com.example.hotelgo.driver.fragments.DriverRatingsFragment"
+-        android:label="Mis calificaciones"
+-        tools:layout="@layout/driver_ratings" />
++        tools:layout="@layout/driver_history_host" />
+ 
++    <!-- Perfil: pestañas Perfil (ProfileFragment), Vehículo y Configuración -->
+     <fragment
+         android:id="@+id/driverProfileFragment"
+-        android:name="com.example.hotelgo.driver.fragments.ProfileFragment"
++        android:name="com.example.hotelgo.driver.fragments.DriverProfileHostFragment"
+         android:label="Perfil"
+-        tools:layout="@layout/driver_profile">
++        tools:layout="@layout/driver_profile_host">
+         <action
+             android:id="@+id/action_driverProfileFragment_to_driverPersonalInfoFragment"
+             app:destination="@id/driverPersonalInfoFragment" />
+-        <action
+-            android:id="@+id/action_driverProfileFragment_to_driverVehicleFragment"
+-            app:destination="@id/driverVehicleFragment" />
+-        <action
+-            android:id="@+id/action_driverProfileFragment_to_driverSettingsFragment"
+-            app:destination="@id/driverSettingsFragment" />
+     </fragment>
+ 
+     <fragment
+@@ -66,16 +52,4 @@
+             app:argType="string" />
+     </fragment>
+ 
+-    <fragment
+-        android:id="@+id/driverVehicleFragment"
+-        android:name="com.example.hotelgo.driver.fragments.DriverVehicleFragment"
+-        android:label="Mi Vehículo"
+-        tools:layout="@layout/driver_vehicle" />
+-
+-    <fragment
+-        android:id="@+id/driverSettingsFragment"
+-        android:name="com.example.hotelgo.driver.fragments.DriverSettingsFragment"
+-        android:label="Configuración"
+-        tools:layout="@layout/driver_settings" />
+-
+ </navigation>
+diff -ruN a/app/src/main/ b/app/src/main/res/navigation/nav_graph_superadmin.xml
+--- a/app/src/main/res/navigation/nav_graph_superadmin.xml	2026-11-03 00:30:49.624585700 -0500
++++ b/app/src/main/res/navigation/nav_graph_superadmin.xml	2026-11-03 00:34:31.732116000 -0500
+@@ -5,11 +5,17 @@
+     android:id="@+id/nav_graph_superadmin"
+     app:startDestination="@id/superadminDashboardFragment">
+ 
++    <!-- Sistema: host con pestañas Resumen (dashboard) y Logs; las acciones de sus páginas viven aquí -->
+     <fragment
+         android:id="@+id/superadminDashboardFragment"
+-        android:name="com.example.hotelgo.superadmin.fragments.SuperadminDashboardFragment"
++        android:name="com.example.hotelgo.superadmin.fragments.SuperadminSystemHostFragment"
+         android:label="Sistema"
+-        tools:layout="@layout/superadmin_dashboard" />
++        tools:layout="@layout/superadmin_system_host">
++
++        <action
++            android:id="@+id/action_logs_to_logDetails"
++            app:destination="@id/superadminLogDetailsFragment" />
++    </fragment>
+ 
+     <fragment
+         android:id="@+id/superadminHotelsFragment"
+@@ -42,17 +48,6 @@
+     </fragment>
+ 
+     <fragment
+-        android:id="@+id/superadminLogsFragment"
+-        android:name="com.example.hotelgo.superadmin.fragments.SuperadminLogsFragment"
+-        android:label="Logs"
+-        tools:layout="@layout/superadmin_logs">
+-
+-        <action
+-            android:id="@+id/action_logs_to_logDetails"
+-            app:destination="@id/superadminLogDetailsFragment" />
+-    </fragment>
+-
+-    <fragment
+         android:id="@+id/superadminAddHotelFragment"
+         android:name="com.example.hotelgo.superadmin.fragments.SuperadminAddHotelFragment"
+         android:label="Nuevo Hotel"
+diff -ruN a/app/src/main/ b/app/src/main/res/values/styles.xml
+--- a/app/src/main/res/values/styles.xml	2026-11-03 00:30:48.959508300 -0500
++++ b/app/src/main/res/values/styles.xml	2026-11-03 00:51:33.638469400 -0500
+@@ -103,6 +103,12 @@
+         <item name="android:textSize">13sp</item>
+     </style>
+ 
++    <!-- Pestañas con el estilo de Admin (mayúsculas), un poco más compactas para textos largos -->
++    <style name="HgTabTextCompact" parent="TextAppearance.Design.Tab">
++        <item name="android:textSize">13sp</item>
++        <item name="android:letterSpacing">0.03</item>
++    </style>
++
+     <style name="HgFilterChip">
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">34dp</item>

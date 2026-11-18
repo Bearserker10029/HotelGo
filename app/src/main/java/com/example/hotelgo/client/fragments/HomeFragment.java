@@ -20,6 +20,7 @@ import com.example.hotelgo.client.SearchCriteria;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.ProfileRepository;
+import com.example.hotelgo.profile.ProfileAvatar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class HomeFragment extends Fragment {
@@ -35,9 +36,7 @@ public class HomeFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Saludo con el nombre que el cliente tiene en su perfil
-        ((TextView) view.findViewById(R.id.tvGreeting)).setText("Hola, "
-                + ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT).getFirstName() + " 👋");
+        refreshProfileHeader(view);
 
         view.findViewById(R.id.btnAvatarHome).setOnClickListener(v -> {
             BottomNavigationView bottomNav = requireActivity().findViewById(R.id.bottomNavClient);
@@ -82,6 +81,20 @@ public class HomeFragment extends Fragment {
 
     private boolean busquedaActiva;
     private Runnable alCambiarDatos;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // El perfil se edita en otra pantalla: al volver aquí se ven el nombre y la foto nuevos
+        if (getView() != null) refreshProfileHeader(getView());
+    }
+
+    /** Saludo con el nombre del perfil y el avatar con la foto de perfil (si subió una). */
+    private void refreshProfileHeader(View view) {
+        ((TextView) view.findViewById(R.id.tvGreeting)).setText("Hola, "
+                + ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT).getFirstName() + " 👋");
+        ProfileAvatar.applyHeader(view.findViewById(R.id.imgHomeAvatar), ProfileRepository.ROLE_CLIENT);
+    }
 
     @Override
     public void onDestroyView() {

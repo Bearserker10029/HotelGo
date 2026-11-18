@@ -55,11 +55,14 @@
                     android:clickable="true"
                     android:focusable="true">
 
+                    <!-- Ícono por defecto; si hay foto de perfil, ProfileAvatar la pinta recortada al círculo -->
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
+                        android:id="@+id/imgHomeAvatar"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_avatar"
                         android:contentDescription="Perfil"
+                        android:padding="10dp"
                         android:src="@drawable/ic_person"
                         android:tint="@color/hg_gold_dark" />
                 </FrameLayout>
