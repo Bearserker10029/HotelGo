@@ -119,9 +119,13 @@ public class ReservationDetailFragment extends Fragment {
         });
 
         View btnTrackTaxi = view.findViewById(R.id.btnTrackTaxi);
+        // El ViewModel es de Activity y guarda UN solo viaje activo: sin este filtro, el taxi pedido
+        // para otra reserva aparecía al entrar a cualquier reserva. El servicio usa el código HG de
+        // su reserva, así que solo se muestra el botón cuando ambos códigos coinciden.
         new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class).getService()
                 .observe(getViewLifecycleOwner(), taxi ->
-                        btnTrackTaxi.setVisibility(taxi != null ? View.VISIBLE : View.GONE));
+                        btnTrackTaxi.setVisibility(taxi != null && taxi.getCode().equals(reservation.getCode())
+                                ? View.VISIBLE : View.GONE));
         btnTrackTaxi.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_taxiTrackingFragment));
 

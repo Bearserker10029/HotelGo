@@ -39,12 +39,12 @@ public final class AddCardDialog {
         fields.setPadding(padding, 0, padding, 0);
 
         EditText number = field(context, "Número de tarjeta", InputType.TYPE_CLASS_NUMBER);
-        number.setFilters(new InputFilter[]{new InputFilter.LengthFilter(23)}); // 19 dígitos + 4 espacios
+        number.setFilters(new InputFilter[]{new InputFilter.LengthFilter(19)}); // 16 dígitos + 3 espacios
         number.addTextChangedListener(new GroupDigits(number));
         EditText expiry = field(context, "Vencimiento (MM/AA)", InputType.TYPE_CLASS_NUMBER);
         CardExpiryFormatter.attach(expiry); // la "/" aparece sola al escribir el mes
         EditText cvv = field(context, "CVV", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        cvv.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
+        cvv.setFilters(new InputFilter[]{new InputFilter.LengthFilter(3)});
         fields.addView(number);
         fields.addView(expiry);
         fields.addView(cvv);
@@ -90,7 +90,7 @@ public final class AddCardDialog {
     public static String validateNumber(String digits) {
         if (digits == null || digits.isEmpty()) return "Ingresa el número de tarjeta";
         if (!digits.matches("\\d+")) return "Solo números";
-        if (digits.length() < 13 || digits.length() > 19) return "El número debe tener entre 13 y 19 dígitos";
+        if (digits.length() != 16) return "El número debe tener 16 dígitos";
         if (!luhn(digits)) return "Número de tarjeta inválido";
         String last4 = digits.substring(digits.length() - 4);
         for (PaymentMethod saved : PaymentRepository.getMethods()) {
@@ -102,11 +102,10 @@ public final class AddCardDialog {
         return null;
     }
 
-    /** CVV de 3 dígitos (4 en American Express, que empieza con 34 o 37). */
+    /** CVV de 3 dígitos. */
     @Nullable
     public static String validateCvv(String cvv, String digits) {
-        int largo = digits != null && digits.matches("3[47].*") ? 4 : 3;
-        if (cvv == null || !cvv.matches("\\d{" + largo + "}")) return "El CVV debe tener " + largo + " dígitos";
+        if (cvv == null || !cvv.matches("\\d{3}")) return "El CVV debe tener 3 dígitos";
         return null;
     }
 
@@ -150,7 +149,7 @@ public final class AddCardDialog {
         public void afterTextChanged(Editable s) {
             if (editing) return;
             String digits = s.toString().replaceAll("\\D", "");
-            if (digits.length() > 19) digits = digits.substring(0, 19);
+            if (digits.length() > 16) digits = digits.substring(0, 16);
             StringBuilder grouped = new StringBuilder();
             for (int i = 0; i < digits.length(); i++) {
                 if (i > 0 && i % 4 == 0) grouped.append(' ');

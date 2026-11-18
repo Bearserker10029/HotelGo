@@ -18,12 +18,20 @@ import java.util.concurrent.Executors;
 
 /**
  * Carga la foto de un taxista desde lo que guarda la web: una URL https o una imagen incrustada ("data:image/...;base64").
- * Si falla, deja el recurso de reemplazo. Es deliberadamente simple (sin cache) para no sumar otra libreria.
+ * Si falla, deja el recurso de reemplazo. Sin librerías externas: el caché es un LruCache en memoria (1/8 de la
+ * memoria máxima de la app), así las fotos no se vuelven a descargar cada vez que se entra a una pantalla.
  */
 public final class ImageLoader {
 
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** Caché en memoria: la clave es tamaño + fuente, porque la misma foto se pide a 400 y a 1024 px. */
+    private static final android.util.LruCache<String, Bitmap> CACHE =
+            new android.util.LruCache<String, Bitmap>((int) (Runtime.getRuntime().maxMemory() / 1024 / 8)) {
+                @Override protected int sizeOf(String key, Bitmap value) {
+                    return value.getByteCount() / 1024;
+                }
+            };
     private static final int MAX_PX = 400;
     public static final int MAX_PX_GRANDE = 1024; // fotos de cabecera (detalle del hotel)
 
@@ -53,12 +61,24 @@ public final class ImageLoader {
     }
 
     public static void load(ImageView view, @Nullable String source, @DrawableRes int placeholder, int maxPx) {
+        if (source == null || source.isEmpty()) {
+            view.setTag(null);
+            view.setImageResource(placeholder);
+            return;
+        }
+        String key = maxPx + "|" + source;
+        Bitmap cached = CACHE.get(key);
+        if (cached != null) {
+            view.setTag(source);
+            view.setImageBitmap(cached);
+            return;
+        }
         view.setImageResource(placeholder);
-        if (source == null || source.isEmpty()) return;
         view.setTag(source);
         EXECUTOR.execute(() -> {
             Bitmap bitmap = decode(source, maxPx);
             if (bitmap == null) return;
+            CACHE.put(key, bitmap);
             MAIN.post(() -> {
                 // La vista pudo reutilizarse para otra imagen mientras descargaba
                 if (source.equals(view.getTag())) view.setImageBitmap(bitmap);
