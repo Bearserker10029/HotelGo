@@ -14,17 +14,6 @@ public final class TaxiRepository {
         Hotel hotel = HotelRepository.findById(hotelId);
         return hotel != null ? hotel.getTaxiMinAmount() : 0;
     }
-
-    /**
-     * ¿El hotel registró dónde está? Sin coordenadas no se pueden calcular los aeropuertos y sin dirección la API de
-     * taxis rechaza el pedido (los exige), así que el checkout no debe ofrecer el taxi ni la pantalla de solicitud
-     * dejar pedirlo.
-     */
-    public static boolean hasLocation(Hotel hotel) {
-        return hotel != null
-                && !(hotel.getLatitude() == 0 && hotel.getLongitude() == 0)
-                && !hotel.getAddress().trim().isEmpty();
-    }
     /** Distancia máxima (en línea recta) para ofrecer un aeropuerto como destino del traslado. */
     static final double MAX_AIRPORT_KM = 250; // Paracas→Lima (~220 km) entra; Cusco→Juliaca (~290 km) no
     /** Velocidad promedio supuesta para estimar la duración del traslado (la misma de ViajeMapper). */

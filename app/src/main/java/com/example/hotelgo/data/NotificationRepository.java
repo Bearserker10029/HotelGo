@@ -82,14 +82,8 @@ public class NotificationRepository {
     }
 
     public static synchronized AppNotification add(String type, String title, String message) {
-        return add(type, title, message, null);
-    }
-
-    /** Con reservationCode, al tocar la notificación se abre el chat de esa reserva. */
-    public static synchronized AppNotification add(String type, String title, String message, String reservationCode) {
         AppNotification notification = new AppNotification(nextId.getAndIncrement(), type, title, message, "Ahora", false)
                 .createdNow();
-        if (reservationCode != null) notification.forReservation(reservationCode);
         notifications.add(0, notification);
         unreadCount.postValue(countUnread());
         persist();

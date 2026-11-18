@@ -50,8 +50,7 @@ public final class ChatFirestore {
     }
 
     /** set() del mensaje con su id y actualización del resumen de la conversación (merge: no pisa el estado). */
-    public static void enviar(String codigo, ChatMessage mensaje, String huesped, int hotelId,
-                              @androidx.annotation.Nullable String clienteUid) {
+    public static void enviar(String codigo, ChatMessage mensaje, String huesped, int hotelId) {
         MensajeDto dto = new MensajeDto();
         dto.setEmisor(mensaje.getSender());
         dto.setTexto(mensaje.getText());
@@ -73,25 +72,7 @@ public final class ChatFirestore {
         }
         // El hotel de la reserva: cada admin escucha solo los chats de su hotel
         if (hotelId > 0) resumen.put("hotelId", hotelId);
-        // Cuando escribe el hotel, el cliente dueño de la reserva se sabe por la reserva: así su celular puede avisarle
-        // la respuesta aunque él todavía no haya escrito nada en ese chat
-        if (clienteUid != null) resumen.put("clienteUid", clienteUid);
         chat(codigo).set(resumen, com.google.firebase.firestore.SetOptions.merge());
-    }
-
-    /** Escucha los chats de este cliente (para avisarle cuando el hotel responde y no tiene el chat abierto). */
-    public static ListenerRegistration escucharChatsDelCliente(String uid, OnEstado onEstado) {
-        return FirebaseFirestore.getInstance().collection(COLECCION).whereEqualTo("clienteUid", uid)
-                .addSnapshotListener((snapshot, error) -> {
-                    if (error != null) {
-                        Log.w(TAG, "Listen de los chats del cliente falló", error);
-                        return;
-                    }
-                    if (snapshot == null) return;
-                    for (QueryDocumentSnapshot doc : snapshot) {
-                        onEstado.onEstado(doc.getId(), doc.toObject(ChatDto.class));
-                    }
-                });
     }
 
     /** Cambia quién atiende la conversación. */

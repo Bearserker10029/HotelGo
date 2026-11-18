@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ChatAdapter;
+import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.chatbot.HotelBot;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.ChatRepository;
@@ -48,13 +49,6 @@ public class ChatFragment extends Fragment {
     public static final String ARG_VIEWER = "viewer";
     public static final String ARG_TITLE = "title";
     public static final String ARG_PHONE = "phone";
-
-    /** Código del chat que está en pantalla (null si ninguno): para no avisar de mensajes que ya se están leyendo. */
-    private static volatile String abierto;
-
-    public static String abierto() {
-        return abierto;
-    }
 
     private static final String HOTEL_PHONE = "084123456";
     /** Pausa antes de que el asistente "escriba": se siente como una conversación y no como un eco. */
@@ -142,7 +136,6 @@ public class ChatFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
-        abierto = code;
         // Los listeners viven solo mientras el chat está a la vista (se quitan en onStop)
         mensajesListener = ChatFirestore.escucharMensajes(code, mensaje -> {
             if (adapter != null && ChatRepository.receive(code, mensaje)) {
@@ -159,7 +152,6 @@ public class ChatFragment extends Fragment {
     @Override
     public void onStop() {
         super.onStop();
-        if (code != null && code.equals(abierto)) abierto = null;
         if (mensajesListener != null) mensajesListener.remove();
         if (estadoListener != null) estadoListener.remove();
         mensajesListener = null;
@@ -214,8 +206,8 @@ public class ChatFragment extends Fragment {
         }
 
         if (ChatRepository.atiendeHumano(code)) {
-            // El encargado ya está en la conversación: el bot no interviene. El aviso al admin lo genera SU celular
-            // al ver el mensaje nuevo en Firestore (AdminActivity); antes se mostraba aquí, en el del cliente
+            // El encargado ya está en la conversación: el bot no interviene, solo se le avisa
+            AdminNotifications.notifyNewChatMessage(appContext, guest, code);
             return;
         }
 
@@ -233,9 +225,9 @@ public class ChatFragment extends Fragment {
             rvMessages.scrollToPosition(adapter.getItemCount() - 1);
         }
         if (reply.derivar) {
-            // A partir de aquí atiende una persona; el admin recibe la alerta en SU celular (AdminActivity la
-            // dispara al ver requiereAtencion en Firestore)
+            // A partir de aquí atiende una persona; el admin recibe la alerta con el motivo
             ChatFirestore.actualizarEstado(code, ChatDto.ESTADO_HUMANO, true);
+            AdminNotifications.notifyChatEscalated(appContext, guest, code, reply.motivo);
         }
     }
 }

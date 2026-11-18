@@ -116,9 +116,7 @@ public final class ReservationRepository {
 
     private static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
                                double total, List<String> services, CreateCallback callback, int attempt) {
-        // Nace PENDIENTE: la reserva solo queda confirmada cuando el admin del hotel la confirma (las noches ya
-        // quedan bloqueadas para otros clientes desde el primer momento)
-        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.PENDING,
+        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.CONFIRMED,
                 checkIn, checkOut, newCode());
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);

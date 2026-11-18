@@ -98,20 +98,8 @@ public final class ClientNotifications {
 
     /** Registra la notificación en la bandeja y la muestra en el sistema. Se puede llamar desde cualquier hilo. */
     public static void notify(Context context, String type, String title, String message) {
-        notify(context, type, title, message, null);
-    }
-
-    /** Aviso de un mensaje del hotel: al tocarlo en la bandeja se abre el chat de esa reserva. */
-    public static void notifyChatMessage(Context context, String hotelName, String text, String reservationCode) {
-        notify(context, AppNotification.CHAT, "Mensaje de " + hotelName,
-                text != null && !text.trim().isEmpty() ? text : "Te respondió sobre la reserva " + reservationCode + ".",
-                reservationCode);
-    }
-
-    /** Igual, vinculada a una reserva (reservationCode puede ser null). */
-    public static void notify(Context context, String type, String title, String message, String reservationCode) {
         NotificationRepository.init(context); // el admin puede cobrar antes de que se abra el rol cliente
-        AppNotification notification = NotificationRepository.add(type, title, message, reservationCode);
+        AppNotification notification = NotificationRepository.add(type, title, message);
         if (!hasPermission(context)) {
             Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: la notificación solo queda en la bandeja");
             return;

@@ -32,11 +32,9 @@
         <item name="colorPrimaryDark">@color/hg_gold_dark</item>
         <item name="colorAccent">@color/hg_gold</item>
         <item name="colorSecondary">@color/hg_gold</item>
-        <!-- Las pantallas de login empiezan con una foto oscurecida: el fondo de la ventana es oscuro (se ve solo
-             detrás de la barra de estado, donde se funde con la foto) y los íconos de la barra son claros -->
-        <item name="android:windowBackground">@color/hg_ink</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/hg_bg</item>
+        <item name="android:statusBarColor">@color/hg_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
         <!-- Sin la barra con el nombre de la app arriba de las pantallas de login -->
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>

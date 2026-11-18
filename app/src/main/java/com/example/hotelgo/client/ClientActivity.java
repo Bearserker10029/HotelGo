@@ -30,7 +30,6 @@ import com.example.hotelgo.data.AddressRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.HotelRepository;
-import com.example.hotelgo.firestore.ChatFirestore;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -137,10 +136,6 @@ public class ClientActivity extends AppCompatActivity {
     private static final String KEY_COBROS_AVISADOS = "cobros_avisados";
     private ListenerRegistration reservasListener;
     private ListenerRegistration checkoutsListener;
-    private ListenerRegistration chatsListener;
-    /** Último mensaje del hotel ya avisado por chat, y desde cuándo se escucha (para no avisar del historial). */
-    private final java.util.Map<String, Long> chatsAvisados = new java.util.HashMap<>();
-    private final long inicioChats = System.currentTimeMillis();
 
     @Override
     protected void onStart() {
@@ -162,8 +157,6 @@ public class ClientActivity extends AppCompatActivity {
                                 hotelName + " confirmó tu reserva " + reserva.getCode() + ".");
                     }
                 }));
-        // El hotel respondió en el chat (desde el celular del admin): se avisa aquí si no se está leyendo ese chat
-        chatsListener = ChatFirestore.escucharChatsDelCliente(user.getUid(), this::onChatDelCliente);
         // El hotel cobró el checkout: notificación del cobro y de cada cargo adicional (una sola vez)
         checkoutsListener = CheckoutFirestore.escucharDelCliente(user.getUid(), (id, dto) -> {
             if (!dto.isCobrado() || !marcarCobroAvisado(id)) return;
@@ -181,28 +174,8 @@ public class ClientActivity extends AppCompatActivity {
         super.onStop();
         if (reservasListener != null) reservasListener.remove();
         if (checkoutsListener != null) checkoutsListener.remove();
-        if (chatsListener != null) chatsListener.remove();
         reservasListener = null;
         checkoutsListener = null;
-        chatsListener = null;
-    }
-
-    /**
-     * El hotel respondió en un chat de este cliente: aviso en su bandeja (al tocarlo se abre ese chat). No se avisa de
-     * mensajes anteriores a esta sesión, de lo que escribió el asistente virtual (aparece solo en el chat) ni del
-     * chat que el cliente ya tiene abierto.
-     */
-    private void onChatDelCliente(String codigo, com.example.hotelgo.firestore.ChatDto chat) {
-        boolean respondioElHotel = com.example.hotelgo.model.ChatMessage.FROM_HOTEL.equals(chat.getUltimoEmisor());
-        if (!respondioElHotel || chat.getActualizadoEn() <= inicioChats) return;
-        if (codigo.equals(com.example.hotelgo.client.fragments.ChatFragment.abierto())) return;
-        Long ultimo = chatsAvisados.get(codigo);
-        if (ultimo != null && chat.getActualizadoEn() <= ultimo) return;
-        chatsAvisados.put(codigo, chat.getActualizadoEn());
-        Reservation reserva = ReservationRepository.findByCode(codigo);
-        Hotel hotel = reserva != null ? HotelRepository.findById(reserva.getHotelId()) : null;
-        ClientNotifications.notifyChatMessage(this, hotel != null ? hotel.getName() : "el hotel",
-                chat.getUltimoMensaje(), codigo);
     }
 
     /** @return true si el cobro aún no se había avisado (y queda marcado como avisado). */

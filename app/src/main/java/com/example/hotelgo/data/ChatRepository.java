@@ -20,10 +20,7 @@ public final class ChatRepository {
     public static synchronized ChatMessage send(String reservationCode, String sender, String text, String guestName) {
         ChatMessage message = new ChatMessage(ChatFirestore.nuevoId(reservationCode), sender, text, System.currentTimeMillis());
         insert(reservationCode, message);
-        // clienteUid: solo lo conoce el hotel (sale de la reserva en Firestore); en el celular del cliente es null y
-        // ChatFirestore usa su propia cuenta
-        ChatFirestore.enviar(reservationCode, message, guestName, hotelIdOf(reservationCode),
-                BookingRepository.clienteUidOf(reservationCode));
+        ChatFirestore.enviar(reservationCode, message, guestName, hotelIdOf(reservationCode));
         return message;
     }
     /** Hotel de la reserva: el cliente lo sabe por su reserva; el admin, porque el chat es de su hotel. */

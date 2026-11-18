@@ -71,10 +71,7 @@ public class TaxiQrFragment extends Fragment {
     }
 
     private void bindStatic(View view, TaxiService service) {
-        // El mismo código HG-… que ve el hotel y el taxista (y la web): es la referencia del servicio. El QR de abajo
-        // es otro código, secreto: solo lo tiene el cliente y se lo muestra al taxista al llegar
-        ((TextView) view.findViewById(R.id.tvQrHotel)).setText("Servicio " + service.getCode()
-                + " · enviado por " + service.getHotel().getName());
+        ((TextView) view.findViewById(R.id.tvQrHotel)).setText("Enviado por " + service.getHotel().getName());
         // El taxista escanea ESTE código (lo emite el servidor) y el servidor valida que coincida al finalizar
         String qr = service.getQrCode() != null ? service.getQrCode() : service.getCode();
         ((TextView) view.findViewById(R.id.tvQrCode)).setText(qr);

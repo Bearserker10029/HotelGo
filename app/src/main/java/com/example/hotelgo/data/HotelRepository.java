@@ -54,21 +54,7 @@ public final class HotelRepository {
     public static void removeListener(Runnable listener) { listeners.remove(listener); }
     private static void notifyChanged() { for (Runnable listener : listeners) listener.run(); }
 
-    /** Servicios publicados por el admin (hoteles/{id}.servicios); null si el hotel aún no publicó su lista. */
-    static List<com.example.hotelgo.model.HotelService> servicesFromDto(
-            List<com.example.hotelgo.firestore.ServicioDto> dtos) {
-        if (dtos == null) return null;
-        List<com.example.hotelgo.model.HotelService> result = new ArrayList<>();
-        for (com.example.hotelgo.firestore.ServicioDto s : dtos) {
-            if (s.getNombre() == null || s.getNombre().trim().isEmpty()) continue;
-            result.add(new com.example.hotelgo.model.HotelService(s.getId(), s.getNombre(),
-                    s.getDescripcion() != null ? s.getDescripcion() : "", s.getPrecio(), s.isConCosto(),
-                    AdminHotelRepository.iconFor(s.getNombre()), 0));
-        }
-        return result;
-    }
-
-    static Hotel fromDto(HotelDto dto) {
+    private static Hotel fromDto(HotelDto dto) {
         Hotel hotel = new Hotel(dto.getId(), dto.getNombre(), dto.getCiudad(), (float) dto.getValoracion(),
                 dto.getResenas(), dto.getDireccion(), dto.getDescripcion(), resolveImage(dto.getImagen()),
                 dto.getLatitud(), dto.getLongitud());
@@ -81,7 +67,6 @@ public final class HotelRepository {
         hotel.setTaxiChildrenAllowed(dto.isTaxiAdmiteNinos());
         hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
-        hotel.setServices(servicesFromDto(dto.getServicios()));
         return hotel;
     }
 

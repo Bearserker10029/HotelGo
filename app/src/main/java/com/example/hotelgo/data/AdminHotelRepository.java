@@ -109,51 +109,7 @@ public final class AdminHotelRepository {
         }
     }
 
-    /**
-     * Publica los servicios de este hotel en hoteles/{id}.servicios: así los clientes los ven al reservar desde
-     * cualquier celular (antes quedaban solo en el celular del admin).
-     */
-    public static void publishServices() {
-        Hotel hotel = getHotel();
-        if (hotel == null) return;
-        List<java.util.Map<String, Object>> list = new ArrayList<>();
-        synchronized (AdminHotelRepository.class) {
-            for (HotelService service : services) {
-                java.util.Map<String, Object> item = new java.util.HashMap<>();
-                item.put("id", service.getId());
-                item.put("nombre", service.getName());
-                item.put("descripcion", service.getDescription());
-                item.put("precio", service.getPrice());
-                item.put("conCosto", service.isPaid());
-                list.add(item);
-            }
-        }
-        java.util.Map<String, Object> datos = new java.util.HashMap<>();
-        datos.put("servicios", list);
-        com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("hoteles")
-                .document(String.valueOf(hotel.getId()))
-                .set(datos, com.google.firebase.firestore.SetOptions.merge())
-                .addOnFailureListener(e -> android.util.Log.e("AdminHotelRepository",
-                        "No se pudieron publicar los servicios del hotel en Firestore", e));
-    }
-
-    /**
-     * Una vez conocido el hotel del admin: si todavía no publicó servicios pero tiene los suyos guardados en este
-     * celular, los publica (una sola vez); si ya hay servicios publicados y este celular no tiene ninguno, los toma.
-     */
-    public static synchronized void syncServicesWithHotel() {
-        Hotel hotel = getHotel();
-        if (hotel == null) return;
-        List<HotelService> published = hotel.getServices();
-        if (published == null) {
-            if (!services.isEmpty()) publishServices();
-        } else if (services.isEmpty() && !published.isEmpty()) {
-            services.addAll(published);
-            for (HotelService service : services) nextServiceId = Math.max(nextServiceId, service.getId() + 1);
-        }
-    }
-
-    public static int iconFor(String name) {
+    private static int iconFor(String name) {
         String value = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
         if (value.contains("wifi")) return R.drawable.ic_wifi;
         if (value.contains("taxi") || value.contains("transfer")) return R.drawable.ic_taxi;

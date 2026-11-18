@@ -68,8 +68,7 @@ public class AdminReservationInfoFragment extends Fragment {
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
         rvServices.setLayoutManager(new LinearLayoutManager(requireContext(),
                 LinearLayoutManager.HORIZONTAL, false));
-        rvServices.setAdapter(new ExtraServiceAdapter(
-                ExtraServiceRepository.rowOf(com.example.hotelgo.data.AdminHotelRepository.getServices()), service ->
+        rvServices.setAdapter(new ExtraServiceAdapter(ExtraServiceRepository.getServices(), service ->
                 Toast.makeText(requireContext(), "Gestionando servicio: " + service.getName(),
                         Toast.LENGTH_SHORT).show()));
 

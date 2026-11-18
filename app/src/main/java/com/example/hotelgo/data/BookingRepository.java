@@ -124,14 +124,6 @@ public final class BookingRepository {
         return result;
     }
 
-    /** UID del cliente dueño de la reserva (solo el hotel lo conoce: sale del documento de Firestore); null si no hay. */
-    @Nullable
-    public static synchronized String clienteUidOf(String code) {
-        Booking booking = findByCode(code);
-        ReservaDto dto = booking != null ? documents.get(booking.getId()) : null;
-        return dto != null ? dto.getClienteUid() : null;
-    }
-
     /** Confirmar o cancelar desde el hotel: se ve al instante aquí y se guarda en Firestore para el cliente. */
     public static void setStatus(int id, String status) {
         ReservaDto dto;

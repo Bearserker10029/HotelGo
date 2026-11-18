@@ -89,41 +89,6 @@ public final class AdminNotifications {
         }
     }
 
-    /** Id fijo: un solo aviso de reservas pendientes que se actualiza con la cantidad (fuera de los demás rangos). */
-    private static final int PENDING_RESERVATIONS_ID = 5000;
-
-    /** Alerta: hay reservas de clientes esperando que el hotel las confirme. */
-    public static void notifyPendingReservations(Context context, int count) {
-        if (!hasPermission(context)) {
-            Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se muestra el aviso de reservas pendientes");
-            return;
-        }
-        createChannels(context);
-
-        Intent intent = new Intent(context, AdminActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, PENDING_RESERVATIONS_ID, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-
-        String text = count == 1 ? "Un cliente espera que confirmes su reserva."
-                : count + " clientes esperan que confirmes su reserva.";
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ALERTS)
-                .setSmallIcon(R.drawable.ic_bell)
-                .setContentTitle("Reserva por confirmar")
-                .setContentText(text)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true);
-
-        try {
-            NotificationManagerCompat.from(context).notify(PENDING_RESERVATIONS_ID, builder.build());
-        } catch (SecurityException e) {
-            Log.e(TAG, "Permiso revocado al publicar la notificación", e);
-        }
-    }
-
     /**
      * Alerta del asistente virtual: derivó una consulta que debe atender una persona (pago, queja, emergencia...).
      * Va por el canal de alertas (alta importancia) y reemplaza al aviso general de esa misma conversación.

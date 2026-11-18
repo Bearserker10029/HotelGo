@@ -151,26 +151,17 @@ public class CheckoutFragment extends Fragment {
         double minAmount = TaxiRepository.getMinAmount(hotel.getId());
         TextView subtitle = view.findViewById(R.id.tvTaxiBenefitSubtitle);
 
-        if (!TaxiRepository.hasLocation(hotel)) {
-            // Se avisa AHORA: después del checkout ya no se puede volver atrás para pedir el taxi
-            subtitle.setText("No disponible por ahora: este hotel aún no registra su ubicación.");
-            disableTaxiBenefit(view, switchTaxi);
-        } else if (total >= minAmount) {
+        if (total >= minAmount) {
             subtitle.setText("Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional.");
             view.findViewById(R.id.cardTaxiBenefit).setOnClickListener(v -> switchTaxi.toggle());
         } else {
             subtitle.setText("Disponible en reservas desde " + money(minAmount));
-            disableTaxiBenefit(view, switchTaxi);
+            switchTaxi.setEnabled(false);
+            switchTaxi.setChecked(false);
+            view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);
+            ((ImageView) view.findViewById(R.id.imgTaxiBenefit))
+                    .setColorFilter(ContextCompat.getColor(requireContext(), R.color.hg_gray));
         }
-    }
-
-    /** Tarjeta del taxi en gris y con el switch apagado: no se puede activar. */
-    private void disableTaxiBenefit(View view, SwitchMaterial switchTaxi) {
-        switchTaxi.setEnabled(false);
-        switchTaxi.setChecked(false);
-        view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);
-        ((ImageView) view.findViewById(R.id.imgTaxiBenefit))
-                .setColorFilter(ContextCompat.getColor(requireContext(), R.color.hg_gray));
     }
 
     private static String money(double amount) {

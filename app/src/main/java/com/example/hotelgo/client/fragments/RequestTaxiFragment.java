@@ -63,12 +63,6 @@ public class RequestTaxiFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         AirportAdapter finalAdapter = adapter;
         view.findViewById(R.id.btnConfirmTaxi).setOnClickListener(v -> {
-            if (!TaxiRepository.hasLocation(hotel)) {
-                // La API rechaza el pedido sin la dirección del hotel y sin su ubicación no hay destinos que calcular
-                Toast.makeText(requireContext(),
-                        "No se puede pedir el taxi: el hotel aún no registra su dirección y ubicación", Toast.LENGTH_LONG).show();
-                return;
-            }
             if (finalAdapter == null || scheduledAt == null) {
                 Toast.makeText(requireContext(), finalAdapter == null
                         ? "No se pueden calcular destinos: el hotel aún no registra su ubicación" : "Elige la fecha y hora del viaje", Toast.LENGTH_LONG).show();
