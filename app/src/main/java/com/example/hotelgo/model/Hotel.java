@@ -8,9 +8,7 @@ public class Hotel {
     private int reviews;
     private String address;
     private String description;
-    private transient int imageRes;
-    private String imageName;
-    private String imageUrl; // foto en S3; si falta o no carga se usa imageRes
+    private String imageUrl; // foto por URL https; si falta o no carga se muestra el degradado
     private double latitude;
     private double longitude;
     private boolean petsAllowed;
@@ -22,7 +20,7 @@ public class Hotel {
     private double taxiMinAmount;
 
     public Hotel(int id, String name, String city, float rating, int reviews, String address, String description,
-                 int imageRes, double latitude, double longitude) {
+                 double latitude, double longitude) {
         this.id = id;
         this.name = name;
         this.city = city;
@@ -30,7 +28,6 @@ public class Hotel {
         this.reviews = reviews;
         this.address = address;
         this.description = description;
-        this.imageRes = imageRes;
         this.latitude = latitude;
         this.longitude = longitude;
     }
@@ -42,12 +39,8 @@ public class Hotel {
     public int getReviews() { return reviews; }
     public String getAddress() { return address == null ? "" : address; }
     public String getDescription() { return description == null ? "" : description; }
-    public int getImageRes() { return imageRes; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-    public void setImageRes(int imageRes) { this.imageRes = imageRes; }
-    public String getImageName() { return imageName; }
-    public void setImageName(String imageName) { this.imageName = imageName; }
     public double getLatitude() { return latitude; }
     public double getLongitude() { return longitude; }
     public boolean isPetsAllowed() { return petsAllowed; }

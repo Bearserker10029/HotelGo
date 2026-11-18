@@ -32,9 +32,9 @@ public class ClientStatsRepositoryTest {
     @Before
     public void cargarHoteles() {
         HotelRepository.replaceAllForTest(Arrays.asList(
-                new Hotel(2, "Hotel Dos", "Cusco", 4.5f, 10, "", "", 0, -13.5, -71.9),
-                new Hotel(5, "Hotel Cinco", "Cusco", 4.5f, 10, "", "", 0, -13.5, -71.9),
-                new Hotel(8, "Hotel Ocho", "Lima", 4.5f, 10, "", "", 0, -12.1, -77.0)));
+                new Hotel(2, "Hotel Dos", "Cusco", 4.5f, 10, "", "", -13.5, -71.9),
+                new Hotel(5, "Hotel Cinco", "Cusco", 4.5f, 10, "", "", -13.5, -71.9),
+                new Hotel(8, "Hotel Ocho", "Lima", 4.5f, 10, "", "", -12.1, -77.0)));
     }
 
     @After

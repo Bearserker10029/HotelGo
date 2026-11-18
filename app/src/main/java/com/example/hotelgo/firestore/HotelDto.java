@@ -14,8 +14,7 @@ public class HotelDto {
     private int resenas;
     private String direccion;
     private String descripcion;
-    private String imagen;
-    /** Foto del hotel en S3 (https). Si falta o no carga, se usa el recurso local `imagen`. */
+    /** Foto del hotel por URL https. Si falta o no carga, se muestra el degradado. */
     private String imagenUrl;
     private double latitud;
     private double longitud;
@@ -52,8 +51,6 @@ public class HotelDto {
     public void setDireccion(String v) { direccion = v; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String v) { descripcion = v; }
-    public String getImagen() { return imagen; }
-    public void setImagen(String v) { imagen = v; }
     public String getImagenUrl() { return imagenUrl; }
     public void setImagenUrl(String v) { imagenUrl = v; }
     public double getLatitud() { return latitud; }

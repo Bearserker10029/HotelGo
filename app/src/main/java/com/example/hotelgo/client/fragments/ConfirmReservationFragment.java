@@ -82,7 +82,7 @@ public class ConfirmReservationFragment extends Fragment {
         }
 
         ImageView photo = view.findViewById(R.id.imgConfirmHotel);
-        ImageLoader.show(photo, hotel.getImageUrl(), hotel.getImageRes());
+        ImageLoader.show(photo, hotel.getImageUrl());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmRoom)).setText(room.getName());

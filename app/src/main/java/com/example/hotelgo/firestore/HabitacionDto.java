@@ -13,7 +13,6 @@ public class HabitacionDto {
     private long actualizadoEn;
     private int hotelId;
     /** Nombre del recurso local de la foto y su copia en S3 (https). */
-    private String imagen;
     private String imagenUrl;
 
     public HabitacionDto() {
@@ -46,8 +45,6 @@ public class HabitacionDto {
     public int getHotelId() { return hotelId; }
     public void setHotelId(int hotelId) { this.hotelId = hotelId; }
 
-    public String getImagen() { return imagen; }
-    public void setImagen(String imagen) { this.imagen = imagen; }
     public String getImagenUrl() { return imagenUrl; }
     public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
 }

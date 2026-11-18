@@ -57,7 +57,7 @@ public class HotelDetailFragment extends Fragment {
             Navigation.findNavController(view).navigateUp();
             return;
         }
-        ImageLoader.show((ImageView) view.findViewById(R.id.imgHotelHero), hotel.getImageUrl(), hotel.getImageRes(), ImageLoader.MAX_PX_GRANDE);
+        ImageLoader.show((ImageView) view.findViewById(R.id.imgHotelHero), hotel.getImageUrl(), ImageLoader.MAX_PX_GRANDE);
         ((TextView) view.findViewById(R.id.tvDetailName)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvDetailRating)).setText(String.format(Locale.US, "%.1f", hotel.getRating()));
         ((TextView) view.findViewById(R.id.tvDetailReviews)).setText("(" + hotel.getReviews() + " reseñas)");

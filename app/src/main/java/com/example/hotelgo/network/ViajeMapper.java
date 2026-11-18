@@ -46,7 +46,7 @@ public final class ViajeMapper {
         String hotelDireccion = dto.hotelDireccion != null ? dto.hotelDireccion : "";
         double origLat = dto.origenLatitud != null ? dto.origenLatitud : -13.5147;
         double origLng = dto.origenLongitud != null ? dto.origenLongitud : -71.9754;
-        Hotel hotel = new Hotel(0, hotelNombre, "", 0f, 0, hotelDireccion, "", 0, origLat, origLng);
+        Hotel hotel = new Hotel(0, hotelNombre, "", 0f, 0, hotelDireccion, "", origLat, origLng);
 
         String aeroNombre = dto.aeropuerto != null && !dto.aeropuerto.isEmpty() ? dto.aeropuerto : "Aeropuerto";
         String distanciaTexto = "Traslado al aeropuerto";

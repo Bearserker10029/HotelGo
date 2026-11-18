@@ -75,7 +75,7 @@ public class CheckoutFragment extends Fragment {
         }
 
         ImageView photo = view.findViewById(R.id.imgCheckoutHotel);
-        ImageLoader.show(photo, hotel.getImageUrl(), hotel.getImageRes());
+        ImageLoader.show(photo, hotel.getImageUrl());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());

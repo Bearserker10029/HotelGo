@@ -56,7 +56,7 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
             holder.photo.setImageResource(R.drawable.bg_photo_rounded_sm);
             holder.hotelName.setText("Hotel no disponible");
         } else {
-            ImageLoader.show(holder.photo, hotel.getImageUrl(), hotel.getImageRes());
+            ImageLoader.show(holder.photo, hotel.getImageUrl());
             holder.hotelName.setText(hotel.getName());
         }
         holder.guests.setText(reservation.getDateRange() + " • " + reservation.getGuests());

@@ -40,7 +40,7 @@ public class RoomPreviewAdapter extends RecyclerView.Adapter<RoomPreviewAdapter.
     @Override
     public void onBindViewHolder(@NonNull PreviewViewHolder holder, int position) {
         Room room = rooms.get(position);
-        ImageLoader.show(holder.photo, room.getImageUrl(), room.getImageRes());
+        ImageLoader.show(holder.photo, room.getImageUrl());
         holder.name.setText(room.getName());
         holder.price.setText(String.format(Locale.US, "S/ %,.2f", room.getPricePerNight()));
         

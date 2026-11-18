@@ -21,7 +21,7 @@ public class ViajeMapperTest {
 
     @Before
     public void setUp() {
-        Hotel hotel = new Hotel(1, "Kuntur Wasi Boutique", "Cusco", 4.8f, 10, "Calle Palacio 123", "desc", 0, -13.5147, -71.9754);
+        Hotel hotel = new Hotel(1, "Kuntur Wasi Boutique", "Cusco", 4.8f, 10, "Calle Palacio 123", "desc", -13.5147, -71.9754);
         Airport aeropuerto = new Airport(1, "Aeropuerto Internacional Alejandro Velasco Astete", "CUZ", "5 km");
         servicio = new TaxiService("TX-2026-0001", hotel, aeropuerto);
     }

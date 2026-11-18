@@ -85,7 +85,7 @@ public class ReservaEntreRolesTest {
     }
 
     private static com.example.hotelgo.model.Hotel hotelDePrueba() {
-        return new com.example.hotelgo.model.Hotel(7, "Hotel Siete", "Cusco", 4.5f, 1, "", "", 0, -13.5, -71.9);
+        return new com.example.hotelgo.model.Hotel(7, "Hotel Siete", "Cusco", 4.5f, 1, "", "", -13.5, -71.9);
     }
 
     @Test

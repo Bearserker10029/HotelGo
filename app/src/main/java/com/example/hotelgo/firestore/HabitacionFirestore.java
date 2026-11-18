@@ -33,8 +33,7 @@ public final class HabitacionFirestore {
         dto.setNinos(room.getNinos());
         dto.setArea(room.getArea());
         dto.setHotelId(room.getHotelId());
-        // Se conservan las fotos: set() reemplaza el documento entero y sin esto se borraban las de S3
-        dto.setImagen(room.getImageName());
+        // Se conserva la foto: set() reemplaza el documento entero y sin esto se borraba la URL
         dto.setImagenUrl(room.getImageUrl());
         dto.setActualizadoEn(System.currentTimeMillis());
 

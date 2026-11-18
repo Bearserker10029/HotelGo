@@ -54,7 +54,7 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         Hotel hotel = hotels.get(position);
         holder.name.setText(hotel.getName());
         holder.rating.setText(String.format(Locale.US, "%.1f", hotel.getRating()));
-        ImageLoader.show(holder.image, hotel.getImageUrl(), hotel.getImageRes(), ImageLoader.MAX_PX_GRANDE);
+        ImageLoader.show(holder.image, hotel.getImageUrl(), ImageLoader.MAX_PX_GRANDE);
         if (holder.address != null) holder.address.setText(hotel.getAddress());
         if (holder.priceRange != null) {
             holder.priceRange.setText(HotelDetailFragment.priceRange(RoomRepository.getRooms(hotel.getId())));

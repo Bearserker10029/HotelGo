@@ -26,12 +26,12 @@ public final class HotelRepository {
         Hotel[] cached = StorageHelper.leerJsonInterno(appContext, FILE, Hotel[].class);
         if (cached != null) {
             for (Hotel hotel : cached) {
-                hotel.setImageRes(resolveImage(hotel.getImageName()));
                 hotels.add(hotel);
             }
         }
         FirebaseFirestore.getInstance().collection("hoteles").addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) return;
+            com.example.hotelgo.util.FotosSemilla.hoteles(snapshot); // TEMPORAL
             List<Hotel> remote = new ArrayList<>();
             for (HotelDto dto : snapshot.toObjects(HotelDto.class)) remote.add(fromDto(dto));
             synchronized (HotelRepository.class) {
@@ -56,9 +56,8 @@ public final class HotelRepository {
 
     private static Hotel fromDto(HotelDto dto) {
         Hotel hotel = new Hotel(dto.getId(), dto.getNombre(), dto.getCiudad(), (float) dto.getValoracion(),
-                dto.getResenas(), dto.getDireccion(), dto.getDescripcion(), resolveImage(dto.getImagen()),
+                dto.getResenas(), dto.getDireccion(), dto.getDescripcion(),
                 dto.getLatitud(), dto.getLongitud());
-        hotel.setImageName(dto.getImagen());
         hotel.setImageUrl(dto.getImagenUrl());
         hotel.setPetsAllowed(dto.isAdmiteMascotas());
         hotel.setChildrenAllowed(dto.isAdmiteNinos());
@@ -68,11 +67,6 @@ public final class HotelRepository {
         hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
         return hotel;
-    }
-
-    private static int resolveImage(String name) {
-        if (appContext == null || name == null || name.trim().isEmpty()) return 0;
-        return appContext.getResources().getIdentifier(name, "drawable", appContext.getPackageName());
     }
 
     public static synchronized List<Hotel> getFeatured() {

@@ -35,11 +35,11 @@ public final class ImageLoader {
     }
 
     /**
-     * Muestra una foto en la nube con respaldo local: pone al instante el recurso {@code localRes} (o un fondo si es 0)
-     * y, si hay URL, la descarga y la reemplaza. Si la URL falla (sin internet, 403...) se queda la foto local.
+     * Muestra la foto de un hotel o habitación: pone al instante el degradado y, si hay URL, la descarga y la
+     * reemplaza. Si no hay URL o falla (sin internet, 403...) se queda el degradado.
      */
-    public static void show(ImageView view, @Nullable String url, @DrawableRes int localRes, int maxPx) {
-        int fallback = localRes != 0 ? localRes : com.example.hotelgo.R.drawable.bg_photo_rounded_sm;
+    public static void show(ImageView view, @Nullable String url, int maxPx) {
+        int fallback = com.example.hotelgo.R.drawable.bg_photo_rounded_sm;
         if (url == null || url.isEmpty()) {
             view.setTag(null); // cancela una descarga pendiente de otra foto si la vista se reutiliza
             view.setImageResource(fallback);
@@ -48,8 +48,8 @@ public final class ImageLoader {
         load(view, url, fallback, maxPx);
     }
 
-    public static void show(ImageView view, @Nullable String url, @DrawableRes int localRes) {
-        show(view, url, localRes, MAX_PX);
+    public static void show(ImageView view, @Nullable String url) {
+        show(view, url, MAX_PX);
     }
 
     public static void load(ImageView view, @Nullable String source, @DrawableRes int placeholder, int maxPx) {

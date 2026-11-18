@@ -17,9 +17,7 @@ public class Room {
     private double pricePerNight;
     private int guests;
     private String beds;
-    private int imageRes;
-    private String imageName; // nombre del recurso local de la foto
-    private String imageUrl;  // foto en S3; si falta o no carga se usa imageRes
+    private String imageUrl;  // foto por URL https; si falta o no carga se muestra el degradado
 
     // Constructor sin args para la deserialización con Gson (caché local Lab 5)
     private Room() {
@@ -41,16 +39,6 @@ public class Room {
         this.area = area;
     }
 
-    // Client constructor
-    public Room(int id, String name, double pricePerNight, int guests, String beds, int imageRes) {
-        this.id = id;
-        this.name = name;
-        this.pricePerNight = pricePerNight;
-        this.guests = guests;
-        this.beds = beds;
-        this.imageRes = imageRes;
-    }
-
     public String getNumero() { return numero; }
     public String getTipo() { return tipo; }
     public String getPrecio() { return precio; }
@@ -61,13 +49,12 @@ public class Room {
     public int getArea() { return area; }
     public int getHotelId() { return hotelId; }
     public void setHotelId(int hotelId) { this.hotelId = hotelId; }
-    public void setClientData(int id, String name, double price, int guests, String beds, int imageRes) {
+    public void setClientData(int id, String name, double price, int guests, String beds) {
         this.id = id;
         this.name = name;
         this.pricePerNight = price;
         this.guests = guests;
         this.beds = beds;
-        this.imageRes = imageRes;
     }
 
     /** Ej. "2 adultos y 1 niño". */
@@ -82,10 +69,6 @@ public class Room {
     public double getPricePerNight() { return pricePerNight; }
     public int getGuests() { return guests; }
     public String getBeds() { return beds; }
-    public int getImageRes() { return imageRes; }
-    public void setImageRes(int imageRes) { this.imageRes = imageRes; }
-    public String getImageName() { return imageName; }
-    public void setImageName(String imageName) { this.imageName = imageName; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }
