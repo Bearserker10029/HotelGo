@@ -214,6 +214,8 @@ public class AdminActivity extends AppCompatActivity {
 
     /** Los hoteles llegan de Firestore después de abrir: recién ahí puede conocerse el id del hotel. */
     private final Runnable onHotelsChanged = this::onHotelKnown;
+    /** usuarios/{id} de este admin si su documento aún no tiene hotelAsignadoId (0 = nada por migrar). */
+    private int usuarioIdPorMigrar;
 
     /**
      * cuentas/{uid}.usuarioId → usuarios/{id}.hotelAsignado: el hotel que el superadmin le asignó. Antes se
@@ -245,6 +247,10 @@ public class AdminActivity extends AppCompatActivity {
                             // para que un admin no pueda auto-asignarse el hotel de otro.
                             AdminSession.saveAssignedHotelName(AdminActivity.this, admin.getHotelAsignado());
                             AdminHotelRepository.setAssignedHotelName(admin.getHotelAsignado());
+                            // Sin hotelAsignadoId las reglas rechazan servicios, habitaciones y fotos de este
+                            // hotel: en cuanto se conozca el hotel se completa el id (las reglas solo lo permiten
+                            // con el hotel cuyo nombre coincide con el asignado por el superadmin)
+                            usuarioIdPorMigrar = admin.getId();
                         }
                         onHotelKnown();
                     }
@@ -262,6 +268,12 @@ public class AdminActivity extends AppCompatActivity {
         if (hotel == null) return;
         if (AdminSession.getHotelId(this, 0) != hotel.getId()) {
             AdminSession.saveSession(this, hotel.getName(), hotel.getId());
+        }
+        if (usuarioIdPorMigrar > 0) {
+            com.example.hotelgo.firestore.UsuarioFirestore.migrarHotelId(usuarioIdPorMigrar, hotel.getId());
+            AdminHotelRepository.setAssignedHotelId(hotel.getId());
+            AdminSession.saveAssignedHotelId(this, hotel.getId());
+            usuarioIdPorMigrar = 0;
         }
         BookingRepository.addListener(alCambiarReservas);
         RoomRepository.listenOccupancy(hotel.getId());

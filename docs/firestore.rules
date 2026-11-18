@@ -205,7 +205,16 @@ service cloud.firestore {
       allow create, delete: if esSuperadmin();
       allow update: if esSuperadmin()
         || (sesion() && resource.data.correo == request.auth.token.email
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claveTemporal']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claveTemporal']))
+        // Migración: un admin de antes de hotelAsignadoId (el campo falta o es 0) puede COMPLETAR su propio id,
+        // pero solo con el hotel cuyo nombre es el que el superadmin le asignó (hotelAsignado). Así no se puede
+        // auto-asignar el hotel de otro, y los servicios, habitaciones y fotos de su hotel dejan de rechazarse
+        // mientras el superadmin no abra "Usuarios".
+        || (sesion() && resource.data.correo == request.auth.token.email
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hotelAsignadoId'])
+            && resource.data.get('hotelAsignadoId', 0) == 0
+            && get(/databases/$(database)/documents/hoteles/$(string(request.resource.data.hotelAsignadoId))).data.nombre
+               == resource.data.hotelAsignado);
     }
 
     // Notificaciones del cliente: cada una pertenece a quien la recibió (campo "uid"); nadie las edita ni
