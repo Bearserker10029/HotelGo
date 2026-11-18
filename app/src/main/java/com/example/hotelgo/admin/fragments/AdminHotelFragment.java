@@ -18,6 +18,8 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.MenuRowAdapter;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.data.BookingRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.HotelServiceRepository;
 import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.HotelService;
@@ -31,6 +33,8 @@ import java.util.Locale;
 /** Pestaña "Mi hotel": acceso a la información del hotel y a la operación diaria. */
 public class AdminHotelFragment extends Fragment {
 
+    private final Runnable alCambiarDatos = this::pintar;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -41,6 +45,28 @@ public class AdminHotelFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        pintar();
+        // Los servicios y el hotel llegan de Firestore después de abrir la pantalla
+        HotelServiceRepository.addListener(alCambiarDatos);
+        HotelRepository.addListener(alCambiarDatos);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        AdminHotelRepository.migrarServiciosLocales(); // sube a Firestore los servicios que solo estaban en el celular
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        HotelServiceRepository.removeListener(alCambiarDatos);
+        HotelRepository.removeListener(alCambiarDatos);
+    }
+
+    private void pintar() {
+        View view = getView();
+        if (view == null || !isAdded()) return;
 
         Hotel hotel = AdminHotelRepository.getHotel();
         ((TextView) view.findViewById(R.id.tvAdminHotelName)).setText(hotel != null ? hotel.getName() : "Sin hotel asignado");
@@ -50,15 +76,21 @@ public class AdminHotelFragment extends Fragment {
 
         NavController nav = NavHostFragment.findNavController(this);
 
+        List<HotelService> servicios = AdminHotelRepository.getServices();
         int paidServices = 0;
-        for (HotelService s : AdminHotelRepository.getServices()) {
+        for (HotelService s : servicios) {
             if (s.isPaid()) paidServices++;
         }
 
+        String descripcion = hotel != null ? hotel.getDescription().trim() : "";
         bindMenu(view, R.id.rvInfoRows, Arrays.asList(
+                new MenuRow(R.drawable.ic_description_24, "Descripción del hotel",
+                        descripcion.isEmpty() ? "Aún no tiene descripción: los clientes no la verán"
+                                : descripcion, 0,
+                        () -> nav.navigate(R.id.adminDescriptionFragment)),
                 // Servicios y su reporte de ingresos son las dos pestañas de un mismo destino
                 new MenuRow(R.drawable.ic_gift, "Servicios",
-                        AdminHotelRepository.getServices().size() + " servicios • " + paidServices + " con costo • Reportes", 0,
+                        servicios.size() + " servicios • " + paidServices + " con costo • Reportes", 0,
                         // FIX: navegación por id de destino (robusta desde el ViewPager2)
                         () -> nav.navigate(R.id.adminServicesHostFragment)),
                 new MenuRow(R.drawable.ic_person, "Políticas y accesibilidad",

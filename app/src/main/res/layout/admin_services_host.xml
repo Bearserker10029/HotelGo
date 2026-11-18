@@ -6,6 +6,8 @@
     android:background="@color/hg_bg"
     android:orientation="vertical">
 
+    <include layout="@layout/view_top_bar" />
+
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabsServices"
         android:layout_width="match_parent"

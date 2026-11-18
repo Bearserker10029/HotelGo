@@ -51,36 +51,7 @@ public class PaymentMethodsFragment extends Fragment {
         empty.setVisibility(PaymentRepository.getMethods().isEmpty() ? View.VISIBLE : View.GONE);
     }
     private void showAddCard() {
-        LinearLayout fields = new LinearLayout(requireContext());
-        fields.setOrientation(LinearLayout.VERTICAL);
-        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
-        fields.setPadding(padding, 0, padding, 0);
-        EditText number = field("Número de tarjeta", InputType.TYPE_CLASS_NUMBER);
-        EditText expiry = field("Vencimiento (MM/AA)", InputType.TYPE_CLASS_NUMBER);
-        CardExpiryFormatter.attach(expiry); // la "/" aparece sola al escribir el mes
-        EditText cvv = field("CVV", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        fields.addView(number);
-        fields.addView(expiry);
-        fields.addView(cvv);
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Nueva tarjeta")
-                .setMessage("Es una simulación. Solo guardaremos la marca y los últimos 4 dígitos.")
-                .setView(fields)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Guardar", (dialog, which) -> {
-                    String digits = number.getText().toString().replaceAll("\\D", "");
-                    if (digits.length() < 12 || digits.length() > 19) {
-                        Toast.makeText(requireContext(), "Revisa el número de tarjeta", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    String expiryError = CardExpiryFormatter.validate(expiry.getText().toString(), YearMonth.now());
-                    if (expiryError != null) {
-                        Toast.makeText(requireContext(), expiryError, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    PaymentRepository.add(digits);
-                    render();
-                }).show();
+        com.example.hotelgo.client.AddCardDialog.show(requireContext(), method -> render());
     }
     private EditText field(String hint, int inputType) {
         EditText field = new EditText(requireContext());

@@ -11,7 +11,7 @@ public final class AmenityRepository {
     private AmenityRepository() {}
     public static List<Amenity> getForHotel(int hotelId) {
         List<Amenity> amenities = new ArrayList<>();
-        for (HotelService service : AdminHotelRepository.getServices()) {
+        for (HotelService service : HotelServiceRepository.getForHotel(hotelId)) {
             amenities.add(new Amenity(service.getName() + (service.isPaid() ? " · Adicional" : " · Gratis"),
                     service.getIconRes()));
         }

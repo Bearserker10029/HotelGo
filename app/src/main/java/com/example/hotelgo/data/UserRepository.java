@@ -96,8 +96,15 @@ public class UserRepository {
     /** Crear: nuevo administrador con el siguiente id libre. */
     public static synchronized User createAdmin(Context context, String nombre, String email,
                                                 String hotel, boolean activo) {
+        return createAdmin(context, nombre, email, hotel, activo, false);
+    }
+
+    /** Crear con contraseña temporal: {@code claveTemporal} true obliga a recordarle al admin que la cambie. */
+    public static synchronized User createAdmin(Context context, String nombre, String email,
+                                                String hotel, boolean activo, boolean claveTemporal) {
         int id = nextId();
         User admin = new User(id, nombre, email, User.ROL_ADMIN, activo, hotel, hoy(), "Nunca");
+        admin.setClaveTemporal(claveTemporal);
         usuarios.add(admin);
         guardarCambiosAdmin(context, admin);
         return admin;
@@ -142,9 +149,11 @@ public class UserRepository {
             if (eliminados.contains(dto.getId())) continue;
             User local = findByIdOrNull(dto.getId());
             if (local == null) {
-                usuarios.add(new User(dto.getId(), dto.getNombre(), dto.getCorreo(), User.ROL_ADMIN, dto.isActivo(),
+                User nuevo = new User(dto.getId(), dto.getNombre(), dto.getCorreo(), User.ROL_ADMIN, dto.isActivo(),
                         dto.getHotelAsignado(), dto.getFechaRegistro() != null ? dto.getFechaRegistro() : hoy(),
-                        dto.getUltimoLogin() != null ? dto.getUltimoLogin() : "Nunca"));
+                        dto.getUltimoLogin() != null ? dto.getUltimoLogin() : "Nunca");
+                nuevo.setClaveTemporal(dto.isClaveTemporal());
+                usuarios.add(nuevo);
                 cambio = true;
             } else if (User.ROL_ADMIN.equals(local.getRol())) {
                 cambio |= !same(local.getNombre(), dto.getNombre()) || !same(local.getEmail(), dto.getCorreo())
@@ -153,6 +162,7 @@ public class UserRepository {
                 local.setEmail(dto.getCorreo());
                 local.setHotelAsignado(dto.getHotelAsignado());
                 local.setActivo(dto.isActivo());
+                local.setClaveTemporal(dto.isClaveTemporal());
             }
         }
         if (cambio) persistAdmins();
@@ -208,9 +218,59 @@ public class UserRepository {
         return libres;
     }
 
+    // ---------------- Clientes y taxistas reales (no se guardan en el JSON: se leen cada vez) ----------------
+
+    private static final int ID_CLIENTES = 1_000_000;
+    private static final int ID_TAXISTAS = 2_000_000;
+
+    /** Reemplaza los clientes de la lista por las cuentas de Firestore (rol cliente). */
+    public static synchronized boolean syncClientes(List<com.example.hotelgo.firestore.CuentaDto> cuentas) {
+        usuarios.removeIf(u -> User.ROL_CLIENTE.equals(u.getRol()));
+        int n = 0;
+        for (com.example.hotelgo.firestore.CuentaDto c : cuentas) {
+            String nombre = c.getNombre() != null && !c.getNombre().trim().isEmpty() ? c.getNombre().trim()
+                    : (c.getCorreo() != null ? c.getCorreo() : "Cliente");
+            User u = new User(ID_CLIENTES + n++, nombre, c.getCorreo() != null ? c.getCorreo() : "",
+                    User.ROL_CLIENTE, c.estaActiva(), null,
+                    c.getCreadaEn() > 0 ? fechaPeru(c.getCreadaEn()) : "—", "—");
+            u.setUid(c.getUid());
+            usuarios.add(u);
+        }
+        return true;
+    }
+
+    /** Reemplaza los taxistas de la lista por los que devuelve la API (HABILITADO = activo). */
+    public static synchronized boolean syncTaxistas(List<com.example.hotelgo.network.dto.TaxistaDto> taxistas) {
+        usuarios.removeIf(u -> User.ROL_TAXISTA.equals(u.getRol()));
+        for (com.example.hotelgo.network.dto.TaxistaDto t : taxistas) {
+            if (t.id == null) continue;
+            String nombre = ((t.nombres != null ? t.nombres : "") + " " + (t.apellidos != null ? t.apellidos : "")).trim();
+            boolean activo = Boolean.TRUE.equals(t.habilitado) || "HABILITADO".equalsIgnoreCase(t.estado);
+            User u = new User((int) (ID_TAXISTAS + t.id), nombre.isEmpty() ? "Taxista" : nombre,
+                    t.correoElectronico != null ? t.correoElectronico : "", User.ROL_TAXISTA, activo, null,
+                    "PENDIENTE".equalsIgnoreCase(t.estado) ? "Pendiente de aprobación" : "—", "—");
+            u.setTaxistaId(t.id);
+            usuarios.add(u);
+        }
+        return true;
+    }
+
+    /** Solo cambia el estado en la lista local (después de que Firestore o la API confirmaron el cambio). */
+    public static synchronized void setActivoLocal(User user, boolean activo) {
+        user.setActivo(activo);
+    }
+
+    private static String fechaPeru(long millis) {
+        SimpleDateFormat formato = new SimpleDateFormat("dd MMM yyyy", new Locale("es", "PE"));
+        formato.setTimeZone(TimeZone.getTimeZone("America/Lima"));
+        return formato.format(new Date(millis));
+    }
+
     private static int nextId() {
         int max = 0;
-        for (User u : usuarios) max = Math.max(max, u.getId());
+        for (User u : usuarios) {
+            if (User.ROL_ADMIN.equals(u.getRol())) max = Math.max(max, u.getId());
+        }
         for (int id : eliminados) max = Math.max(max, id); // no se reutiliza el id de un eliminado
         return max + 1;
     }

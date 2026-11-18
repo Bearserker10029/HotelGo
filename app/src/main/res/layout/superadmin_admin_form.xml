@@ -93,6 +93,51 @@
                     android:inputType="textEmailAddress" />
             </LinearLayout>
 
+            <!-- Contraseña temporal (solo al crear): se muestra para enviarla al admin por correo -->
+            <LinearLayout
+                android:id="@+id/layoutPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/HgFieldLabel"
+                    android:layout_marginTop="20dp"
+                    android:text="CONTRASEÑA TEMPORAL" />
+
+                <LinearLayout style="@style/HgFieldBox">
+
+                    <ImageView
+                        style="@style/HgFieldIcon"
+                        android:contentDescription="Contraseña"
+                        android:src="@drawable/ic_mail" />
+
+                    <EditText
+                        android:id="@+id/etAdminPassword"
+                        style="@style/HgFieldInput"
+                        android:hint="Contraseña temporal"
+                        android:inputType="textVisiblePassword" />
+
+                    <TextView
+                        android:id="@+id/btnGeneratePassword"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="8dp"
+                        android:text="Generar"
+                        android:textColor="@color/hg_gold_dark"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Mínimo 8 caracteres, con mayúscula, minúscula y número. Se enviará al administrador con el aviso de cambiarla a la brevedad."
+                    android:textColor="@color/hg_gray"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
             <!-- Hotel asignado -->
             <TextView
                 style="@style/HgFieldLabel"

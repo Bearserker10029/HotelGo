@@ -85,6 +85,8 @@ public final class ReservationRepository {
         void onCreated(Reservation reservation);
         /** Otro cliente ya tiene la habitación alguna de esas noches. */
         void onRoomTaken();
+        /** El hotel puso la habitación en mantenimiento: ya no se puede reservar. */
+        default void onRoomInMaintenance() { onRoomTaken(); }
         /** Sin red o sin permiso: no se pudo comprobar la disponibilidad, no se creó nada. */
         void onError(Exception e);
     }
@@ -116,7 +118,12 @@ public final class ReservationRepository {
 
     private static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
                                double total, List<String> services, CreateCallback callback, int attempt) {
-        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.CONFIRMED,
+        if (RoomRepository.isInMaintenance(hotelId, roomId)) {
+            callback.onRoomInMaintenance();
+            return;
+        }
+        // Nace pendiente: el administrador del hotel la confirma (y entonces se avisa al cliente)
+        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.PENDING,
                 checkIn, checkOut, newCode());
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);

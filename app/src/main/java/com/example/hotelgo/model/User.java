@@ -42,4 +42,17 @@ public class User {
     }
     public String getFechaRegistro() { return fechaRegistro; }
     public String getUltimoLogin() { return ultimoLogin; }
+
+    /** Clientes: uid de Firebase (cuentas/{uid}). Taxistas: id en la web. Solo se llena para esos roles. */
+    private String uid;
+    private long taxistaId;
+    public String getUid() { return uid; }
+    public void setUid(String uid) { this.uid = uid; }
+    public long getTaxistaId() { return taxistaId; }
+    public void setTaxistaId(long taxistaId) { this.taxistaId = taxistaId; }
+
+    /** true mientras el administrador no cambie la contraseña temporal que le asignó el superadmin. */
+    private boolean claveTemporal;
+    public boolean isClaveTemporal() { return claveTemporal; }
+    public void setClaveTemporal(boolean claveTemporal) { this.claveTemporal = claveTemporal; }
 }

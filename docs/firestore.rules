@@ -7,27 +7,48 @@ service cloud.firestore {
     function rol() {
       return get(/databases/$(database)/documents/cuentas/$(request.auth.uid)).data.rol;
     }
-    // Admin de hotel o superadmin (el rol sale de cuentas/{uid}, que nadie puede editar)
+    // Admin de hotel o superadmin (el rol sale de cuentas/{uid}, que nadie puede editar a su gusto)
     function esStaff() {
       return sesion() && exists(/databases/$(database)/documents/cuentas/$(request.auth.uid))
              && rol() in ['admin', 'superadmin'];
     }
+    function esSuperadmin() {
+      return sesion() && exists(/databases/$(database)/documents/cuentas/$(request.auth.uid))
+             && rol() == 'superadmin';
+    }
     function esDueno() { return sesion() && resource.data.clienteUid == request.auth.uid; }
+    function correosSuperadmin() {
+      return ['usuario10@example.com', 'usuario5@example.com', 'usuario9@example.com'];
+    }
 
-    // Rol de cada cuenta: solo el dueño la lee, y al crearla no puede ponerse un rol que no le toca
+    // Rol de cada cuenta.
+    // - Lectura: su dueño y el superadmin (lista de usuarios).
+    // - Creación: el rol "admin" exige que el superadmin haya creado un usuario con ese correo.
+    // - Actualización: el superadmin activa/suspende (solo "activo"); y la propia cuenta puede ascender a
+    //   admin o superadmin si su correo corresponde (cuando el superadmin la dio de alta después del primer ingreso).
     match /cuentas/{uid} {
-      allow read: if sesion() && request.auth.uid == uid;
+      allow read: if sesion() && (request.auth.uid == uid || esSuperadmin());
       allow create: if sesion() && request.auth.uid == uid
         && (request.resource.data.rol in ['cliente', 'taxista']
             || (request.resource.data.rol == 'admin'
                 && get(/databases/$(database)/documents/usuarios/$(string(request.resource.data.usuarioId))).data.correo
                    == request.auth.token.email)
             || (request.resource.data.rol == 'superadmin'
-                && request.auth.token.email in ['usuario10@example.com', 'usuario5@example.com', 'usuario9@example.com']));
-      allow update, delete: if false;
+                && request.auth.token.email in correosSuperadmin()));
+      allow update: if
+        (esSuperadmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo']))
+        || (sesion() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'usuarioId'])
+          && ((request.resource.data.rol == 'admin'
+                && get(/databases/$(database)/documents/usuarios/$(string(request.resource.data.usuarioId))).data.correo
+                   == request.auth.token.email)
+              || (request.resource.data.rol == 'superadmin'
+                && request.auth.token.email in correosSuperadmin())));
+      allow delete: if false;
     }
 
-    // Noches ocupadas de cada habitación. CAMBIO: el admin/superadmin también puede liberarlas al cancelar
+    // Noches ocupadas de cada habitación: las crea la reserva y las libera el cliente o el hotel al cancelar
     match /ocupacion/{id} {
       allow read: if sesion();
       allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
@@ -35,9 +56,8 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // CAMBIO: el cliente solo ve y edita SUS reservas (plan: "un cliente solo podrá acceder a sus propias
-    // reservas"); el hotel y el superadmin ven todas. resource == null: la transacción de la app comprueba que
-    // el código no exista antes de crearla.
+    // Reservas: el cliente solo ve y edita las SUYAS; el hotel y el superadmin ven y confirman todas.
+    // (resource == null: la transacción de la app comprueba que el código no exista antes de crearla)
     match /reservas/{id} {
       allow read: if sesion() && (resource == null || resource.data.clienteUid == request.auth.uid || esStaff());
       allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
@@ -45,7 +65,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // CAMBIO: el checkout (pago) lo crea el cliente; solo él y el hotel lo leen; solo el hotel registra el cobro
+    // Checkout (pago): lo crea el cliente; solo él y el hotel lo leen; solo el hotel registra el cobro
     match /checkouts/{id} {
       allow read: if sesion() && (resource == null || resource.data.clienteUid == request.auth.uid || esStaff());
       allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
@@ -53,7 +73,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Chat cliente ↔ hotel (sin cambios: los chats antiguos no tienen clienteUid; cerrar en una segunda etapa)
+    // Chat cliente ↔ hotel (pendiente cerrarlo por reserva en una segunda etapa)
     match /chats/{codigo} {
       allow read, write: if sesion();
       match /mensajes/{id} {
@@ -61,12 +81,31 @@ service cloud.firestore {
       }
     }
 
-    // Resto de colecciones: solo usuarios que iniciaron sesión
+    // Catálogo: lo lee cualquier sesión; solo el admin de hotel o el superadmin lo escriben
+    match /hoteles/{id}        { allow read: if sesion(); allow write: if esStaff(); }
+    match /habitaciones/{id}   { allow read: if sesion(); allow write: if esStaff(); }
+    match /servicios/{id}      { allow read: if sesion(); allow write: if esStaff(); }
+
+    // Administradores de hotel: los crea y edita el superadmin. La lectura queda abierta a cualquier sesión
+    // porque el login busca por correo si ese correo es de un admin. El propio admin solo puede apagar su
+    // aviso de "contraseña temporal" (campo claveTemporal).
+    match /usuarios/{id} {
+      allow read: if sesion();
+      allow create, delete: if esSuperadmin();
+      allow update: if esSuperadmin()
+        || (sesion() && resource.data.correo == request.auth.token.email
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claveTemporal']));
+    }
+
+    // Logs: cualquier rol registra sus acciones; solo el superadmin los lee; nadie los edita ni borra
+    match /logs/{id} {
+      allow create: if sesion();
+      allow read: if esSuperadmin();
+      allow update, delete: if false;
+    }
+
+    // Resto: solo usuarios que iniciaron sesión
     match /notificaciones/{id} { allow read, write: if sesion(); }
-    match /habitaciones/{id}   { allow read, write: if sesion(); }
     match /viajes/{id}         { allow read, write: if sesion(); }
-    match /hoteles/{id}        { allow read, write: if sesion(); }
-    match /usuarios/{id}       { allow read, write: if sesion(); }
-    match /logs/{id}           { allow read, write: if sesion(); }
   }
 }

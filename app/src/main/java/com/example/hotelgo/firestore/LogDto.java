@@ -8,6 +8,7 @@ public class LogDto {
     private String tipo;   // SuperadminLog.TYPE_*
     private String descripcion;
     private String modulo;
+    private String rol;    // quién lo hizo: superadmin, admin, cliente o taxista (vacío = log antiguo del superadmin)
     private long creadoEn;
 
     public LogDto() {
@@ -27,6 +28,9 @@ public class LogDto {
 
     public String getModulo() { return modulo; }
     public void setModulo(String modulo) { this.modulo = modulo; }
+
+    public String getRol() { return rol; }
+    public void setRol(String rol) { this.rol = rol; }
 
     public long getCreadoEn() { return creadoEn; }
     public void setCreadoEn(long creadoEn) { this.creadoEn = creadoEn; }

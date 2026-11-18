@@ -11,6 +11,7 @@ public class UsuarioDto {
     private String hotelAsignado; // solo administradores de hotel
     private String fechaRegistro;
     private String ultimoLogin;
+    private boolean claveTemporal; // el admin aún no cambia la contraseña temporal
 
     public UsuarioDto() {
     }
@@ -35,6 +36,9 @@ public class UsuarioDto {
 
     public String getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(String fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+
+    public boolean isClaveTemporal() { return claveTemporal; }
+    public void setClaveTemporal(boolean claveTemporal) { this.claveTemporal = claveTemporal; }
 
     public String getUltimoLogin() { return ultimoLogin; }
     public void setUltimoLogin(String ultimoLogin) { this.ultimoLogin = ultimoLogin; }

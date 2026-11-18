@@ -74,6 +74,35 @@ public final class CuentaFirestore {
                 .addOnFailureListener(onError::onError);
     }
 
+    public interface OnCuentas {
+        void onResultado(java.util.List<CuentaDto> cuentas);
+
+        void onError(Exception e);
+    }
+
+    /** get() de las cuentas de un rol (clientes) para la lista de usuarios del superadmin. */
+    public static void listarPorRol(String rol, OnCuentas callback) {
+        FirebaseFirestore.getInstance().collection(COLECCION).whereEqualTo("rol", rol).get()
+                .addOnSuccessListener(result -> {
+                    java.util.List<CuentaDto> lista = new java.util.ArrayList<>();
+                    for (QueryDocumentSnapshot doc : result) {
+                        CuentaDto cuenta = doc.toObject(CuentaDto.class);
+                        cuenta.setUid(doc.getId());
+                        lista.add(cuenta);
+                    }
+                    callback.onResultado(lista);
+                })
+                .addOnFailureListener(callback::onError);
+    }
+
+    /** El superadmin activa o suspende una cuenta: update() solo del campo "activo". */
+    public static void cambiarActivo(String uid, boolean activo, Runnable onListo, OnError onError) {
+        FirebaseFirestore.getInstance().collection(COLECCION).document(uid)
+                .update("activo", activo)
+                .addOnSuccessListener(unused -> onListo.run())
+                .addOnFailureListener(onError::onError);
+    }
+
     /** Busca en "usuarios" un administrador de hotel con ese correo (lo crea el superadmin con su CRUD). */
     public static void buscarAdminPorCorreo(String correo, OnAdmin callback) {
         FirebaseFirestore.getInstance().collection(UsuarioFirestore.COLECCION)

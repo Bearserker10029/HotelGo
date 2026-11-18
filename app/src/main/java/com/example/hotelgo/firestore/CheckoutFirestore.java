@@ -53,7 +53,11 @@ public final class CheckoutFirestore {
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(checkout.getReservationCode())
                 .set(dto)
-                .addOnSuccessListener(unused -> Log.d(TAG, "Checkout " + checkout.getReservationCode() + " guardado"))
+                .addOnSuccessListener(unused -> {
+                    Log.d(TAG, "Checkout " + checkout.getReservationCode() + " guardado");
+                    LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Hizo checkout de " + checkout.getReservationCode(),
+                            "Checkout en " + hotelNombre + " con valoración " + checkout.getRating() + ".", "Checkout");
+                })
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar el checkout", e));
     }
 
@@ -69,7 +73,12 @@ public final class CheckoutFirestore {
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(checkout.getReservationCode())
                 .update("cobrado", true, "cargos", cargos, "cobradoEn", System.currentTimeMillis())
-                .addOnSuccessListener(unused -> Log.d(TAG, "Cobro de " + checkout.getReservationCode() + " registrado"))
+                .addOnSuccessListener(unused -> {
+                    Log.d(TAG, "Cobro de " + checkout.getReservationCode() + " registrado");
+                    LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Registró el cobro de " + checkout.getReservationCode(),
+                            "Cobro de la reserva " + checkout.getReservationCode() + " con "
+                                    + checkout.getExtraCharges().size() + " cargo(s) adicional(es).", "Checkout");
+                })
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo registrar el cobro", e));
     }
 

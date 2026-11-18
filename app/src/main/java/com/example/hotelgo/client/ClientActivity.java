@@ -95,6 +95,7 @@ public class ClientActivity extends AppCompatActivity {
         createNotificationChannel();
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
+        com.example.hotelgo.data.HotelServiceRepository.init(this);
         PaymentRepository.init(this);
         AddressRepository.init(this);
         NotificationRepository.init(this); // también restaura las reservas guardadas
@@ -143,7 +144,7 @@ public class ClientActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
         // El hotel confirma o cancela la reserva desde su celular: se actualiza aquí y se avisa al cliente
-        reservasListener = ReservaFirestore.escucharDelCliente(user.getUid(), remotas ->
+        if (reservasListener == null) reservasListener = ReservaFirestore.escucharDelCliente(user.getUid(), remotas ->
                 ReservationRepository.applyRemote(remotas, (reserva, anterior) -> {
                     Hotel hotel = HotelRepository.findById(reserva.getHotelId());
                     String hotelName = hotel != null ? hotel.getName() : "El hotel";
@@ -158,7 +159,7 @@ public class ClientActivity extends AppCompatActivity {
                     }
                 }));
         // El hotel cobró el checkout: notificación del cobro y de cada cargo adicional (una sola vez)
-        checkoutsListener = CheckoutFirestore.escucharDelCliente(user.getUid(), (id, dto) -> {
+        if (checkoutsListener == null) checkoutsListener = CheckoutFirestore.escucharDelCliente(user.getUid(), (id, dto) -> {
             if (!dto.isCobrado() || !marcarCobroAvisado(id)) return;
             PendingCheckout cobro = new PendingCheckout(0, dto.getHuesped(), dto.getHabitacion(), id,
                     dto.getMontoEstadia(), dto.getTarjeta(), true, dto.getCalificacion(), dto.getObservaciones());
@@ -169,9 +170,13 @@ public class ClientActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Los listeners siguen vivos con la app en segundo plano (mientras el proceso exista): así la notificación de
+     * "reserva confirmada" llega aunque el cliente haya salido de la pantalla. Se quitan al cerrar la Activity.
+     */
     @Override
-    protected void onStop() {
-        super.onStop();
+    protected void onDestroy() {
+        super.onDestroy();
         if (reservasListener != null) reservasListener.remove();
         if (checkoutsListener != null) checkoutsListener.remove();
         reservasListener = null;

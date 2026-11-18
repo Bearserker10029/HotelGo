@@ -86,7 +86,7 @@ public class ReservationDetailFragment extends Fragment {
 
         // El taxi gratuito al aeropuerto se solicita desde el checkout, no como servicio adicional
         List<ExtraService> services = new ArrayList<>();
-        for (ExtraService service : ExtraServiceRepository.getServices()) {
+        for (ExtraService service : ExtraServiceRepository.getServices(reservation.getHotelId())) {
             if (service.getId() != ExtraService.ID_TAXI) services.add(service);
         }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
@@ -97,7 +97,8 @@ public class ReservationDetailFragment extends Fragment {
         // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
         View btnCheckout = view.findViewById(R.id.btnCheckout);
         btnCheckout.setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
-        view.findViewById(R.id.btnContactHotel).setVisibility(reservation.isActive() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnContactHotel).setVisibility(
+                Reservation.CONFIRMED.equals(reservation.getStatus()) ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.btnCancelReservation).setVisibility(
                 reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
         btnCheckout.setOnClickListener(v -> {

@@ -1,5 +1,6 @@
 package com.example.hotelgo.superadmin.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +16,9 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.TaxistaAdminRepository;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.firestore.CuentaFirestore;
 import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.SuperadminLog;
 import com.example.hotelgo.model.User;
@@ -81,6 +84,11 @@ public class SuperadminUserDetailsFragment extends Fragment {
         pintarEstado(tvAccountStatus, user.isActivo());
 
         switchUserStatus.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!buttonView.isPressed()) return; // cambios hechos por código (revertir un error) no cuentan
+            if (!esAdmin) {
+                cambiarEstadoRemoto(user, isChecked, switchUserStatus, tvAccountStatus);
+                return;
+            }
             UserRepository.setActivo(requireContext(), user, isChecked);
             LogFirestore.agregar((isChecked ? "Activó" : "Suspendió") + " al usuario " + user.getNombre(),
                     SuperadminLog.TYPE_SYSTEM,
@@ -95,6 +103,43 @@ public class SuperadminUserDetailsFragment extends Fragment {
             Toast.makeText(requireContext(), isChecked ? "Usuario activado" : "Usuario suspendido",
                     Toast.LENGTH_SHORT).show();
         });
+    }
+
+    /**
+     * Clientes: update() de cuentas/{uid}.activo en Firestore. Taxistas: PATCH /api/taxistas/{id}/estado en la web.
+     * El cambio solo se muestra cuando el servidor lo confirma; si falla, el interruptor vuelve a como estaba.
+     */
+    private void cambiarEstadoRemoto(User user, boolean activar, SwitchCompat sw, TextView tvEstado) {
+        sw.setEnabled(false);
+        Context contexto = requireContext().getApplicationContext();
+        Runnable alConfirmar = () -> {
+            UserRepository.setActivoLocal(user, activar);
+            LogFirestore.agregar((activar ? "Activó" : "Suspendió") + " al usuario " + user.getNombre(),
+                    SuperadminLog.TYPE_SYSTEM,
+                    "La cuenta de " + user.getNombre() + " (" + user.getRol() + ") quedó "
+                            + (activar ? "activa." : "suspendida."), "Gestión de usuarios");
+            SuperadminNotifications.notifyUserStatusChanged(contexto, user.getId(), user.getNombre(), activar);
+            if (!isAdded()) return;
+            sw.setEnabled(true);
+            pintarEstado(tvEstado, activar);
+            Toast.makeText(contexto, activar ? "Usuario activado" : "Usuario suspendido", Toast.LENGTH_SHORT).show();
+        };
+        java.util.function.Consumer<String> alFallar = mensaje -> {
+            if (!isAdded()) return;
+            sw.setEnabled(true);
+            sw.setChecked(user.isActivo()); // vuelve al estado real
+            pintarEstado(tvEstado, user.isActivo());
+            Toast.makeText(contexto, mensaje, Toast.LENGTH_LONG).show();
+        };
+
+        if (User.ROL_TAXISTA.equals(user.getRol())) {
+            TaxistaAdminRepository.cambiarEstado(user.getTaxistaId(), activar, (ok, mensaje) -> {
+                if (ok) alConfirmar.run(); else alFallar.accept(mensaje);
+            });
+        } else {
+            CuentaFirestore.cambiarActivo(user.getUid(), activar, alConfirmar, e -> alFallar.accept(
+                    "No se pudo cambiar el estado del cliente. Revisa las reglas de Firestore y tu conexión."));
+        }
     }
 
     /** CRUD - Eliminar: confirmación, borrado local + delete() en Firestore y registro en logs. */

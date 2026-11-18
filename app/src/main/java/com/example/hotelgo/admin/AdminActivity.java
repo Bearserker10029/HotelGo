@@ -82,6 +82,7 @@ public class AdminActivity extends AppCompatActivity {
         // Restaura el inventario y los datos remotos antes de abrir las pantallas.
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
+        com.example.hotelgo.data.HotelServiceRepository.init(this);
         AdminHotelRepository.initServices(this);
         AdminHotelRepository.initLocation(this);
         CheckoutChargeRepository.init(this);
@@ -246,6 +247,7 @@ public class AdminActivity extends AppCompatActivity {
         if (AdminSession.getHotelId(this, 0) != hotel.getId()) {
             AdminSession.saveSession(this, hotel.getName(), hotel.getId());
         }
+        BookingRepository.addListener(alCambiarReservas);
         BookingRepository.listen(hotel.getId());
         if (started) startHotelListeners(hotel.getId());
     }
@@ -267,6 +269,22 @@ public class AdminActivity extends AppCompatActivity {
         }
     }
 
+    private final Runnable alCambiarReservas = this::avisarReservasPorConfirmar;
+
+    /** Avisa una sola vez por cada reserva pendiente que llega al hotel. */
+    private void avisarReservasPorConfirmar() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> avisadas = new HashSet<>(prefs.getStringSet("reservas_pendientes_avisadas", new HashSet<>()));
+        boolean cambio = false;
+        for (com.example.hotelgo.model.Booking b : BookingRepository.getAll()) {
+            if (BookingRepository.PENDING.equals(b.getEstado()) && avisadas.add(b.getCodigo())) {
+                AdminNotifications.notifyNewReservation(this, b.getHuesped(), b.getCodigo());
+                cambio = true;
+            }
+        }
+        if (cambio) prefs.edit().putStringSet("reservas_pendientes_avisadas", avisadas).apply();
+    }
+
     private boolean marcarCheckoutAvisado(String codigo) {
         SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
         Set<String> avisados = new HashSet<>(prefs.getStringSet(KEY_CHECKOUTS_AVISADOS, new HashSet<>()));
@@ -279,6 +297,7 @@ public class AdminActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         HotelRepository.removeListener(onHotelsChanged);
+        BookingRepository.removeListener(alCambiarReservas);
         if (isFinishing()) BookingRepository.stop();
     }
 

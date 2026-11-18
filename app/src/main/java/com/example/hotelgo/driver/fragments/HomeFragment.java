@@ -22,6 +22,8 @@ import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.TaxiService;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.ViajeMapper;
@@ -197,6 +199,8 @@ public class HomeFragment extends Fragment {
                         if (!isAdded()) return;
                         if (response.isSuccessful() && body != null) {
                             DriverPreferences.saveActiveTrip(requireContext(), body);
+                            LogFirestore.evento(CuentaFirestore.ROL_TAXISTA, "Aceptó un viaje",
+                                    "Viaje " + viajeId + " asignado al taxista.", "Taxi");
                             DriverNotifications.cancelNewTrip(requireContext());
                             Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
                             openActiveTripTab();

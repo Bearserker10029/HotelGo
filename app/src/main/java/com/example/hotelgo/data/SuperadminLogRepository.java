@@ -18,10 +18,17 @@ public final class SuperadminLogRepository {
     private static synchronized List<SuperadminLog> allLogs() { return new ArrayList<>(remoteLogs); }
     public static List<SuperadminLog> getLogs() { return allLogs(); }
     public static List<SuperadminLog> filter(String query, String category) {
+        return filter(query, category, null);
+    }
+
+    /** Filtra por texto, por categoría (login/cambios/errores) y por rol de quien hizo la acción (null = todos). */
+    public static List<SuperadminLog> filter(String query, String category, String role) {
         String q = ChipFilter.normalize(query);
         List<SuperadminLog> result = new ArrayList<>();
         for (SuperadminLog log : allLogs()) {
-            if (inCategory(log, category) && ChipFilter.matches(q, log.getUserName(), log.getAction())) result.add(log);
+            if (role != null && !role.equals(log.getRole())) continue;
+            if (inCategory(log, category)
+                    && ChipFilter.matches(q, log.getUserName(), log.getAction(), log.getRoleLabel())) result.add(log);
         }
         return result;
     }

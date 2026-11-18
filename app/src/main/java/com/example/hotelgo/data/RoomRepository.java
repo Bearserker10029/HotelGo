@@ -80,6 +80,14 @@ public final class RoomRepository {
         return rooms;
     }
 
+    /** ¿El admin puso esa habitación en mantenimiento? (la lista se mantiene al día con Firestore) */
+    public static synchronized boolean isInMaintenance(int hotelId, int roomId) {
+        for (Room room : adminRooms) {
+            if (room.getHotelId() == hotelId && room.getId() == roomId) return "maintenance".equals(room.getEstado());
+        }
+        return false;
+    }
+
     public static synchronized Room findById(int hotelId, int roomId) {
         for (Room room : getRooms(hotelId)) if (room.getId() == roomId) return room;
         return null;

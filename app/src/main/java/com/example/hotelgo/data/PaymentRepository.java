@@ -32,13 +32,21 @@ public final class PaymentRepository {
     public static synchronized PaymentMethod add(String number) {
         String digits = number == null ? "" : number.replaceAll("\\D", "");
         if (digits.length() < 12) return null;
-        String brand = digits.startsWith("4") ? "Visa" : digits.matches("5[1-5].*") ? "Mastercard" : "Tarjeta";
+        String brand = brandOf(digits);
         int id = 1;
         for (PaymentMethod method : methods) id = Math.max(id, method.getId() + 1);
         PaymentMethod method = new PaymentMethod(id, brand, "•••• " + digits.substring(digits.length() - 4), R.drawable.ic_credit_card);
         methods.add(method);
         persist();
         return method;
+    }
+
+    /** Marca según el inicio del número: Visa, Mastercard, American Express o "Tarjeta". */
+    public static String brandOf(String digits) {
+        if (digits.startsWith("4")) return "Visa";
+        if (digits.matches("5[1-5].*") || digits.matches("2[2-7].*")) return "Mastercard";
+        if (digits.matches("3[47].*")) return "American Express";
+        return "Tarjeta";
     }
 
     public static synchronized void remove(PaymentMethod method) {

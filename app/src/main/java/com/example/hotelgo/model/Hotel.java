@@ -41,6 +41,7 @@ public class Hotel {
     public float getRating() { return rating; }
     public int getReviews() { return reviews; }
     public String getAddress() { return address == null ? "" : address; }
+    public void setDescription(String description) { this.description = description; }
     public String getDescription() { return description == null ? "" : description; }
     public int getImageRes() { return imageRes; }
     public String getImageUrl() { return imageUrl; }

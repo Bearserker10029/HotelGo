@@ -39,6 +39,7 @@ public final class UsuarioFirestore {
         usuario.setHotelAsignado(user.getHotelAsignado());
         usuario.setFechaRegistro(user.getFechaRegistro());
         usuario.setUltimoLogin(user.getUltimoLogin());
+        usuario.setClaveTemporal(user.isClaveTemporal());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(String.valueOf(user.getId()))
@@ -46,6 +47,16 @@ public final class UsuarioFirestore {
                 .addOnSuccessListener(unused -> Log.d(TAG, "Usuario " + user.getNombre()
                         + " guardado (activo=" + user.isActivo() + ")"))
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar el usuario " + user.getId(), e));
+    }
+
+    /** El administrador ya cambió su contraseña temporal: deja de pedírsela al entrar. */
+    public static void marcarClaveCambiada(int id) {
+        java.util.Map<String, Object> campo = new java.util.HashMap<>();
+        campo.put("claveTemporal", false);
+        FirebaseFirestore.getInstance().collection(COLECCION)
+                .document(String.valueOf(id))
+                .set(campo, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener(e -> Log.e(TAG, "No se pudo marcar la clave del usuario " + id, e));
     }
 
     /** Leer: get() de los administradores de hotel. */
