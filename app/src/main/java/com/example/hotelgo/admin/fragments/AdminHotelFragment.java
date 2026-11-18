@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -25,6 +26,7 @@ import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.model.MenuRow;
 import com.example.hotelgo.model.TaxiService;
+import com.example.hotelgo.util.ImageLoader;
 
 import java.util.Arrays;
 import java.util.List;
@@ -69,6 +71,9 @@ public class AdminHotelFragment extends Fragment {
         if (view == null || !isAdded()) return;
 
         Hotel hotel = AdminHotelRepository.getHotel();
+        // La misma foto que ve el cliente (imagenUrl del hotel en Firestore)
+        ImageLoader.show((ImageView) view.findViewById(R.id.imgAdminHotel),
+                hotel != null ? hotel.getImageUrl() : null, ImageLoader.MAX_PX_GRANDE);
         ((TextView) view.findViewById(R.id.tvAdminHotelName)).setText(hotel != null ? hotel.getName() : "Sin hotel asignado");
         ((TextView) view.findViewById(R.id.tvAdminHotelAddress)).setText(AdminHotelRepository.getAddress());
         ((TextView) view.findViewById(R.id.tvAdminHotelRating)).setText(hotel != null ? String.format(Locale.US,
