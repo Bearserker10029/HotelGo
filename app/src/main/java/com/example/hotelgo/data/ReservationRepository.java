@@ -28,6 +28,7 @@ public final class ReservationRepository {
     }
     private static final class Stored {
         int id, hotelId, roomId;
+        List<Integer> roomIds = new ArrayList<>();
         String guests, status, code;
         long checkInDay, checkOutDay;
         double total;
@@ -45,6 +46,7 @@ public final class ReservationRepository {
                         LocalDate.ofEpochDay(s.checkInDay), LocalDate.ofEpochDay(s.checkOutDay), s.code);
                 r.setTotal(s.total);
                 r.setAdditionalServices(s.additionalServices);
+                if (s.roomIds != null && !s.roomIds.isEmpty()) r.setRoomIds(s.roomIds);
                 reservations.add(r);
                 nextId = Math.max(nextId, s.id + 1);
             }
@@ -113,18 +115,31 @@ public final class ReservationRepository {
      */
     public static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
                               double total, List<String> services, CreateCallback callback) {
-        create(hotelId, roomId, guests, checkIn, checkOut, total, services, callback, 1);
+        create(hotelId, java.util.Collections.singletonList(roomId), guests, checkIn, checkOut, total, services, callback);
     }
 
-    private static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
-                               double total, List<String> services, CreateCallback callback, int attempt) {
-        if (RoomRepository.isInMaintenance(hotelId, roomId)) {
-            callback.onRoomInMaintenance();
-            return;
+    /**
+     * Una reserva con una o varias habitaciones del mismo hotel: un solo código, un solo pago y las mismas fechas.
+     * Si alguna está ocupada o en mantenimiento no se crea nada.
+     */
+    public static void create(int hotelId, List<Integer> roomIds, String guests, LocalDate checkIn,
+                              LocalDate checkOut, double total, List<String> services, CreateCallback callback) {
+        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, callback, 1);
+    }
+
+    private static void create(int hotelId, List<Integer> roomIds, String guests, LocalDate checkIn,
+                               LocalDate checkOut, double total, List<String> services, CreateCallback callback,
+                               int attempt) {
+        for (int roomId : roomIds) {
+            if (RoomRepository.isInMaintenance(hotelId, roomId)) {
+                callback.onRoomInMaintenance();
+                return;
+            }
         }
         // Nace pendiente: el administrador del hotel la confirma (y entonces se avisa al cliente)
-        Reservation reservation = new Reservation(0, hotelId, roomId, guests, Reservation.PENDING,
+        Reservation reservation = new Reservation(0, hotelId, roomIds.get(0), guests, Reservation.PENDING,
                 checkIn, checkOut, newCode());
+        reservation.setRoomIds(roomIds);
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);
         ReservaFirestore.crear(appContext, reservation, result -> {
@@ -137,7 +152,7 @@ public final class ReservationRepository {
                     break;
                 case CODIGO_REPETIDO:
                     if (attempt < MAX_CODE_ATTEMPTS) {
-                        create(hotelId, roomId, guests, checkIn, checkOut, total, services, callback, attempt + 1);
+                        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, callback, attempt + 1);
                     } else {
                         callback.onError(new IllegalStateException("No se pudo generar un código de reserva"));
                     }
@@ -155,6 +170,7 @@ public final class ReservationRepository {
                 created.getCode());
         reservation.setTotal(created.getTotal());
         reservation.setAdditionalServices(created.getAdditionalServices());
+        reservation.setRoomIds(created.getRoomIds());
         reservations.add(reservation);
         persist();
         return reservation;
@@ -220,6 +236,7 @@ public final class ReservationRepository {
                             LocalDate.parse(dto.getCheckOut()), dto.getCodigo());
                     r.setTotal(dto.getTotal());
                     r.setAdditionalServices(dto.getServicios());
+                    r.setRoomIds(dto.idsDeHabitaciones());
                     reservations.add(r);
                     changed = true;
                 } else if (!dto.getEstado().equals(local.getStatus())) {
@@ -246,6 +263,7 @@ public final class ReservationRepository {
             s.guests = r.getGuests(); s.status = r.getStatus(); s.code = r.getCode();
             s.checkInDay = r.getCheckInDate().toEpochDay(); s.checkOutDay = r.getCheckOutDate().toEpochDay();
             s.total = r.getTotal(); s.additionalServices = r.getAdditionalServices();
+            s.roomIds = r.getRoomIds();
             snapshot.creadas.add(s);
         }
         Context context = appContext;

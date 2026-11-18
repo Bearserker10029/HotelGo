@@ -71,7 +71,7 @@ public class AdminRoomsViewModel extends ViewModel {
 
         List<Room> resultado = new ArrayList<>();
         for (Room r : base) {
-            boolean pasaEstado = est.equals("all") || r.getEstado().equals(est);
+            boolean pasaEstado = est.equals("all") || r.coincideConFiltro(est);
             boolean pasaQuery = q.isEmpty()
                     || r.getNumero().toLowerCase(Locale.ROOT).contains(q)
                     || r.getTipo().toLowerCase(Locale.ROOT).contains(q);

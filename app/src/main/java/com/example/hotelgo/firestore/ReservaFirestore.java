@@ -59,6 +59,7 @@ public final class ReservaFirestore {
         com.example.hotelgo.model.Hotel hotel = HotelRepository.findById(r.getHotelId());
         dto.setHotel(hotel != null ? hotel.getName() : "");
         dto.setHabitacionId(r.getRoomId());
+        dto.setHabitacionIds(new ArrayList<>(r.getRoomIds()));
         dto.setHuespedes(r.getGuests());
         dto.setEstado(r.getStatus());
         dto.setCheckIn(r.getCheckInDate().toString());   // LocalDate.toString() → "2026-11-02"
@@ -66,8 +67,7 @@ public final class ReservaFirestore {
         dto.setNoches(r.getNights());
         dto.setActualizadoEn(System.currentTimeMillis());
         dto.setClienteUid(uidActual());
-        Room room = RoomRepository.findById(r.getHotelId(), r.getRoomId());
-        dto.setHabitacion(room != null ? room.getName() : "");
+        dto.setHabitacion(RoomRepository.labelFor(r.getHotelId(), r.getRoomIds()));
         dto.setTotal(r.getTotal());
         dto.setServicios(r.getAdditionalServices());
         if (context != null) {
@@ -106,10 +106,16 @@ public final class ReservaFirestore {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         DocumentReference reservaRef = db.collection(COLECCION).document(r.getCode());
         List<DocumentReference> nochesRefs = new ArrayList<>();
-        List<LocalDate> noches = noches(r.getCheckInDate(), r.getCheckOutDate());
-        for (LocalDate noche : noches) {
-            nochesRefs.add(db.collection(COLECCION_OCUPACION)
-                    .document(idOcupacion(r.getHotelId(), r.getRoomId(), noche)));
+        List<Integer> nochesHabitacion = new ArrayList<>();
+        List<LocalDate> nochesFecha = new ArrayList<>();
+        // Una noche ocupada por cada habitación y cada noche de la estadía
+        for (int habitacionId : r.getRoomIds()) {
+            for (LocalDate noche : noches(r.getCheckInDate(), r.getCheckOutDate())) {
+                nochesRefs.add(db.collection(COLECCION_OCUPACION)
+                        .document(idOcupacion(r.getHotelId(), habitacionId, noche)));
+                nochesHabitacion.add(habitacionId);
+                nochesFecha.add(noche);
+            }
         }
         ReservaDto dto = toDto(context, r);
 
@@ -123,8 +129,8 @@ public final class ReservaFirestore {
             for (int i = 0; i < nochesRefs.size(); i++) {
                 Map<String, Object> noche = new HashMap<>();
                 noche.put("hotelId", r.getHotelId());
-                noche.put("habitacionId", r.getRoomId());
-                noche.put("fecha", noches.get(i).toString());
+                noche.put("habitacionId", nochesHabitacion.get(i));
+                noche.put("fecha", nochesFecha.get(i).toString());
                 noche.put("reservaCodigo", r.getCode());
                 noche.put("clienteUid", dto.getClienteUid());
                 tx.set(nochesRefs.get(i), noche);
@@ -146,7 +152,9 @@ public final class ReservaFirestore {
 
     /** Libera las noches de una reserva cancelada para que otro cliente pueda tomar la habitación. */
     public static void liberarNoches(Reservation r) {
-        liberarNoches(r.getHotelId(), r.getRoomId(), r.getCheckInDate(), r.getCheckOutDate(), r.getCode());
+        for (int habitacionId : r.getRoomIds()) {
+            liberarNoches(r.getHotelId(), habitacionId, r.getCheckInDate(), r.getCheckOutDate(), r.getCode());
+        }
     }
 
     private static void liberarNoches(int hotelId, int habitacionId, LocalDate checkIn, LocalDate checkOut,
@@ -254,8 +262,10 @@ public final class ReservaFirestore {
                 })
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo cambiar el estado de " + reserva.getCodigo(), e));
         if (Reservation.CANCELLED.equals(estado)) {
-            liberarNoches(reserva.getHotelId(), reserva.getHabitacionId(), LocalDate.parse(reserva.getCheckIn()),
-                    LocalDate.parse(reserva.getCheckOut()), reserva.getCodigo());
+            for (int habitacionId : reserva.idsDeHabitaciones()) {
+                liberarNoches(reserva.getHotelId(), habitacionId, LocalDate.parse(reserva.getCheckIn()),
+                        LocalDate.parse(reserva.getCheckOut()), reserva.getCodigo());
+            }
         }
     }
 }

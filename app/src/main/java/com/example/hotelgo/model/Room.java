@@ -43,6 +43,31 @@ public class Room {
     public String getTipo() { return tipo; }
     public String getPrecio() { return precio; }
     public String getEstado() { return estado; }
+
+    // No se guarda: sale de las reservas (colección "ocupacion") cada vez que cambian
+    private transient boolean occupiedToday;   // reserva CONFIRMADA en curso hoy
+    private transient boolean reservedToday;   // reserva PENDIENTE de confirmar para hoy
+    public void setOccupiedToday(boolean occupiedToday) { this.occupiedToday = occupiedToday; }
+    public void setReservedToday(boolean reservedToday) { this.reservedToday = reservedToday; }
+
+    /**
+     * Lo que ve el admin: "maintenance" si el hotel la puso en mantenimiento; "occupied" si hoy tiene una
+     * reserva (pendiente o confirmada) en curso; si no, "available". El estado guardado solo importa para el
+     * mantenimiento: antes una habitación reservada seguía saliendo como disponible.
+     */
+    public String getEstadoEfectivo() {
+        if ("maintenance".equals(estado)) return "maintenance";
+        if (occupiedToday) return "occupied";
+        return reservedToday ? "reserved" : "available";
+    }
+
+    /** Filtro del admin: "Ocupadas" incluye las reservadas pendientes de confirmar (no se pueden alquilar). */
+    public boolean coincideConFiltro(String filtro) {
+        String efectivo = getEstadoEfectivo();
+        if (filtro == null || filtro.equals("all")) return true;
+        if (filtro.equals("occupied")) return efectivo.equals("occupied") || efectivo.equals("reserved");
+        return efectivo.equals(filtro);
+    }
     public void setEstado(String estado) { this.estado = estado; }
     public int getAdultos() { return adultos; }
     public int getNinos() { return ninos; }

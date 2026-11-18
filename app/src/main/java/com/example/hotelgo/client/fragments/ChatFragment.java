@@ -51,7 +51,6 @@ public class ChatFragment extends Fragment {
     public static final String ARG_TITLE = "title";
     public static final String ARG_PHONE = "phone";
 
-    private static final String HOTEL_PHONE = "084123456";
     /** Pausa antes de que el asistente "escriba": se siente como una conversación y no como un eco. */
     private static final long BOT_DELAY_MS = 700;
 
@@ -77,6 +76,19 @@ public class ChatFragment extends Fragment {
         return inflater.inflate(R.layout.client_chat, container, false);
     }
 
+    /** Cliente: teléfono del hotel de la reserva. Hotel: teléfono del huésped de esa reserva. */
+    @Nullable
+    private String resolvePhone() {
+        if (isHotel) {
+            com.example.hotelgo.model.Booking booking = com.example.hotelgo.data.BookingRepository.findByCode(code);
+            return booking != null ? booking.getTelefono() : null;
+        }
+        com.example.hotelgo.model.Reservation reservation = com.example.hotelgo.data.ReservationRepository.findByCode(code);
+        if (reservation == null) return null;
+        com.example.hotelgo.model.Hotel hotel = com.example.hotelgo.data.HotelRepository.findById(reservation.getHotelId());
+        return hotel != null ? hotel.getPhone() : null;
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -89,7 +101,7 @@ public class ChatFragment extends Fragment {
         }
         viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
         isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
-        String phone = args.getString(ARG_PHONE, HOTEL_PHONE);
+        String phone = args.getString(ARG_PHONE, "");
 
         ((TextView) view.findViewById(R.id.tvChatTitle)).setText(args.getString(ARG_TITLE, "Kuntur Wasi Boutique"));
         tvSubtitle = view.findViewById(R.id.tvChatSubtitle);
@@ -103,8 +115,17 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        view.findViewById(R.id.btnCall).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))));
+        view.findViewById(R.id.btnCall).setOnClickListener(v -> {
+            String numero = phone;
+            if (numero == null || numero.trim().isEmpty()) numero = resolvePhone(); // el teléfono real, no uno fijo
+            if (numero == null || numero.trim().isEmpty()) {
+                Toast.makeText(requireContext(), isHotel
+                        ? "Este huésped no registró un teléfono"
+                        : "El hotel aún no registró un teléfono", Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + numero.trim())));
+        });
 
         view.findViewById(R.id.btnAttach).setOnClickListener(v ->
                 Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());

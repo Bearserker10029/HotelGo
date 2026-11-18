@@ -197,7 +197,7 @@ public class AdminCalendarFragment extends Fragment {
     @Nullable
     private static Booking occupant(List<Booking> bookings, Room room, LocalDate date) {
         for (Booking b : bookings) {
-            if (b.getRoomId() != room.getId()) continue;
+            if (!b.getRoomIds().contains(room.getId())) continue; // una reserva puede tener varias habitaciones
             try {
                 LocalDate in = LocalDate.parse(b.getFechaCheckinIso());
                 LocalDate out = LocalDate.parse(b.getFechaCheckoutIso());

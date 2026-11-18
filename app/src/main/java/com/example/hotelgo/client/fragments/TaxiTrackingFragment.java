@@ -180,8 +180,37 @@ public class TaxiTrackingFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvDriverVehicle)).setText(service.getVehicle());
         ((TextView) view.findViewById(R.id.tvDriverPlate)).setText(service.getPlate());
 
-        view.findViewById(R.id.btnCallDriver).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + service.getDriverPhone()))));
+        view.findViewById(R.id.btnCallDriver).setOnClickListener(v -> callDriver(service));
+    }
+
+    /**
+     * Llama al taxista con el teléfono de sus datos (los que registró en la web). Si el viaje no lo trae, se
+     * consulta su perfil por la API; si tampoco tiene, se avisa en vez de abrir el marcador vacío.
+     */
+    private void callDriver(TaxiService service) {
+        String phone = service.getDriverPhone();
+        if (phone != null && !phone.trim().isEmpty()) {
+            dial(phone);
+            return;
+        }
+        Long driverId = service.getDriverId();
+        if (driverId == null) {
+            Toast.makeText(requireContext(), "El taxista no tiene un teléfono registrado", Toast.LENGTH_LONG).show();
+            return;
+        }
+        android.content.Context app = requireContext().getApplicationContext();
+        com.example.hotelgo.data.TaxistaAdminRepository.telefonoDe(driverId, numero -> {
+            if (!isAdded()) return;
+            if (numero == null || numero.trim().isEmpty()) {
+                Toast.makeText(app, "El taxista no tiene un teléfono registrado", Toast.LENGTH_LONG).show();
+            } else {
+                dial(numero);
+            }
+        });
+    }
+
+    private void dial(String phone) {
+        startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.trim())));
     }
 
     private static String etaText(TaxiService service) {

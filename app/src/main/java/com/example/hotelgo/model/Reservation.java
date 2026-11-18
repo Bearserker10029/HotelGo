@@ -23,6 +23,8 @@ public class Reservation {
     private String code;
     private double total;
     private final List<String> additionalServices = new ArrayList<>();
+    /** Habitaciones de la reserva (una o varias del mismo hotel). Vacío = solo {@code roomId}. */
+    private final List<Integer> roomIds = new ArrayList<>();
 
     public Reservation(int id, int hotelId, int roomId, String guests, String status,
                        LocalDate checkIn, LocalDate checkOut, String code) {
@@ -65,6 +67,17 @@ public class Reservation {
     public int getId() { return id; }
     public int getHotelId() { return hotelId; }
     public int getRoomId() { return roomId; }
+    /** Todas las habitaciones de la reserva; la primera es {@link #getRoomId()}. */
+    public List<Integer> getRoomIds() {
+        if (roomIds.isEmpty()) return new ArrayList<>(java.util.Collections.singletonList(roomId));
+        return new ArrayList<>(roomIds);
+    }
+    public void setRoomIds(List<Integer> ids) {
+        roomIds.clear();
+        if (ids == null || ids.isEmpty()) return;
+        roomIds.addAll(ids);
+        roomId = ids.get(0);
+    }
     public String getGuests() { return guests; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

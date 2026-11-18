@@ -83,6 +83,44 @@
                 android:visibility="gone" />
 
             <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="18dp"
+                android:text="TELÉFONO DEL HOTEL" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Teléfono"
+                    android:src="@drawable/ic_phone" />
+
+                <EditText
+                    android:id="@+id/etHotelPhone"
+                    style="@style/HgFieldInput"
+                    android:hint="Ej. 984 123 456 o 084 123456"
+                    android:inputType="phone"
+                    android:digits="0123456789+ -()."
+                    android:maxLength="18" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Celular de 9 dígitos (que empiece con 9) o fijo con código de ciudad. Es el número al que llama el cliente desde el chat. Opcional."
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvPhoneError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/hg_red"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/btnSaveDescription"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
@@ -91,7 +129,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:text="Guardar descripción"
+                android:text="Guardar"
                 android:textColor="@color/hg_ink"
                 android:textSize="16sp"
                 android:textStyle="bold" />

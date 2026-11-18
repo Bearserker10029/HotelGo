@@ -33,6 +33,13 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Context context;
     private final OnRoomClickListener listener;
     private final boolean isClient;
+    /** Cliente: habitaciones elegidas (se marcan con "✓ Seleccionada"). */
+    private java.util.Set<Integer> selectedIds;
+
+    public void setSelectedIds(java.util.Set<Integer> ids) {
+        this.selectedIds = ids;
+        notifyDataSetChanged();
+    }
 
     // Admin constructor
     public RoomAdapter(List<Room> lista, Context context, OnRoomClickListener listener) {
@@ -56,7 +63,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (isClient) return;
         listaFiltrada = new ArrayList<>();
         for (Room r : listaOriginal) {
-            if (estado.equals("all") || r.getEstado().equals(estado)) {
+            if (estado.equals("all") || r.coincideConFiltro(estado)) {
                 listaFiltrada.add(r);
             }
         }
@@ -99,11 +106,13 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     ? room.getTipo() + " • " + room.getCapacidad() + " • " + room.getArea() + " m²"
                     : room.getTipo());
             adminHolder.tvPrecio.setText(room.getPrecio());
-            adminHolder.tvEstado.setText(estadoLabel(room.getEstado()));
-            int color = estadoColor(room.getEstado());
+            adminHolder.tvEstado.setText(estadoLabel(room.getEstadoEfectivo()));
+            int color = estadoColor(room.getEstadoEfectivo());
             adminHolder.tvEstado.setTextColor(ContextCompat.getColor(adminHolder.itemView.getContext(), color));
         } else if (holder instanceof RoomClientViewHolder) {
             RoomClientViewHolder clientHolder = (RoomClientViewHolder) holder;
+            clientHolder.selected.setVisibility(selectedIds != null && selectedIds.contains(room.getId())
+                    ? View.VISIBLE : View.GONE);
             ImageLoader.show(clientHolder.photo, room.getImageUrl());
             clientHolder.name.setText(room.getName());
             clientHolder.price.setText(String.format(Locale.US, "S/ %,.2f", room.getPricePerNight()));
@@ -116,6 +125,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         switch (estado) {
             case "available": return "Disponible";
             case "occupied": return "Ocupada";
+            case "reserved": return "Reservada";
             case "maintenance": return "Mantenimiento";
             default: return estado;
         }
@@ -125,6 +135,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         switch (estado) {
             case "available": return R.color.hg_green;
             case "occupied": return R.color.hg_orange;
+            case "reserved": return R.color.hg_gold_dark;
             case "maintenance": return R.color.hg_red;
             default: return R.color.hg_gray;
         }
@@ -147,10 +158,11 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     static class RoomClientViewHolder extends RecyclerView.ViewHolder {
         ImageView photo;
-        TextView name, price, info;
+        TextView name, price, info, selected;
 
         RoomClientViewHolder(@NonNull View itemView) {
             super(itemView);
+            selected = itemView.findViewById(R.id.tvRoomSelected);
             photo = itemView.findViewById(R.id.imgRoomClient);
             name = itemView.findViewById(R.id.tvRoomNameClient);
             price = itemView.findViewById(R.id.tvRoomPriceClient);

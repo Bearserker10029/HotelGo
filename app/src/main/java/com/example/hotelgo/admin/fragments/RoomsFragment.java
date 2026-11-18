@@ -94,11 +94,23 @@ public class RoomsFragment extends Fragment {
         });
     }
 
+    // La ocupación de hoy llega de Firestore después de abrir la pantalla: se vuelve a leer cuando cambie
+    private final Runnable alCambiarInventario = () -> {
+        if (isAdded() && getContext() != null) viewModel.cargarDatos(requireContext().getApplicationContext());
+    };
+
     @Override
     public void onResume() {
         super.onResume();
         // Vuelve a leer el inventario por si se registró una habitación nueva
         viewModel.cargarDatos(requireContext().getApplicationContext());
+        com.example.hotelgo.data.RoomRepository.addListener(alCambiarInventario);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        com.example.hotelgo.data.RoomRepository.removeListener(alCambiarInventario);
     }
 
     private void persistFilter(String estado) {

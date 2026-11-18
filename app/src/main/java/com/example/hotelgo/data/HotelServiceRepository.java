@@ -51,7 +51,9 @@ public final class HotelServiceRepository {
             Map<Integer, List<HotelService>> nuevo = new HashMap<>();
             for (ServicioDto dto : snapshot.toObjects(ServicioDto.class)) {
                 HotelService servicio = new HotelService(dto.getId(), dto.getNombre(), dto.getDescripcion(),
-                        dto.getPrecio(), dto.isPagado(), AdminHotelRepository.iconFor(dto.getNombre()), 0);
+                        dto.getPrecio(), dto.isPagado(),
+                        com.example.hotelgo.model.ServiceIcon.drawableFor(dto.getIcono(), dto.getNombre()), 0);
+                servicio.setIconKey(dto.getIcono());
                 if (dto.getImagenes() != null) servicio.getImageUris().addAll(dto.getImagenes());
                 List<HotelService> lista = nuevo.get(dto.getHotelId());
                 if (lista == null) {
@@ -95,6 +97,7 @@ public final class HotelServiceRepository {
         dto.setDescripcion(servicio.getDescription());
         dto.setPrecio(servicio.getPrice());
         dto.setPagado(servicio.isPaid());
+        dto.setIcono(servicio.getIconKey());
         dto.setImagenes(new ArrayList<>(servicio.getImageUris()));
         dto.setActualizadoEn(System.currentTimeMillis());
         FirebaseFirestore.getInstance().collection(COLECCION)

@@ -89,9 +89,11 @@ public class AdminHotelFragment extends Fragment {
 
         String descripcion = hotel != null ? hotel.getDescription().trim() : "";
         bindMenu(view, R.id.rvInfoRows, Arrays.asList(
-                new MenuRow(R.drawable.ic_description_24, "Descripción del hotel",
-                        descripcion.isEmpty() ? "Aún no tiene descripción: los clientes no la verán"
-                                : descripcion, 0,
+                new MenuRow(R.drawable.ic_description_24, "Descripción y teléfono",
+                        (descripcion.isEmpty() ? "Aún no tiene descripción: los clientes no la verán"
+                                : descripcion)
+                                + (hotel != null && !hotel.getPhone().isEmpty() ? "\nTel. " + hotel.getPhone()
+                                : "\nSin teléfono registrado"), 0,
                         () -> nav.navigate(R.id.adminDescriptionFragment)),
                 // Servicios y su reporte de ingresos son las dos pestañas de un mismo destino
                 new MenuRow(R.drawable.ic_gift, "Servicios",

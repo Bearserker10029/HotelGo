@@ -55,7 +55,17 @@ public class AdminDescriptionFragment extends Fragment {
         EditText campo = view.findViewById(R.id.etHotelDescription);
         TextView contador = view.findViewById(R.id.tvDescCounter);
         TextView error = view.findViewById(R.id.tvDescError);
-        if (savedInstanceState == null) campo.setText(hotel.getDescription());
+        EditText campoTelefono = view.findViewById(R.id.etHotelPhone);
+        TextView errorTelefono = view.findViewById(R.id.tvPhoneError);
+        if (savedInstanceState == null) {
+            campo.setText(hotel.getDescription());
+            campoTelefono.setText(hotel.getPhone());
+        }
+        campoTelefono.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) { errorTelefono.setVisibility(View.GONE); }
+        });
         campo.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
@@ -76,12 +86,31 @@ public class AdminDescriptionFragment extends Fragment {
                 error.setVisibility(View.VISIBLE);
                 return;
             }
-            HotelRepository.saveDescription(hotel, texto);
-            LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Actualizó la descripción del hotel",
-                    "Nueva descripción de " + hotel.getName() + " (" + texto.length() + " caracteres).", "Mi hotel");
-            Toast.makeText(requireContext(), "Descripción guardada", Toast.LENGTH_SHORT).show();
+            String telefono = campoTelefono.getText().toString().trim();
+            String problemaTelefono = validarTelefono(telefono);
+            if (problemaTelefono != null) {
+                errorTelefono.setText(problemaTelefono);
+                errorTelefono.setVisibility(View.VISIBLE);
+                return;
+            }
+            HotelRepository.saveInfo(hotel, texto, normalizarTelefono(telefono));
+            LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Actualizó la descripción y el teléfono del hotel",
+                    "Nueva descripción de " + hotel.getName() + " (" + texto.length() + " caracteres)"
+                            + (telefono.isEmpty() ? "." : " y teléfono " + normalizarTelefono(telefono) + "."), "Mi hotel");
+            Toast.makeText(requireContext(), "Información guardada", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(v).navigateUp();
         });
+    }
+
+    /** Teléfono guardado: sin espacios ni prefijo +51 ("+51 984 123 456" → "984123456"). */
+    public static String normalizarTelefono(String texto) {
+        return com.example.hotelgo.util.PeruPhone.normalizar(texto);
+    }
+
+    /** Opcional. Si se escribe debe ser un teléfono peruano real (ver PeruPhone). null si es válido. */
+    @Nullable
+    public static String validarTelefono(String texto) {
+        return com.example.hotelgo.util.PeruPhone.validar(texto);
     }
 
     private static void pintarContador(TextView contador, int largo) {

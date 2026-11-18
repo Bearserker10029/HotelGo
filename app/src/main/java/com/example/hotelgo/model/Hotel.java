@@ -18,6 +18,7 @@ public class Hotel {
     private boolean taxiChildrenAllowed;
     private boolean taxiAccessible;
     private double taxiMinAmount;
+    private String phone;
     private java.util.List<Season> seasons = new java.util.ArrayList<>();
 
     /** Temporadas con tarifa especial; nunca null (la caché antigua no las traía). */
@@ -46,6 +47,9 @@ public class Hotel {
     public int getReviews() { return reviews; }
     public String getAddress() { return address == null ? "" : address; }
     public void setDescription(String description) { this.description = description; }
+    /** Teléfono del hotel que marca el cliente desde el chat; vacío si el admin aún no lo registró. */
+    public String getPhone() { return phone == null ? "" : phone; }
+    public void setPhone(String phone) { this.phone = phone; }
     public String getDescription() { return description == null ? "" : description; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }

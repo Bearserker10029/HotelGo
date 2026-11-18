@@ -98,6 +98,8 @@ public class CheckoutFragment extends Fragment {
         Hotel hotel = HotelRepository.findById(reservation.getHotelId());
         Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
         List<PaymentMethod> cards = PaymentRepository.getMethods();
+        final double nightlyTotal = RoomRepository.nightlyTotal(reservation.getHotelId(), reservation.getRoomIds());
+        final String roomLabel = RoomRepository.labelFor(reservation.getHotelId(), reservation.getRoomIds());
         if (hotel == null || room == null || cards.isEmpty()) {
             Toast.makeText(requireContext(), "Faltan datos de la reserva o del método de pago", Toast.LENGTH_LONG).show();
             Navigation.findNavController(view).navigateUp(); return;
@@ -107,18 +109,24 @@ public class CheckoutFragment extends Fragment {
         ImageLoader.show(photo, hotel.getImageUrl());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
-        ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());
+        ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(roomLabel + " • " + reservation.getGuests());
         int nights = reservation.getNights();
         ((TextView) view.findViewById(R.id.tvCheckoutDates))
                 .setText(reservation.getDateRange() + " • " + nights + (nights == 1 ? " noche" : " noches"));
 
-        double stay = room.getPricePerNight() * nights;
+        double stay = nightlyTotal * nights;
         double total = reservation.getTotal();
         double igv = total - total / (1 + IGV_RATE);
 
         List<PriceLine> lines = new ArrayList<>();
-        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
-        double surcharge = SeasonPricing.surcharge(hotel, room, reservation.getCheckInDate(), reservation.getCheckOutDate());
+        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(nightlyTotal), money(stay)));
+        double surcharge = 0;
+        for (int roomId : reservation.getRoomIds()) {
+            Room each = RoomRepository.findAny(reservation.getHotelId(), roomId);
+            if (each != null) {
+                surcharge += SeasonPricing.surcharge(hotel, each, reservation.getCheckInDate(), reservation.getCheckOutDate());
+            }
+        }
         if (surcharge > 0.005) {
             lines.add(new PriceLine("Temporada: " + SeasonPricing.label(hotel, reservation.getCheckInDate(),
                     reservation.getCheckOutDate()), money(surcharge)));
@@ -165,7 +173,7 @@ public class CheckoutFragment extends Fragment {
             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
             // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
             PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
-                    ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
+                    ProfileRepository.ROLE_CLIENT), roomLabel, reservation.getCode(), total,
                     card.getName() + " " + card.getLastDigits(), true, Math.round(ratingStay.getRating()),
                     etObservations.getText().toString().trim());
             // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular)

@@ -82,7 +82,10 @@ public class ReservationDetailFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvMapHotel)).setText(hotel.getName());
 
         List<InfoRow> rows = new ArrayList<>();
-        rows.add(new InfoRow(R.drawable.ic_bed, room.getName() + " • " + room.getBeds()));
+        rows.add(new InfoRow(R.drawable.ic_bed, reservation.getRoomIds().size() > 1
+                ? RoomRepository.labelFor(reservation.getHotelId(), reservation.getRoomIds())
+                        + " (" + reservation.getRoomIds().size() + " habitaciones)"
+                : room.getName() + " • " + room.getBeds()));
         rows.add(new InfoRow(R.drawable.ic_person, reservation.getGuests()));
         RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));

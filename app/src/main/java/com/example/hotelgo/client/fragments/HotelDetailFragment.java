@@ -26,6 +26,7 @@ import com.example.hotelgo.adapter.AmenityAdapter;
 import com.example.hotelgo.adapter.ReviewAdapter;
 import com.example.hotelgo.adapter.RoomPreviewAdapter;
 import com.example.hotelgo.data.AmenityRepository;
+import com.example.hotelgo.data.AvailabilityRepository;
 import com.example.hotelgo.data.FavoritesRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.ReviewRepository;
@@ -154,8 +155,14 @@ public class HotelDetailFragment extends Fragment {
 
         bindNearby(view, hotel, savedInstanceState);
 
-        List<Room> rooms = RoomRepository.getRooms(hotel.getId());
-        ((TextView) view.findViewById(R.id.tvDetailPriceRange)).setText(priceRange(rooms));
+        detailHotel = hotel;
+        renderRooms(view);
+        // La ocupación de las fechas y las habitaciones llegan de Firestore: se vuelve a dibujar cuando lleguen
+        onRoomsChanged = () -> { if (isAdded() && getView() != null) renderRooms(getView()); };
+        com.example.hotelgo.client.SearchCriteria.addListener(onRoomsChanged);
+        AvailabilityRepository.addListener(onRoomsChanged);
+        RoomRepository.addListener(onRoomsChanged);
+        com.example.hotelgo.data.HotelServiceRepository.addListener(onRoomsChanged);
         // Temporadas con tarifa especial que publicó el hotel (Fiestas Patrias, Inti Raymi...)
         TextView tvSeasons = view.findViewById(R.id.tvDetailSeasons);
         StringBuilder seasonsText = new StringBuilder();
@@ -167,15 +174,10 @@ public class HotelDetailFragment extends Fragment {
         }
         tvSeasons.setVisibility(seasonsText.length() > 0 ? View.VISIBLE : View.GONE);
         if (seasonsText.length() > 0) tvSeasons.setText("Temporadas con tarifa especial\n" + seasonsText);
-        RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
-        rvRooms.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvRooms.setAdapter(new RoomPreviewAdapter(rooms, room -> openRoomSelection(view, hotel)));
-        view.findViewById(R.id.btnViewAllRooms).setEnabled(!rooms.isEmpty());
-        view.findViewById(R.id.btnViewAllRooms).setAlpha(rooms.isEmpty() ? .5f : 1f);
 
         List<Amenity> amenities = AmenityRepository.getForHotel(hotel.getId());
         RecyclerView rvAmenities = view.findViewById(R.id.rvAmenities);
-        rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), Math.max(1, Math.min(2, amenities.size()))));
+        rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         rvAmenities.setAdapter(new AmenityAdapter(amenities));
 
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
@@ -213,10 +215,52 @@ public class HotelDetailFragment extends Fragment {
     public void onDestroyView() {
         if (reviewsListener != null) ReviewRepository.removeListener(reviewsListener);
         reviewsListener = null;
+        if (onRoomsChanged != null) {
+            com.example.hotelgo.client.SearchCriteria.removeListener(onRoomsChanged);
+            AvailabilityRepository.removeListener(onRoomsChanged);
+            RoomRepository.removeListener(onRoomsChanged);
+            com.example.hotelgo.data.HotelServiceRepository.removeListener(onRoomsChanged);
+        }
         super.onDestroyView();
     }
 
     private static String policy(String label, boolean allowed) { return label + ": " + (allowed ? "Sí" : "No"); }
+
+    private Hotel detailHotel;
+    private Runnable onRoomsChanged;
+
+    /**
+     * Habitaciones y precios. Con fechas elegidas solo se muestran las que están libres esas noches y caben los
+     * huéspedes (lo mismo que "Ver habitaciones disponibles"); sin fechas, todas las del hotel.
+     */
+    private void renderRooms(View view) {
+        Hotel hotel = detailHotel;
+        if (hotel == null) return;
+        boolean withDates = com.example.hotelgo.client.SearchCriteria.hasDates();
+        // Sin fechas elegidas se muestran las libres esta noche; con fechas, las libres todas esas noches
+        java.time.LocalDate from = withDates ? com.example.hotelgo.client.SearchCriteria.getCheckIn()
+                : java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+        java.time.LocalDate to = withDates ? com.example.hotelgo.client.SearchCriteria.getCheckOut() : from.plusDays(1);
+        int guests = 0; // se pueden combinar varias habitaciones
+        AvailabilityRepository.request(from, to);
+        List<Room> rooms = AvailabilityRepository.isReady(from, to)
+                ? AvailabilityRepository.freeRooms(hotel.getId(), guests)
+                : RoomRepository.getRooms(hotel.getId()); // mientras llega la ocupación
+        TextView range = view.findViewById(R.id.tvDetailPriceRange);
+        range.setText(rooms.isEmpty() && AvailabilityRepository.isReady(from, to)
+                ? (withDates ? "Sin habitaciones libres para tus fechas" : "Sin habitaciones libres por ahora")
+                : priceRange(rooms));
+        RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
+        rvRooms.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvRooms.setAdapter(new RoomPreviewAdapter(rooms, room -> openRoomSelection(view, hotel)));
+        view.findViewById(R.id.btnViewAllRooms).setEnabled(!rooms.isEmpty());
+        view.findViewById(R.id.btnViewAllRooms).setAlpha(rooms.isEmpty() ? .5f : 1f);
+
+        // Los servicios también llegan de Firestore después de abrir la pantalla
+        RecyclerView rvAmenities = view.findViewById(R.id.rvAmenities);
+        rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        rvAmenities.setAdapter(new AmenityAdapter(AmenityRepository.getForHotel(hotel.getId())));
+    }
 
     public static String priceRange(List<Room> rooms) {
         if (rooms == null || rooms.isEmpty()) return "Precios no publicados";

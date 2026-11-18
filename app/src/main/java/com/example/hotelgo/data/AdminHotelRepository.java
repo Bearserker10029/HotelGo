@@ -132,6 +132,10 @@ public final class AdminHotelRepository {
     }
 
     public static int iconFor(String name) {
+        return com.example.hotelgo.model.ServiceIcon.drawableFor(null, name);
+    }
+
+    private static int iconForOld(String name) {
         String value = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
         if (value.contains("wifi")) return R.drawable.ic_wifi;
         if (value.contains("taxi") || value.contains("transfer")) return R.drawable.ic_taxi;

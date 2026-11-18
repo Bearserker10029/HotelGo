@@ -24,7 +24,9 @@ import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Habitaciones del hotel para las fechas que el cliente eligió al inicio (Inicio o Buscar). Solo se listan
@@ -40,6 +42,10 @@ public class RoomSelectionFragment extends Fragment {
     private RecyclerView rvRooms;
     private TextView tvEmpty;
     private int hotelId;
+    /** Habitaciones elegidas para esta reserva (se puede elegir más de una). */
+    private final Set<Integer> selected = new LinkedHashSet<>();
+    private List<Room> shown = new ArrayList<>();
+    private RoomAdapter adapter;
     private final Runnable onDataChanged = () -> {
         View v = getView();
         if (v != null) v.post(this::render);
@@ -105,16 +111,21 @@ public class RoomSelectionFragment extends Fragment {
         boolean ready = AvailabilityRepository.isReady(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut());
         List<Room> rooms = new ArrayList<>();
         if (ready) {
-            rooms.addAll(AvailabilityRepository.freeRooms(hotelId, SearchCriteria.getTotalGuests()));
+            rooms.addAll(AvailabilityRepository.freeRooms(hotelId, 0)); // la capacidad se suma entre habitaciones
         } else {
             // Mientras llega la ocupación (o sin red) se muestran por capacidad; la reserva igual se valida al confirmar
-            for (Room room : RoomRepository.getRooms(hotelId)) {
-                if (room.getGuests() >= SearchCriteria.getTotalGuests()) rooms.add(room);
-            }
+            rooms.addAll(RoomRepository.getRooms(hotelId));
         }
-        rvRooms.setAdapter(new RoomAdapter(rooms, this::select));
-        showEmpty(rooms.isEmpty() ? "No hay habitaciones libres para esas fechas y " + SearchCriteria.guestsLabel()
-                + ". Prueba con otras fechas." : null);
+        shown = rooms;
+        // Una habitación que dejó de estar libre (la tomó otro cliente) sale de la selección
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (Room r : rooms) ids.add(r.getId());
+        selected.retainAll(ids);
+        adapter = new RoomAdapter(rooms, this::select);
+        adapter.setSelectedIds(selected);
+        rvRooms.setAdapter(adapter);
+        updateBar();
+        showEmpty(rooms.isEmpty() ? "No hay habitaciones libres para esas fechas. Prueba con otras fechas." : null);
     }
 
     private void showEmpty(@Nullable String message) {
@@ -122,15 +133,55 @@ public class RoomSelectionFragment extends Fragment {
         tvEmpty.setVisibility(message != null ? View.VISIBLE : View.GONE);
     }
 
+    /** Toca una habitación para elegirla o quitarla; se pueden elegir varias. */
     private void select(Room room) {
         if (!SearchCriteria.hasDates()) {
             Toast.makeText(requireContext(), "Elige primero el rango de fechas", Toast.LENGTH_LONG).show();
             pickDates();
             return;
         }
+        if (!selected.remove(room.getId())) selected.add(room.getId());
+        if (adapter != null) adapter.setSelectedIds(selected);
+        updateBar();
+    }
+
+    private int selectedCapacity() {
+        int capacity = 0;
+        for (Room r : shown) if (selected.contains(r.getId())) capacity += r.getGuests();
+        return capacity;
+    }
+
+    /** Barra de abajo: cuántas habitaciones, cuántos huéspedes caben y el botón de continuar. */
+    private void updateBar() {
+        View view = getView();
+        if (view == null) return;
+        View bar = view.findViewById(R.id.barSelection);
+        bar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
+        if (selected.isEmpty()) return;
+        int needed = SearchCriteria.getTotalGuests();
+        int capacity = selectedCapacity();
+        TextView info = view.findViewById(R.id.tvSelectionInfo);
+        info.setText("Capacidad: " + capacity + " de " + needed + (needed == 1 ? " huésped" : " huéspedes")
+                + (capacity < needed ? " • faltan " + (needed - capacity) + " lugares: agrega otra habitación" : ""));
+        info.setTextColor(requireContext().getColor(capacity < needed ? R.color.hg_red : R.color.hg_green));
+        TextView button = view.findViewById(R.id.btnContinueRooms);
+        button.setText(selected.size() == 1 ? "Continuar con 1 habitación"
+                : "Continuar con " + selected.size() + " habitaciones");
+        button.setOnClickListener(v -> continueToConfirm());
+    }
+
+    private void continueToConfirm() {
+        if (selectedCapacity() < SearchCriteria.getTotalGuests()) {
+            Toast.makeText(requireContext(), "Las habitaciones elegidas no alojan a todos los huéspedes. "
+                    + "Agrega otra habitación.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        int[] ids = new int[selected.size()];
+        int i = 0;
+        for (int id : selected) ids[i++] = id;
         Bundle args = new Bundle();
         args.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotelId);
-        args.putInt(ConfirmReservationFragment.ARG_ROOM_ID, room.getId());
+        args.putIntArray(ConfirmReservationFragment.ARG_ROOM_IDS, ids);
         args.putLong(ARG_CHECK_IN, SearchCriteria.getCheckIn().toEpochDay());
         args.putLong(ARG_CHECK_OUT, SearchCriteria.getCheckOut().toEpochDay());
         Navigation.findNavController(requireView())

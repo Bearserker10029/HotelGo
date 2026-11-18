@@ -9,6 +9,8 @@ public class HotelService {
     private String name;
     private String description;
     private double price;
+    /** Clave del ícono que eligió el admin (ver ServiceIcon); null en servicios antiguos. */
+    private String iconKey;
     private boolean paid;
     // transient: Gson no lo guarda en el caché; los ids de R.drawable cambian entre compilaciones
     private transient int iconRes;
@@ -47,6 +49,11 @@ public class HotelService {
     public void setPrice(double price) { this.price = price; }
     public boolean isPaid() { return paid; }
     public void setPaid(boolean paid) { this.paid = paid; }
+    public String getIconKey() { return iconKey; }
+    public void setIconKey(String iconKey) {
+        this.iconKey = iconKey;
+        this.iconRes = ServiceIcon.drawableFor(iconKey, name);
+    }
     public int getIconRes() { return iconRes; }
     public void setIconRes(int iconRes) { this.iconRes = iconRes; }
     public List<String> getImageUris() { return imageUris; }

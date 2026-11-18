@@ -38,6 +38,25 @@ public final class TaxistaAdminRepository {
     private TaxistaAdminRepository() {
     }
 
+    public interface OnTelefono {
+        void onResultado(String telefono);
+    }
+
+    /** Teléfono de un taxista según su perfil en la web (GET /api/taxistas/{id}); null si no se pudo obtener. */
+    public static void telefonoDe(long taxistaId, OnTelefono callback) {
+        red.execute(() -> {
+            String telefono = null;
+            try {
+                Response<TaxistaDto> r = ApiClient.taxiApi().obtenerTaxista(taxistaId).execute();
+                if (r.isSuccessful() && r.body() != null) telefono = r.body().telefono;
+            } catch (IOException ignored) {
+                // sin conexión: se avisa que no hay teléfono
+            }
+            String resultado = telefono;
+            main.post(() -> callback.onResultado(resultado));
+        });
+    }
+
     public static void listar(OnLista callback) {
         red.execute(() -> {
             try {

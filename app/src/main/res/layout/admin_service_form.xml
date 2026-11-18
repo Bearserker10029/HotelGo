@@ -135,52 +135,25 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Imágenes -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+            <!-- Ícono del servicio: lo elige el admin -->
+            <TextView
+                style="@style/HgFieldLabel"
                 android:layout_marginTop="22dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvImagesTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Imágenes"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnAddImages"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="4dp"
-                    android:text="+ Agregar"
-                    android:textColor="@color/hg_orange"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="ÍCONO DEL SERVICIO" />
 
             <TextView
-                android:id="@+id/tvNoImages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Es el que ven los clientes junto al nombre. Elige el que mejor lo represente."
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvServiceIcons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_box_cream"
-                android:gravity="center"
-                android:padding="16dp"
-                android:text="Sin imágenes. Agrega fotos del servicio para mostrarlas a los clientes."
-                android:textColor="@color/hg_gray"
-                android:textSize="13sp" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvServiceImages"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:nestedScrollingEnabled="false" />
 
             <TextView

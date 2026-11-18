@@ -52,14 +52,14 @@ public class AdminRoomDetailFragment extends Fragment {
         text(view, R.id.tvDetailCapacidad, room.getCapacidad());
         text(view, R.id.tvDetailArea, room.getArea() + " m²");
         text(view, R.id.tvDetailPrecio, room.getPrecio());
-        text(view, R.id.tvDetailEstado, estadoLabel(room.getEstado()));
+        text(view, R.id.tvDetailEstado, estadoLabel(room.getEstadoEfectivo()));
 
         TextView badge = view.findViewById(R.id.tvDetailEstadoBadge);
-        badge.setText(estadoLabel(room.getEstado()));
-        badge.setTextColor(ContextCompat.getColor(requireContext(), estadoColor(room.getEstado())));
-        badge.setBackgroundResource(estadoFondo(room.getEstado()));
+        badge.setText(estadoLabel(room.getEstadoEfectivo()));
+        badge.setTextColor(ContextCompat.getColor(requireContext(), estadoColor(room.getEstadoEfectivo())));
+        badge.setBackgroundResource(estadoFondo(room.getEstadoEfectivo()));
 
-        boolean enMantenimiento = "maintenance".equals(room.getEstado());
+        boolean enMantenimiento = "maintenance".equals(room.getEstadoEfectivo());
         ((TextView) view.findViewById(R.id.btnToggleMantenimiento)).setText(
                 enMantenimiento ? "Quitar de mantenimiento" : "Poner en mantenimiento");
     }
@@ -69,11 +69,11 @@ public class AdminRoomDetailFragment extends Fragment {
      * disponible. No se permite si está ocupada o si tiene noches reservadas de hoy en adelante.
      */
     private void alternarMantenimiento(View view, Room room) {
-        if ("maintenance".equals(room.getEstado())) {
+        if ("maintenance".equals(room.getEstadoEfectivo())) {
             aplicarEstado(view, room, "available", "Quitó de mantenimiento la habitación " + room.getNumero());
             return;
         }
-        if ("occupied".equals(room.getEstado())) {
+        if ("occupied".equals(room.getEstadoEfectivo()) || "reserved".equals(room.getEstadoEfectivo())) {
             avisar("Habitación ocupada", room.getNumero() + " está ocupada ahora. Podrás ponerla en mantenimiento "
                     + "cuando el huésped haga el checkout.");
             return;
@@ -151,6 +151,7 @@ public class AdminRoomDetailFragment extends Fragment {
         switch (estado) {
             case "available": return "Disponible";
             case "occupied": return "Ocupada";
+            case "reserved": return "Reservada (pendiente)";
             case "maintenance": return "Mantenimiento";
             default: return estado;
         }
@@ -160,6 +161,7 @@ public class AdminRoomDetailFragment extends Fragment {
         switch (estado) {
             case "available": return R.color.hg_green;
             case "occupied": return R.color.hg_orange;
+            case "reserved": return R.color.hg_gold_dark;
             default: return R.color.hg_red;
         }
     }
@@ -168,6 +170,7 @@ public class AdminRoomDetailFragment extends Fragment {
         switch (estado) {
             case "available": return R.drawable.bg_badge_green;
             case "occupied": return R.drawable.bg_badge_gold;
+            case "reserved": return R.drawable.bg_badge_gold;
             default: return R.drawable.bg_badge_red;
         }
     }

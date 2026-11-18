@@ -40,6 +40,8 @@ public class AdminLocationFragment extends Fragment {
     private EditText etLongitude;
     private RecyclerView rvPlaces;
     private HotelMap hotelMap;
+    /** Se ve el barrio y las calles de alrededor (15 era tan cerca que no se reconocía nada). */
+    private static final double ZOOM_HOTEL = 12.5;
     /** true cuando el admin ya escribió o tocó el mapa: la ubicación que llega de Firestore no pisa su edición. */
     private boolean tocado;
     private final Runnable alLlegarHotel = this::cargarDesdeHotel;
@@ -144,7 +146,7 @@ public class AdminLocationFragment extends Fragment {
             double lng = Double.parseDouble(textoLng);
             if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
             hotelMap.setPoint("hotel", ContextCompat.getColor(requireContext(), R.color.hg_gold_dark), 11f, lat, lng);
-            if (centerCamera) hotelMap.moveTo(lat, lng, 15);
+            if (centerCamera) hotelMap.moveTo(lat, lng, ZOOM_HOTEL);
         } catch (NumberFormatException ignored) {
             // mientras se escribe el valor puede estar incompleto ("-", "")
         }

@@ -66,6 +66,7 @@ public final class HotelRepository {
         hotel.setTaxiChildrenAllowed(dto.isTaxiAdmiteNinos());
         hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
+        hotel.setPhone(dto.getTelefono());
         hotel.setSeasons(dto.getTemporadas());
         return hotel;
     }
@@ -96,10 +97,16 @@ public final class HotelRepository {
 
     /** El admin cambia la descripción del hotel: se guarda en hoteles/{id}.descripcion y la ven los clientes. */
     public static void saveDescription(Hotel h, String description) {
+        saveInfo(h, description, h != null ? h.getPhone() : "");
+    }
+
+    /** Descripción y teléfono de contacto: hoteles/{id}.descripcion y .telefono (los ve el cliente). */
+    public static void saveInfo(Hotel h, String description, String phone) {
         if (h == null) return;
         h.setDescription(description);
+        h.setPhone(phone);
         FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
-                .update("descripcion", description)
+                .update("descripcion", description, "telefono", phone)
                 .addOnFailureListener(e -> android.util.Log.e("HotelRepository",
                         "No se pudo guardar la descripción del hotel " + h.getId(), e));
     }

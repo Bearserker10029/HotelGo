@@ -13,6 +13,8 @@ public class ReservaDto {
     private int hotelId;
     private String hotel;
     private int habitacionId;
+    /** Todas las habitaciones de la reserva (la primera es habitacionId). Reservas antiguas: vacío. */
+    private java.util.List<Integer> habitacionIds = new java.util.ArrayList<>();
     private String huespedes;
     private String estado;
     private String checkIn;   // "yyyy-MM-dd"
@@ -64,6 +66,17 @@ public class ReservaDto {
 
     public String getHotel() { return hotel; }
     public void setHotel(String hotel) { this.hotel = hotel; }
+
+    public java.util.List<Integer> getHabitacionIds() { return habitacionIds; }
+    public void setHabitacionIds(java.util.List<Integer> ids) {
+        this.habitacionIds = ids != null ? ids : new java.util.ArrayList<>();
+    }
+
+    /** Las habitaciones de la reserva, incluso si es una reserva antigua de una sola habitación. */
+    public java.util.List<Integer> idsDeHabitaciones() {
+        if (!habitacionIds.isEmpty()) return habitacionIds;
+        return java.util.Collections.singletonList(habitacionId);
+    }
 
     public int getHabitacionId() { return habitacionId; }
     public void setHabitacionId(int habitacionId) { this.habitacionId = habitacionId; }

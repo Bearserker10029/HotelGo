@@ -216,7 +216,7 @@ public final class HotelMap {
         }
         if (singlePoint) {
             LatLng p = points.get(0);
-            map.moveCamera(CameraUpdateFactory.newLatLngZoom(p, 15));
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(p, 14));
             return;
         }
         if (animated) {

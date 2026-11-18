@@ -51,6 +51,16 @@ public class Booking {
     public int getRoomId() { return roomId; }
     public void setRoomId(int roomId) { this.roomId = roomId; }
 
+    /** Todas las habitaciones de la reserva (la primera es roomId). */
+    private java.util.List<Integer> roomIds = new java.util.ArrayList<>();
+    public java.util.List<Integer> getRoomIds() {
+        if (roomIds.isEmpty()) return java.util.Collections.singletonList(roomId);
+        return roomIds;
+    }
+    public void setRoomIds(java.util.List<Integer> ids) {
+        roomIds = ids != null ? new java.util.ArrayList<>(ids) : new java.util.ArrayList<>();
+    }
+
     public int getId() { return id; }
     public String getHuesped() { return huesped; }
     public String getHabitacion() { return habitacion; }

@@ -41,6 +41,7 @@ import java.util.Locale;
 
 public class ConfirmReservationFragment extends Fragment {
     public static final String ARG_ROOM_ID = "roomId";
+    public static final String ARG_ROOM_IDS = "roomIds";
     private static final double IGV_RATE = 0.18;
 
     @Nullable @Override
@@ -53,10 +54,25 @@ public class ConfirmReservationFragment extends Fragment {
         super.onViewCreated(view, state);
         Bundle args = getArguments();
         int hotelId = args != null ? args.getInt(HotelDetailFragment.ARG_HOTEL_ID, 0) : 0;
-        int roomId = args != null ? args.getInt(ARG_ROOM_ID, 0) : 0;
+        int[] roomIdsArg = args != null ? args.getIntArray(ARG_ROOM_IDS) : null;
+        if (roomIdsArg == null || roomIdsArg.length == 0) {
+            roomIdsArg = new int[]{args != null ? args.getInt(ARG_ROOM_ID, 0) : 0};
+        }
         Hotel hotel = HotelRepository.findById(hotelId);
-        Room room = RoomRepository.findById(hotelId, roomId);
-        if (hotel == null || room == null || args == null
+        final List<Room> rooms = new ArrayList<>();
+        final List<Integer> roomIdList = new ArrayList<>();
+        for (int id : roomIdsArg) {
+            Room found = RoomRepository.findById(hotelId, id);
+            if (found != null) {
+                rooms.add(found);
+                roomIdList.add(id);
+            }
+        }
+        Room room = rooms.isEmpty() ? null : rooms.get(0);
+        final double nightly = nightlyOf(rooms);
+        final int capacity = capacityOf(rooms);
+        final String roomsLabel = labelOf(rooms);
+        if (hotel == null || room == null || rooms.size() != roomIdsArg.length || args == null
                 || !args.containsKey(RoomSelectionFragment.ARG_CHECK_IN)
                 || !args.containsKey(RoomSelectionFragment.ARG_CHECK_OUT)) {
             Toast.makeText(requireContext(), "Selecciona fechas y una habitación disponible", Toast.LENGTH_LONG).show();
@@ -66,8 +82,8 @@ public class ConfirmReservationFragment extends Fragment {
         LocalDate checkIn = LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_IN));
         LocalDate checkOut = LocalDate.ofEpochDay(args.getLong(RoomSelectionFragment.ARG_CHECK_OUT));
         int nights = (int) (checkOut.toEpochDay() - checkIn.toEpochDay());
-        if (nights < 1 || SearchCriteria.getTotalGuests() > room.getGuests()) {
-            Toast.makeText(requireContext(), "La habitación no tiene capacidad para los huéspedes indicados", Toast.LENGTH_LONG).show();
+        if (nights < 1 || SearchCriteria.getTotalGuests() > capacity) {
+            Toast.makeText(requireContext(), "Las habitaciones no tienen capacidad para los huéspedes indicados", Toast.LENGTH_LONG).show();
             Navigation.findNavController(view).navigateUp();
             return;
         }
@@ -86,7 +102,7 @@ public class ConfirmReservationFragment extends Fragment {
         ImageLoader.show(photo, hotel.getImageUrl());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvConfirmHotel)).setText(hotel.getName());
-        ((TextView) view.findViewById(R.id.tvConfirmRoom)).setText(room.getName());
+        ((TextView) view.findViewById(R.id.tvConfirmRoom)).setText(roomsLabel);
         ((TextView) view.findViewById(R.id.tvConfirmGuests)).setText(SearchCriteria.guestsLabel());
         ((TextView) view.findViewById(R.id.tvConfirmDates)).setText(Reservation.formatRange(checkIn, checkOut));
 
@@ -107,13 +123,21 @@ public class ConfirmReservationFragment extends Fragment {
             @Override public void run() {
                 double extras = 0;
                 for (HotelService service : selected) if (service.isPaid()) extras += service.getPrice();
-                // Tarifa base por noche más el recargo de las temporadas que toque la estadía (Fiestas Patrias, etc.)
-                double surcharge = SeasonPricing.surcharge(hotel, room, checkIn, checkOut);
-                double subtotal = room.getPricePerNight() * nights + surcharge + extras;
+                // Tarifa base por noche (todas las habitaciones) más el recargo de las temporadas que toque la estadía
+                double surcharge = 0;
+                for (Room each : rooms) surcharge += SeasonPricing.surcharge(hotel, each, checkIn, checkOut);
+                double subtotal = nightly * nights + surcharge + extras;
                 double igv = subtotal * IGV_RATE;
                 List<PriceLine> lines = new ArrayList<>();
-                lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ")
-                        + money(room.getPricePerNight()), money(room.getPricePerNight() * nights)));
+                if (rooms.size() > 1) {
+                    for (Room each : rooms) {
+                        lines.add(new PriceLine(each.getName() + " · " + nights + (nights == 1 ? " noche" : " noches"),
+                                money(each.getPricePerNight() * nights)));
+                    }
+                } else {
+                    lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ")
+                            + money(nightly), money(nightly * nights)));
+                }
                 if (surcharge > 0.005) {
                     lines.add(new PriceLine("Temporada: " + SeasonPricing.label(hotel, checkIn, checkOut),
                             money(surcharge)));
@@ -180,12 +204,14 @@ public class ConfirmReservationFragment extends Fragment {
                 names.add(service.getName());
                 if (service.isPaid()) extras += service.getPrice();
             }
-            double total = (SeasonPricing.stayCost(hotel, room, checkIn, checkOut) + extras) * (1 + IGV_RATE);
+            double stay = 0;
+            for (Room each : rooms) stay += SeasonPricing.stayCost(hotel, each, checkIn, checkOut);
+            double total = (stay + extras) * (1 + IGV_RATE);
             TextView button = (TextView) v;
             CharSequence buttonText = button.getText();
             button.setEnabled(false);
             button.setText("Verificando disponibilidad…");
-            ReservationRepository.create(hotel.getId(), room.getId(), SearchCriteria.guestsLabel(), checkIn,
+            ReservationRepository.create(hotel.getId(), roomIdList, SearchCriteria.guestsLabel(), checkIn,
                     checkOut, total, names, new ReservationRepository.CreateCallback() {
                 @Override public void onCreated(Reservation reservation) {
                     // La notificación se publica aunque el usuario ya haya salido de la pantalla
@@ -205,8 +231,8 @@ public class ConfirmReservationFragment extends Fragment {
                     if (!isAdded()) return;
                     restore();
                     new AlertDialog.Builder(requireContext()).setTitle("Habitación no disponible")
-                            .setMessage(room.getName() + " está en mantenimiento y no se puede reservar por ahora. "
-                                    + "Elige otra habitación.")
+                            .setMessage("Una de las habitaciones (" + roomsLabel + ") está en mantenimiento y no se puede reservar por ahora. "
+                                    + "Elige otra.")
                             .setPositiveButton("Entendido", null).show();
                 }
 
@@ -214,7 +240,7 @@ public class ConfirmReservationFragment extends Fragment {
                     if (!isAdded()) return;
                     restore();
                     new AlertDialog.Builder(requireContext()).setTitle("Habitación no disponible")
-                            .setMessage(room.getName() + " ya está reservada en alguna de las noches del "
+                            .setMessage("Alguna de las habitaciones (" + roomsLabel + ") ya está reservada en alguna de las noches del "
                                     + Reservation.formatRange(checkIn, checkOut) + ". Elige otras fechas u otra habitación.")
                             .setPositiveButton("Entendido", null).show();
                 }
@@ -234,4 +260,25 @@ public class ConfirmReservationFragment extends Fragment {
         });
     }
     private static String money(double amount) { return String.format(Locale.US, "S/ %,.2f", amount); }
+
+    private static double nightlyOf(List<Room> rooms) {
+        double total = 0;
+        for (Room r : rooms) total += r.getPricePerNight();
+        return total;
+    }
+
+    private static int capacityOf(List<Room> rooms) {
+        int total = 0;
+        for (Room r : rooms) total += r.getGuests();
+        return total;
+    }
+
+    private static String labelOf(List<Room> rooms) {
+        StringBuilder sb = new StringBuilder();
+        for (Room r : rooms) {
+            if (sb.length() > 0) sb.append(" + ");
+            sb.append(r.getName());
+        }
+        return sb.toString();
+    }
 }

@@ -249,6 +249,7 @@ public class AdminActivity extends AppCompatActivity {
             AdminSession.saveSession(this, hotel.getName(), hotel.getId());
         }
         BookingRepository.addListener(alCambiarReservas);
+        RoomRepository.listenOccupancy(hotel.getId());
         BookingRepository.listen(hotel.getId());
         if (started) startHotelListeners(hotel.getId());
     }
@@ -274,6 +275,7 @@ public class AdminActivity extends AppCompatActivity {
 
     /** Avisa una sola vez por cada reserva pendiente que llega al hotel. */
     private void avisarReservasPorConfirmar() {
+        RoomRepository.refreshOccupancyAndNotify(); // una reserva se confirmó, se canceló o llegó una nueva
         SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
         Set<String> avisadas = new HashSet<>(prefs.getStringSet("reservas_pendientes_avisadas", new HashSet<>()));
         boolean cambio = false;

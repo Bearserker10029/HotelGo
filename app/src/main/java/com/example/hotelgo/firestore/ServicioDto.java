@@ -12,6 +12,8 @@ public class ServicioDto {
     private String descripcion;
     private double precio;
     private boolean pagado;
+    /** Clave del ícono elegido por el admin (wifi, comida, spa…). */
+    private String icono;
     /** URIs de las imágenes que eligió el admin en su celular (no se pueden abrir desde otros celulares). */
     private List<String> imagenes = new ArrayList<>();
     private long actualizadoEn;
@@ -33,6 +35,9 @@ public class ServicioDto {
 
     public double getPrecio() { return precio; }
     public void setPrecio(double precio) { this.precio = precio; }
+
+    public String getIcono() { return icono; }
+    public void setIcono(String icono) { this.icono = icono; }
 
     public boolean isPagado() { return pagado; }
     public void setPagado(boolean pagado) { this.pagado = pagado; }
