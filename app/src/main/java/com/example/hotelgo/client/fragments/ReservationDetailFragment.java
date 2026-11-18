@@ -23,7 +23,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ExtraServiceAdapter;
 import com.example.hotelgo.adapter.InfoRowAdapter;
+import com.example.hotelgo.client.CancellationPolicy;
+import com.example.hotelgo.client.ClientNotifications;
 import com.example.hotelgo.client.viewmodel.ClientTaxiViewModel;
+import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.data.ExtraServiceRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.map.HotelMap;
@@ -36,6 +39,7 @@ import com.example.hotelgo.model.InfoRow;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,8 +95,7 @@ public class ReservationDetailFragment extends Fragment {
         }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
         rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvServices.setAdapter(new ExtraServiceAdapter(services, service ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show()));
+        rvServices.setAdapter(new ExtraServiceAdapter(services, service -> orderService(reservation, service)));
 
         // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
         View btnCheckout = view.findViewById(R.id.btnCheckout);
@@ -136,14 +139,66 @@ public class ReservationDetailFragment extends Fragment {
                 new AlertDialog.Builder(requireContext())
                         .setTitle("Cancelar reserva")
                         .setMessage("¿Seguro que quieres cancelar tu reserva " + reservation.getCode() + " en "
-                                + hotel.getName() + " (" + reservation.getDateRange() + ")?")
+                                + hotel.getName() + " (" + reservation.getDateRange() + ")?\n\n"
+                                + CancellationPolicy.describe(reservation, LocalDate.now()))
                         .setPositiveButton("Sí, cancelar", (dialog, which) -> {
+                            // Se calcula antes de cancelar: después el estado cambia
+                            int percent = CancellationPolicy.refundPercent(reservation, LocalDate.now());
+                            double refund = CancellationPolicy.refundAmount(reservation, LocalDate.now());
                             ReservationRepository.cancel(reservation.getId());
-                            Toast.makeText(requireContext(), "Reserva cancelada", Toast.LENGTH_SHORT).show();
+                            ClientNotifications.notify(requireContext().getApplicationContext(), AppNotification.RESERVATION,
+                                    "Reserva cancelada",
+                                    "Cancelaste tu reserva " + reservation.getCode() + " en " + hotel.getName() + ". "
+                                            + (percent > 0 ? "Reembolso simulado de " + percent + "%: "
+                                            + CancellationPolicy.money(refund) + " a tu tarjeta."
+                                            : "No corresponde reembolso."));
+                            Toast.makeText(requireContext(), percent > 0
+                                    ? "Reserva cancelada. Reembolso simulado: " + CancellationPolicy.money(refund)
+                                    : "Reserva cancelada", Toast.LENGTH_LONG).show();
                             Navigation.findNavController(view).navigateUp();
                         })
                         .setNegativeButton("No", null)
                         .show());
+    }
+
+    /**
+     * Pedir un servicio adicional durante la estadía. Solo con la reserva confirmada; los gratuitos no se cobran
+     * y los de pago se suman al total de la reserva (el hotel hace el cobro al hacer el checkout).
+     */
+    private void orderService(Reservation reservation, ExtraService service) {
+        if (!Reservation.CONFIRMED.equals(reservation.getStatus())) {
+            Toast.makeText(requireContext(), "Podrás pedir servicios cuando el hotel confirme tu reserva",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        double price = 0;
+        for (com.example.hotelgo.model.HotelService s
+                : com.example.hotelgo.data.HotelServiceRepository.getForHotel(reservation.getHotelId())) {
+            if (s.getId() == service.getId() && s.isPaid()) price = s.getPrice();
+        }
+        if (price <= 0) {
+            Toast.makeText(requireContext(), service.getName() + " es gratuito: pídelo en recepción",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        double finalPrice = price;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(service.getName())
+                .setMessage("Se agregará a tu reserva " + reservation.getCode() + " por "
+                        + CancellationPolicy.money(finalPrice) + ". El hotel lo cobrará a tu tarjeta en el checkout.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Pedir", (d, w) -> {
+                    if (ReservationRepository.addService(reservation.getId(), service.getName(), finalPrice)) {
+                        ClientNotifications.notify(requireContext().getApplicationContext(), AppNotification.RESERVATION,
+                                "Servicio pedido", "Pediste " + service.getName() + " (" + CancellationPolicy.money(finalPrice)
+                                        + ") para tu reserva " + reservation.getCode() + ".");
+                        Toast.makeText(requireContext(), service.getName() + " agregado a tu reserva",
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(requireContext(), "No se pudo agregar el servicio", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 
     private void bindHeader(View view, Reservation reservation) {

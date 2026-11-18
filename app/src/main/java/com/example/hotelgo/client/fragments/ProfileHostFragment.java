@@ -16,7 +16,7 @@ import com.example.hotelgo.R;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
-/** Perfil del cliente: Cuenta, Métodos de pago y Direcciones. */
+/** Perfil del cliente: Cuenta, Métodos de pago y Hoteles favoritos. */
 public class ProfileHostFragment extends Fragment {
     public static final int TAB_ACCOUNT = 0;
     public static final int TAB_PAYMENTS = 1;
@@ -37,7 +37,7 @@ public class ProfileHostFragment extends Fragment {
         pager.setAdapter(new FragmentStateAdapter(this) {
             @NonNull @Override public Fragment createFragment(int position) {
                 if (position == TAB_PAYMENTS) return new PaymentMethodsFragment();
-                if (position == TAB_ADDRESSES) return new SavedAddressesFragment();
+                if (position == TAB_ADDRESSES) return new FavoriteHotelsFragment();
                 return new ProfileFragment();
             }
             @Override public int getItemCount() { return 3; }
@@ -46,7 +46,7 @@ public class ProfileHostFragment extends Fragment {
         TabLayout tabs = view.findViewById(R.id.tabsProfileClient);
         new TabLayoutMediator(tabs, pager, (tab, position) -> {
             if (position == TAB_PAYMENTS) { tab.setText("Pagos"); tab.setIcon(R.drawable.ic_credit_card); }
-            else if (position == TAB_ADDRESSES) { tab.setText("Direcciones"); tab.setIcon(R.drawable.ic_location); }
+            else if (position == TAB_ADDRESSES) { tab.setText("Favoritos"); tab.setIcon(R.drawable.ic_bookmark); }
             else { tab.setText("Cuenta"); tab.setIcon(R.drawable.ic_person); }
         }).attach();
         backToAccount = new OnBackPressedCallback(false) {

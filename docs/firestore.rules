@@ -86,6 +86,17 @@ service cloud.firestore {
     match /habitaciones/{id}   { allow read: if sesion(); allow write: if esStaff(); }
     match /servicios/{id}      { allow read: if sesion(); allow write: if esStaff(); }
 
+    // Reseñas de los hoteles: las lee cualquier sesión; el cliente crea la suya (id = código de la reserva) y el
+    // hotel puede agregar su respuesta (campo respuestaHotel)
+    match /resenas/{id} {
+      allow read: if sesion();
+      allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
+      allow update: if esStaff()
+        || (sesion() && resource.data.clienteUid == request.auth.uid
+            && request.resource.data.clienteUid == resource.data.clienteUid);
+      allow delete: if false;
+    }
+
     // Administradores de hotel: los crea y edita el superadmin. La lectura queda abierta a cualquier sesión
     // porque el login busca por correo si ese correo es de un admin. El propio admin solo puede apagar su
     // aviso de "contraseña temporal" (campo claveTemporal).

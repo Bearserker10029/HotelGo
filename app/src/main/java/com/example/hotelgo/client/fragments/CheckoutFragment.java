@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.firestore.CheckoutFirestore;
+import com.example.hotelgo.firestore.ResenaDto;
+import com.example.hotelgo.data.ReviewRepository;
 import com.example.hotelgo.adapter.PriceLineAdapter;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.HotelRepository;
@@ -48,6 +50,32 @@ public class CheckoutFragment extends Fragment {
     private static final String[] RATING_LABELS = {
             "Toca las estrellas para calificar", "Muy mala", "Mala", "Regular", "Buena", "¡Excelente!"
     };
+
+    /** Foto opcional de la reseña, ya reducida y codificada; null si el cliente no eligió ninguna. */
+    private String reviewPhoto;
+    private final androidx.activity.result.ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) return;
+                android.content.Context appContext = requireContext().getApplicationContext();
+                new Thread(() -> {
+                    try {
+                        String encoded = com.example.hotelgo.util.ReviewPhoto.toDataUri(appContext, uri);
+                        View root = getView();
+                        if (root == null) return;
+                        root.post(() -> {
+                            reviewPhoto = encoded;
+                            ImageView preview = root.findViewById(R.id.imgReviewPhotoPreview);
+                            preview.setVisibility(View.VISIBLE);
+                            ImageLoader.show(preview, encoded, ImageLoader.MAX_PX_GRANDE);
+                            ((TextView) root.findViewById(R.id.btnAddReviewPhoto)).setText("Cambiar foto");
+                        });
+                    } catch (Exception e) {
+                        View root = getView();
+                        if (root != null) root.post(() -> Toast.makeText(root.getContext(),
+                                "No se pudo usar esa foto", Toast.LENGTH_SHORT).show());
+                    }
+                }).start();
+            });
 
     @Nullable
     @Override
@@ -116,6 +144,7 @@ public class CheckoutFragment extends Fragment {
                 Navigation.findNavController(v).navigateUp());
 
         EditText etObservations = view.findViewById(R.id.etObservations);
+        view.findViewById(R.id.btnAddReviewPhoto).setOnClickListener(v -> pickPhoto.launch("image/*"));
         view.findViewById(R.id.btnFinishCheckout).setOnClickListener(v -> {
             if (ratingStay.getRating() < 1) {
                 Toast.makeText(requireContext(), "Califica tu estadía para continuar", Toast.LENGTH_SHORT).show();
@@ -135,6 +164,16 @@ public class CheckoutFragment extends Fragment {
                     etObservations.getText().toString().trim());
             // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular)
             CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName());
+            // La reseña (con foto opcional) queda en el hotel para que otros clientes la vean y el hotel responda
+            ResenaDto resena = new ResenaDto();
+            resena.setCodigo(reservation.getCode());
+            resena.setHotelId(hotel.getId());
+            resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
+            resena.setCalificacion(Math.round(ratingStay.getRating()));
+            resena.setComentario(etObservations.getText().toString().trim());
+            resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + room.getName());
+            resena.setFoto(reviewPhoto);
+            ReviewRepository.guardar(resena);
             if (switchTaxi.isChecked()) {
                 Bundle taxiArgs = new Bundle();
                 taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());

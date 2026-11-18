@@ -96,12 +96,15 @@ public class ClientActivity extends AppCompatActivity {
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         com.example.hotelgo.data.HotelServiceRepository.init(this);
+        com.example.hotelgo.data.ReviewRepository.init(); // reseñas de los hoteles (con foto y respuesta)
         PaymentRepository.init(this);
         AddressRepository.init(this);
         NotificationRepository.init(this); // también restaura las reservas guardadas
         CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);
         PushRegistrar.registrar(this); // asocia este celular a la cuenta para recibir los avisos del taxi
+        ReservationReminders.schedule(this); // recordatorios de check-in y check-out (cada 6 horas)
+        ReservationReminders.check(this);   // y una revisión inmediata al abrir la app
         // Ya no se vuelven a subir todas las reservas al abrir: con set() el estado guardado en este celular
         // pisaba la cancelación que hubiera hecho el hotel. Ahora Firestore manda y el celular escucha (onStart).
 

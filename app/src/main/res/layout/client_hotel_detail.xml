@@ -187,6 +187,41 @@
                 android:textColor="@color/hg_gray"
                 android:textSize="14sp" />
 
+            <!-- Mapa con este hotel y los más cercanos; se oculta si el hotel aún no tiene ubicación real -->
+            <LinearLayout
+                android:id="@+id/sectionNearby"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Ubicación y hoteles cercanos"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:clipToOutline="true">
+                    <org.maplibre.android.maps.MapView
+                        android:id="@+id/mapNearby"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:maplibre_renderTextureMode="true" />
+                </FrameLayout>
+                <LinearLayout
+                    android:id="@+id/containerNearby"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

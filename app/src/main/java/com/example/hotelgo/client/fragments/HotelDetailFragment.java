@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,6 +35,13 @@ import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.Review;
 import com.example.hotelgo.model.Room;
 
+import com.example.hotelgo.map.HotelMap;
+import com.example.hotelgo.map.MapConfig;
+
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapView;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -44,7 +52,80 @@ public class HotelDetailFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        MapConfig.init(requireContext()); // MapView exige MapLibre inicializado ANTES de inflar el layout
         return inflater.inflate(R.layout.client_hotel_detail, container, false);
+    }
+
+    private static boolean hasRealLocation(Hotel h) {
+        // Algunos hoteles sembrados tienen 0 o valores casi nulos: no son una ubicación real
+        return Math.abs(h.getLatitude()) > 1 || Math.abs(h.getLongitude()) > 1;
+    }
+
+    private static double distanceKm(Hotel a, Hotel b) {
+        double r = 6371;
+        double dLat = Math.toRadians(b.getLatitude() - a.getLatitude());
+        double dLng = Math.toRadians(b.getLongitude() - a.getLongitude());
+        double h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(Math.toRadians(a.getLatitude()))
+                * Math.cos(Math.toRadians(b.getLatitude())) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * r * Math.asin(Math.sqrt(h));
+    }
+
+    /** Mapa con este hotel y los hoteles con ubicación real a menos de 100 km, del más cercano al más lejano. */
+    private void bindNearby(View view, Hotel hotel, @Nullable Bundle savedInstanceState) {
+        if (!hasRealLocation(hotel)) {
+            // Sin ubicación real no hay mapa: se quita la sección entera (el MapView nunca llega a iniciarse)
+            View section = view.findViewById(R.id.sectionNearby);
+            ((ViewGroup) section.getParent()).removeView(section);
+            return;
+        }
+        List<Hotel> nearby = new ArrayList<>();
+        for (Hotel other : HotelRepository.getSearchResults()) {
+            if (other.getId() != hotel.getId() && hasRealLocation(other) && distanceKm(hotel, other) <= 100) {
+                nearby.add(other);
+            }
+        }
+        nearby.sort((x, y) -> Double.compare(distanceKm(hotel, x), distanceKm(hotel, y)));
+        if (nearby.size() > 5) nearby = new ArrayList<>(nearby.subList(0, 5));
+        List<Hotel> shown = nearby;
+
+        view.findViewById(R.id.sectionNearby).setVisibility(View.VISIBLE);
+        MapView mapView = view.findViewById(R.id.mapNearby);
+        HotelMap.claimTouchesFromParent(mapView);
+        HotelMap.attach(mapView, getViewLifecycleOwner(), savedInstanceState, map -> {
+            List<LatLng> points = new ArrayList<>();
+            map.setPoint("este-hotel", ContextCompat.getColor(requireContext(), R.color.hg_gold_dark), 11f,
+                    hotel.getLatitude(), hotel.getLongitude());
+            points.add(new LatLng(hotel.getLatitude(), hotel.getLongitude()));
+            for (Hotel other : shown) {
+                map.setPoint("cerca-" + other.getId(), ContextCompat.getColor(requireContext(), R.color.hg_orange), 8f,
+                        other.getLatitude(), other.getLongitude());
+                points.add(new LatLng(other.getLatitude(), other.getLongitude()));
+            }
+            map.fit(points, 80, false);
+        });
+
+        LinearLayout list = view.findViewById(R.id.containerNearby);
+        list.removeAllViews();
+        for (Hotel other : shown) {
+            TextView row = new TextView(requireContext());
+            row.setText(String.format(Locale.US, "%s · a %.1f km", other.getName(), distanceKm(hotel, other)));
+            row.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_orange));
+            row.setTextSize(14);
+            row.setPadding(0, 10, 0, 10);
+            row.setOnClickListener(v -> {
+                Bundle args = new Bundle();
+                args.putInt(ARG_HOTEL_ID, other.getId());
+                Navigation.findNavController(v).navigate(R.id.hotelDetailFragment, args);
+            });
+            list.addView(row);
+        }
+        if (shown.isEmpty()) {
+            TextView none = new TextView(requireContext());
+            none.setText("No hay otros hoteles de HotelGo cerca de este.");
+            none.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_gray));
+            none.setTextSize(13);
+            list.addView(none);
+        }
     }
 
     @Override
@@ -71,6 +152,8 @@ public class HotelDetailFragment extends Fragment {
                         + policy("Taxi con niños", hotel.isTaxiChildrenAllowed()) + "\n"
                         + policy("Taxi accesible", hotel.isTaxiAccessible()));
 
+        bindNearby(view, hotel, savedInstanceState);
+
         List<Room> rooms = RoomRepository.getRooms(hotel.getId());
         ((TextView) view.findViewById(R.id.tvDetailPriceRange)).setText(priceRange(rooms));
         RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
@@ -94,10 +177,16 @@ public class HotelDetailFragment extends Fragment {
         });
         view.findViewById(R.id.btnViewAllRooms).setOnClickListener(v -> openRoomSelection(view, hotel));
 
-        List<Review> reviews = ReviewRepository.getReviews(hotel.getId());
         RecyclerView rvReviews = view.findViewById(R.id.rvReviewsPreview);
         rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvReviews.setAdapter(new ReviewAdapter(reviews.subList(0, Math.min(2, reviews.size()))));
+        // Las reseñas llegan de Firestore (con foto y respuesta del hotel): se redibuja cuando cambian
+        reviewsListener = () -> {
+            if (getView() == null || !isAdded()) return;
+            List<Review> latest = ReviewRepository.getReviews(hotel.getId());
+            rvReviews.setAdapter(new ReviewAdapter(latest.subList(0, Math.min(2, latest.size()))));
+        };
+        reviewsListener.run();
+        ReviewRepository.addListener(reviewsListener);
         View.OnClickListener openReviews = v -> {
             Bundle reviewArgs = new Bundle();
             reviewArgs.putInt(ARG_HOTEL_ID, hotel.getId());
@@ -105,6 +194,15 @@ public class HotelDetailFragment extends Fragment {
         };
         view.findViewById(R.id.btnViewAllReviews).setOnClickListener(openReviews);
         view.findViewById(R.id.tvDetailReviews).setOnClickListener(openReviews);
+    }
+
+    private Runnable reviewsListener;
+
+    @Override
+    public void onDestroyView() {
+        if (reviewsListener != null) ReviewRepository.removeListener(reviewsListener);
+        reviewsListener = null;
+        super.onDestroyView();
     }
 
     private static String policy(String label, boolean allowed) { return label + ": " + (allowed ? "Sí" : "No"); }

@@ -35,6 +35,13 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         this.listener = listener;
     }
 
+    private OnHotelClickListener longClick;
+
+    /** Acción opcional al mantener presionado un hotel (p. ej. quitarlo de favoritos). */
+    public void setOnHotelLongClick(OnHotelClickListener listener) {
+        this.longClick = listener;
+    }
+
     /** Reemplaza la lista mostrada (buscador y filtros). */
     public void setItems(List<Hotel> nuevos) {
         hotels.clear();
@@ -60,6 +67,10 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
             holder.priceRange.setText(HotelDetailFragment.priceRange(RoomRepository.getRooms(hotel.getId())));
         }
         holder.itemView.setOnClickListener(v -> listener.onHotelClick(hotel));
+        holder.itemView.setOnLongClickListener(longClick == null ? null : v -> {
+            longClick.onHotelClick(hotel);
+            return true;
+        });
     }
 
     @Override

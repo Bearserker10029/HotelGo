@@ -81,9 +81,26 @@ public class HotelReviewsFragment extends Fragment {
             chips[i].setOnClickListener(v -> applyFilter(index));
         }
         applyFilter(0);
+        reviewsListener = () -> {
+            if (getView() == null || !isAdded()) return;
+            reviews = ReviewRepository.getReviews(hotel.getId());
+            bindDistribution(requireView());
+            applyFilter(currentChip);
+        };
+        ReviewRepository.addListener(reviewsListener);
 
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
+    }
+
+    private Runnable reviewsListener;
+    private int currentChip;
+
+    @Override
+    public void onDestroyView() {
+        if (reviewsListener != null) ReviewRepository.removeListener(reviewsListener);
+        reviewsListener = null;
+        super.onDestroyView();
     }
 
     private void bindDistribution(View view) {
@@ -93,6 +110,7 @@ public class HotelReviewsFragment extends Fragment {
     }
 
     private void applyFilter(int chipIndex) {
+        currentChip = chipIndex;
         for (int i = 0; i < chips.length; i++) {
             boolean active = i == chipIndex;
             chips[i].setBackgroundResource(active ? R.drawable.bg_chip_active : R.drawable.bg_chip_inactive);

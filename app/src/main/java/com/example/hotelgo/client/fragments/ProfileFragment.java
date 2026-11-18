@@ -43,7 +43,7 @@ public class ProfileFragment extends Fragment {
         bindMenu(view, R.id.rvAccountMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_person, "Mis datos personales", editProfile),
                 new MenuRow(R.drawable.ic_credit_card, "Métodos de pago", () -> openTab(view, ProfileHostFragment.TAB_PAYMENTS)),
-                new MenuRow(R.drawable.ic_location, "Direcciones guardadas", () -> openTab(view, ProfileHostFragment.TAB_ADDRESSES))));
+                new MenuRow(R.drawable.ic_bookmark, "Hoteles favoritos", () -> openTab(view, ProfileHostFragment.TAB_ADDRESSES))));
         bindMenu(view, R.id.rvPreferencesMenu, Collections.singletonList(
                 new MenuRow(R.drawable.ic_bell, "Notificaciones", () -> Navigation.findNavController(view)
                         .navigate(R.id.action_profileFragment_to_notificationsFragment))));

@@ -174,6 +174,17 @@ public final class ReservaFirestore {
     }
 
     /**
+     * El cliente pidió un servicio adicional durante la estadía: solo cambian la lista de servicios y el total
+     * (update en vez de set, para no pisar el estado si el hotel acaba de cambiarlo).
+     */
+    public static void actualizarServicios(String codigo, List<String> servicios, double total) {
+        FirebaseFirestore.getInstance().collection(COLECCION).document(codigo)
+                .update("servicios", servicios, "total", total, "actualizadoEn", System.currentTimeMillis())
+                .addOnSuccessListener(unused -> Log.d(TAG, "Servicios de " + codigo + " actualizados"))
+                .addOnFailureListener(e -> Log.e(TAG, "No se pudieron actualizar los servicios de " + codigo, e));
+    }
+
+    /**
      * Sube todas las reservas del cliente. Como cada una usa su código como id, ejecutarlo varias veces
      * no duplica nada: solo vuelve a escribir los mismos documentos.
      */

@@ -20,6 +20,14 @@ public class Review {
         this.comment = comment;
     }
 
+    private String photo;      // imagen incrustada ("data:image/jpeg;base64,...") o URL; null si no tiene
+    private String hotelReply; // respuesta del hotel; null si todavía no respondió
+
+    public String getPhoto() { return photo; }
+    public void setPhoto(String photo) { this.photo = photo; }
+    public String getHotelReply() { return hotelReply; }
+    public void setHotelReply(String hotelReply) { this.hotelReply = hotelReply; }
+
     public String getInitials() {
         String[] parts = author.trim().split("\\s+");
         String initials = parts[0].substring(0, 1);

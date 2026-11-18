@@ -160,6 +160,22 @@ public final class ReservationRepository {
         return reservation;
     }
 
+    /**
+     * El cliente pide un servicio adicional con costo durante su estadía: se suma a los servicios y al total de la
+     * reserva (el hotel lo cobra en el checkout). Devuelve false si la reserva ya no está activa.
+     */
+    public static synchronized boolean addService(int id, String serviceName, double price) {
+        Reservation r = findById(id);
+        if (r == null || !r.isActive()) return false;
+        List<String> services = r.getAdditionalServices();
+        services.add(serviceName);
+        r.setAdditionalServices(services);
+        r.setTotal(r.getTotal() + price);
+        persist();
+        ReservaFirestore.actualizarServicios(r.getCode(), services, r.getTotal());
+        return true;
+    }
+
     public static void complete(int id) { setStatus(id, Reservation.COMPLETED); }
     public static void cancel(int id) {
         setStatus(id, Reservation.CANCELLED);
