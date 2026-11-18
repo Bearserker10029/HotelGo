@@ -69,20 +69,52 @@ public class CheckoutChargeRepository {
      * la lista local se agrega; si ya está, solo se actualiza si se cobró. Devuelve true si algo cambió.
      */
     public static synchronized boolean syncFromFirestore(CheckoutDto dto) {
+        boolean cambio = syncInterno(dto);
+        if (cambio) for (Runnable listener : listeners) listener.run();
+        return cambio;
+    }
+
+    private static final java.util.List<Runnable> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+
+    /** Pasa los cargos adicionales y las fechas del checkout de Firestore al objeto local (si aún no los tiene). */
+    private static boolean copiarDatos(PendingCheckout c, CheckoutDto dto) {
+        boolean cambio = false;
+        if (dto.isCobrado() && !c.isCharged()) {
+            c.setCharged(true);
+            cambio = true;
+        }
+        if (c.getCreatedAt() == 0 && dto.getCreadoEn() > 0) {
+            c.setCreatedAt(dto.getCreadoEn());
+            cambio = true;
+        }
+        if (c.getChargedAt() == 0 && dto.getCobradoEn() > 0) {
+            c.setChargedAt(dto.getCobradoEn());
+            cambio = true;
+        }
+        if (c.getExtraCharges().isEmpty() && dto.getCargos() != null && !dto.getCargos().isEmpty()) {
+            for (com.example.hotelgo.firestore.CargoDto cargo : dto.getCargos()) {
+                c.getExtraCharges().add(new ExtraCharge(cargo.getMonto(), cargo.getMotivo(), cargo.getObservacion()));
+            }
+            cambio = true;
+        }
+        return cambio;
+    }
+
+    private static boolean syncInterno(CheckoutDto dto) {
         for (PendingCheckout c : checkouts) {
             if (c.isFromApp() && c.getReservationCode().equals(dto.getCodigoReserva())) {
-                if (dto.isCobrado() && !c.isCharged()) {
-                    c.setCharged(true);
-                    persist();
-                    return true;
-                }
-                return false;
+                boolean cambio = copiarDatos(c, dto);
+                if (cambio) persist();
+                return cambio;
             }
         }
         PendingCheckout nuevo = new PendingCheckout(nextId++, dto.getHuesped(), dto.getHabitacion(),
                 dto.getCodigoReserva(), dto.getMontoEstadia(), dto.getTarjeta(), true,
                 dto.getCalificacion(), dto.getObservaciones());
         nuevo.setCharged(dto.isCobrado());
+        copiarDatos(nuevo, dto);
         checkouts.add(0, nuevo);
         persist();
         return true;
@@ -99,6 +131,7 @@ public class CheckoutChargeRepository {
                                                           double stayAmount, String card, int rating, String observations) {
         PendingCheckout checkout = new PendingCheckout(nextId++, guestName, roomLabel, code, stayAmount, card,
                 true, rating, observations);
+        checkout.setCreatedAt(System.currentTimeMillis());
         checkouts.add(0, checkout);
         persist();
         return checkout;
@@ -122,7 +155,9 @@ public class CheckoutChargeRepository {
         PendingCheckout c = findById(checkoutId);
         if (c == null) return;
         c.setCharged(true);
+        c.setChargedAt(System.currentTimeMillis());
         persist();
+        for (Runnable listener : listeners) listener.run();
     }
 
     /** Se copia la lista en el hilo que llama; solo la escritura del archivo va en segundo plano. */

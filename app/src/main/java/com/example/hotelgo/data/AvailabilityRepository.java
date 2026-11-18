@@ -38,21 +38,37 @@ public final class AvailabilityRepository {
     public static void addListener(Runnable listener) { listeners.add(listener); }
     public static void removeListener(Runnable listener) { listeners.remove(listener); }
 
-    /** Consulta la ocupación de esas fechas (no repite la consulta si ya la tiene). */
+    private static com.google.firebase.firestore.ListenerRegistration registration;
+
+    /**
+     * Escucha en tiempo real la ocupación de esas fechas. Antes se consultaba una sola vez y se guardaba: si el
+     * cliente (u otro) cancelaba una reserva, la habitación liberada no volvía a aparecer hasta cambiar de fechas.
+     * Ahora cada cambio en "ocupacion" actualiza la lista al instante. No repite el listener para las mismas fechas.
+     */
     public static void request(LocalDate from, LocalDate to) {
         if (from == null || to == null) return;
         synchronized (AvailabilityRepository.class) {
-            if (from.equals(checkIn) && to.equals(checkOut) && ready) return;
+            if (from.equals(checkIn) && to.equals(checkOut) && registration != null) return;
+            if (registration != null) registration.remove();
             checkIn = from;
             checkOut = to;
             ready = false;
         }
         // Las noches van de check-in a la víspera del check-out: fecha >= checkIn y fecha < checkOut
-        FirebaseFirestore.getInstance().collection(ReservaFirestore.COLECCION_OCUPACION)
+        com.google.firebase.firestore.ListenerRegistration nueva = FirebaseFirestore.getInstance()
+                .collection(ReservaFirestore.COLECCION_OCUPACION)
                 .whereGreaterThanOrEqualTo("fecha", from.toString())
                 .whereLessThan("fecha", to.toString())
-                .get()
-                .addOnSuccessListener(result -> {
+                .addSnapshotListener((result, error) -> {
+                    if (error != null || result == null) {
+                        // Sin red no se filtra: se muestran todos y la reserva igual valida en la transacción
+                        Log.w(TAG, "No se pudo consultar la disponibilidad", error);
+                        synchronized (AvailabilityRepository.class) {
+                            if (from.equals(checkIn) && to.equals(checkOut)) ready = false;
+                        }
+                        notifyChanged();
+                        return;
+                    }
                     List<int[]> nights = new ArrayList<>();
                     for (DocumentSnapshot doc : result.getDocuments()) {
                         Long hotel = doc.getLong("hotelId");
@@ -60,15 +76,10 @@ public final class AvailabilityRepository {
                         if (hotel != null && room != null) nights.add(new int[]{hotel.intValue(), room.intValue()});
                     }
                     apply(from, to, nights);
-                })
-                .addOnFailureListener(e -> {
-                    // Sin red no se filtra: se muestran todos y la reserva igual valida en la transacción
-                    Log.w(TAG, "No se pudo consultar la disponibilidad", e);
-                    synchronized (AvailabilityRepository.class) {
-                        if (from.equals(checkIn) && to.equals(checkOut)) ready = false;
-                    }
-                    notifyChanged();
                 });
+        synchronized (AvailabilityRepository.class) {
+            if (from.equals(checkIn) && to.equals(checkOut)) registration = nueva; else nueva.remove();
+        }
     }
 
     /** Aplica el resultado de la consulta (visible para pruebas). */

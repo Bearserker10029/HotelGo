@@ -96,8 +96,8 @@ public class AdminReservationInfoFragment extends Fragment {
                 BookingRepository.setStatus(booking.getId(), BookingRepository.CONFIRMED);
                 Toast.makeText(requireContext(), "Reserva confirmada", Toast.LENGTH_SHORT).show();
             } else {
-                Toast.makeText(requireContext(), "Llegada de " + booking.getHuesped() + " registrada",
-                        Toast.LENGTH_SHORT).show();
+                registrarLlegada(); // el check-in se registra aquí mismo, sin salir de la reserva
+                return;
             }
             viewModel.cargar(booking.getId());
         });
@@ -130,11 +130,67 @@ public class AdminReservationInfoFragment extends Fragment {
         viewModel.cargar(bookingId);
     }
 
+    private final Runnable alCambiarCobros = () -> {
+        if (isAdded() && booking != null && viewModel != null) {
+            requireActivity().runOnUiThread(() -> viewModel.cargar(booking.getId()));
+        }
+    };
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        // Cuando el cliente hace checkout o el hotel cobra, los cargos y la línea de tiempo se actualizan solos
+        com.example.hotelgo.data.CheckoutChargeRepository.addListener(alCambiarCobros);
+        BookingRepository.addListener(alCambiarCobros);
+    }
+
+    @Override
+    public void onStop() {
+        com.example.hotelgo.data.CheckoutChargeRepository.removeListener(alCambiarCobros);
+        BookingRepository.removeListener(alCambiarCobros);
+        super.onStop();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        if (booking != null && viewModel != null) viewModel.cargar(booking.getId());
         // Si el taxista cambió de estado en la pantalla de taxis, se refleja aquí al volver
         if (root != null && booking != null) bindTaxi(root);
+    }
+
+    /**
+     * Check-in del huésped desde su reserva (el mismo registro que hace la pestaña Check-in al leer el QR).
+     * Solo con la reserva confirmada, el día que cae dentro de la estadía y una sola vez.
+     */
+    private void registrarLlegada() {
+        if (booking.getCheckinEn() > 0) {
+            Toast.makeText(requireContext(), "La llegada de " + booking.getHuesped() + " ya estaba registrada",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!com.example.hotelgo.data.CheckinRepository.staysToday(booking, java.time.LocalDate.now())) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Hoy no corresponde el check-in")
+                    .setMessage("La reserva " + booking.getCodigo() + " es del " + booking.getFechaCheckin()
+                            + " al " + booking.getFechaCheckout() + ". El check-in se registra desde el día de llegada.")
+                    .setPositiveButton("Entendido", null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Registrar llegada")
+                .setMessage(booking.getHuesped() + "\n" + booking.getHabitacion() + " • " + booking.getCodigo()
+                        + "\n" + booking.getFechaCheckin() + " – " + booking.getFechaCheckout()
+                        + "\n\nConfirma que el huésped ya llegó al hotel.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Registrar llegada", (d, w) -> {
+                    BookingRepository.registerCheckin(booking);
+                    Toast.makeText(requireContext(), "Llegada registrada: " + booking.getHuesped(),
+                            Toast.LENGTH_SHORT).show();
+                    viewModel.cargar(booking.getId());
+                })
+                .show();
     }
 
     private void bindBooking(View view, Booking b) {
@@ -145,10 +201,11 @@ public class AdminReservationInfoFragment extends Fragment {
 
         List<InfoRow> rows = new ArrayList<>();
         rows.add(new InfoRow(R.drawable.ic_person, b.getHuespedes()));
-        rows.add(new InfoRow(R.drawable.ic_phone, "+51 " + b.getTelefono()));
+        String telefono = b.getTelefono() == null ? "" : b.getTelefono().trim();
+        rows.add(new InfoRow(R.drawable.ic_phone, telefono.isEmpty() ? "Sin teléfono registrado" : telefono));
         if (b.getTotal() > 0) {
             rows.add(new InfoRow(R.drawable.ic_credit_card,
-                    "Total: S/ " + b.getTotal() + " • Visa •••• 4242"));
+                    String.format(java.util.Locale.US, "Total: S/ %,.2f • se cobra en el checkout", b.getTotal())));
         }
         RecyclerView rvInfo = view.findViewById(R.id.rvInfoRows);
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -220,7 +277,14 @@ public class AdminReservationInfoFragment extends Fragment {
                 title.setText("Reserva confirmada");
                 color = R.color.hg_green;
                 icon.setImageResource(R.drawable.ic_check_circle);
-                btnConfirm.setText("Confirmar llegada");
+                if (booking.getCheckinEn() > 0) {
+                    title.setText("Huésped hospedado");
+                    btnConfirm.setText("Llegada registrada ✓");
+                    btnConfirm.setAlpha(0.6f);
+                } else {
+                    btnConfirm.setText("Confirmar llegada");
+                    btnConfirm.setAlpha(1f);
+                }
                 break;
         }
         // Cancelada o con checkout hecho: ya no se puede confirmar ni cancelar

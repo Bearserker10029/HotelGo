@@ -189,7 +189,7 @@
             <TextView
                 style="@style/HgSectionTitle"
                 android:layout_marginTop="22dp"
-                android:text="¿Cómo fue tu estadía?" />
+                android:text="¿Cómo fue tu estadía? (opcional)" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -218,7 +218,7 @@
                     style="@style/HgFieldLabel"
                     android:layout_gravity="start"
                     android:layout_marginTop="16dp"
-                    android:text="OBSERVACIONES SOBRE TU ESTADÍA" />
+                    android:text="OBSERVACIONES SOBRE TU ESTADÍA (OPCIONAL)" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

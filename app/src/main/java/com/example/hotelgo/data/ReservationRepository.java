@@ -192,7 +192,13 @@ public final class ReservationRepository {
         return true;
     }
 
-    public static void complete(int id) { setStatus(id, Reservation.COMPLETED); }
+    public static void complete(int id) {
+        setStatus(id, Reservation.COMPLETED);
+        Reservation r = findById(id);
+        // El huésped ya hizo checkout: la habitación queda libre para otros clientes (antes seguía "ocupada"
+        // para ellos hasta la fecha de salida original)
+        if (r != null) ReservaFirestore.liberarNoches(r);
+    }
     public static void cancel(int id) {
         setStatus(id, Reservation.CANCELLED);
         Reservation r = findById(id);
@@ -222,7 +228,21 @@ public final class ReservationRepository {
      * agrega las que no están en este celular (p. ej. se hicieron en otro o se reinstaló la app).
      * Firestore es la fuente de verdad del estado.
      */
+    private static final java.util.Set<String> nochesLiberadas = new java.util.HashSet<>();
+
     public static void applyRemote(List<ReservaDto> remote, @Nullable StatusChangeListener onChange) {
+        // Una reserva cancelada o con checkout hecho nunca debe seguir ocupando la habitación (p. ej. si antes no
+        // se borraron sus noches): se vuelven a liberar una vez por sesión
+        for (ReservaDto dto : remote) {
+            if (dto.getCodigo() != null && (Reservation.CANCELLED.equals(dto.getEstado())
+                    || Reservation.COMPLETED.equals(dto.getEstado()))) {
+                boolean primera;
+                synchronized (nochesLiberadas) {
+                    primera = nochesLiberadas.add(dto.getCodigo());
+                }
+                if (primera) ReservaFirestore.liberarPorCodigo(dto.getCodigo());
+            }
+        }
         List<Object[]> changes = new ArrayList<>();
         boolean changed = false;
         synchronized (ReservationRepository.class) {

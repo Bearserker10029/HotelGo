@@ -160,34 +160,38 @@ public class CheckoutFragment extends Fragment {
         EditText etObservations = view.findViewById(R.id.etObservations);
         view.findViewById(R.id.btnAddReviewPhoto).setOnClickListener(v -> pickPhoto.launch("image/*"));
         view.findViewById(R.id.btnFinishCheckout).setOnClickListener(v -> {
-            if (ratingStay.getRating() < 1) {
-                Toast.makeText(requireContext(), "Califica tu estadía para continuar", Toast.LENGTH_SHORT).show();
+            // La calificación y las observaciones son opcionales; si escribe un comentario, que tenga sentido
+            String observaciones = etObservations.getText().toString().trim();
+            if (!observaciones.isEmpty() && observaciones.length() < MIN_OBSERVATIONS_LENGTH) {
+                etObservations.setError("Cuéntanos un poco más (mínimo " + MIN_OBSERVATIONS_LENGTH
+                        + " caracteres) o déjalo vacío");
                 return;
             }
-            if (etObservations.getText().toString().trim().length() < MIN_OBSERVATIONS_LENGTH) {
-                etObservations.setError("Cuéntanos un poco más (mínimo " + MIN_OBSERVATIONS_LENGTH + " caracteres)");
-                return;
-            }
+            final int calificacion = Math.round(ratingStay.getRating());
 
             ReservationRepository.complete(reservation.getId());
-            Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), calificacion > 0
+                    ? "Checkout realizado. ¡Gracias por tu valoración!" : "Checkout realizado. ¡Gracias por tu estadía!",
+                    Toast.LENGTH_SHORT).show();
             // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
             PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
                     ProfileRepository.ROLE_CLIENT), roomLabel, reservation.getCode(), total,
-                    card.getName() + " " + card.getLastDigits(), true, Math.round(ratingStay.getRating()),
-                    etObservations.getText().toString().trim());
+                    card.getName() + " " + card.getLastDigits(), true, calificacion, observaciones);
             // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular)
             CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName());
             // La reseña (con foto opcional) queda en el hotel para que otros clientes la vean y el hotel responda
-            ResenaDto resena = new ResenaDto();
-            resena.setCodigo(reservation.getCode());
-            resena.setHotelId(hotel.getId());
-            resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
-            resena.setCalificacion(Math.round(ratingStay.getRating()));
-            resena.setComentario(etObservations.getText().toString().trim());
-            resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + room.getName());
-            resena.setFoto(reviewPhoto);
-            ReviewRepository.guardar(resena);
+            // Solo se publica reseña si el cliente calificó (sin estrellas no hay valoración que mostrar)
+            if (calificacion > 0) {
+                ResenaDto resena = new ResenaDto();
+                resena.setCodigo(reservation.getCode());
+                resena.setHotelId(hotel.getId());
+                resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
+                resena.setCalificacion(calificacion);
+                resena.setComentario(observaciones);
+                resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + roomLabel);
+                resena.setFoto(reviewPhoto);
+                ReviewRepository.guardar(resena);
+            }
             if (switchTaxi.isChecked()) {
                 Bundle taxiArgs = new Bundle();
                 taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());

@@ -20,6 +20,13 @@ public class PendingCheckout {
     private final String observations;
     private final List<ExtraCharge> extraCharges = new ArrayList<>();
     private boolean charged;
+    /** Cuándo el cliente hizo el checkout y cuándo el hotel cobró (millis; 0 = no se sabe / aún no). */
+    private long createdAt;
+    private long chargedAt;
+    public long getCreatedAt() { return createdAt; }
+    public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
+    public long getChargedAt() { return chargedAt; }
+    public void setChargedAt(long chargedAt) { this.chargedAt = chargedAt; }
 
     public PendingCheckout(int id, String guestName, String roomLabel, String reservationCode, double stayAmount,
                            String cardLabel, boolean fromApp, int rating, String observations) {

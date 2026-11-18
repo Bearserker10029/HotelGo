@@ -152,9 +152,28 @@ public final class ReservaFirestore {
 
     /** Libera las noches de una reserva cancelada para que otro cliente pueda tomar la habitación. */
     public static void liberarNoches(Reservation r) {
-        for (int habitacionId : r.getRoomIds()) {
-            liberarNoches(r.getHotelId(), habitacionId, r.getCheckInDate(), r.getCheckOutDate(), r.getCode());
-        }
+        liberarPorCodigo(r.getCode());
+    }
+
+    /**
+     * Borra todas las noches ocupadas por una reserva buscándolas por su código. Es más seguro que borrar por id
+     * en un solo lote: si alguna noche ya no existe, las reglas de Firestore rechazaban el lote entero y la
+     * habitación se quedaba ocupada para los clientes aunque la reserva estuviera cancelada. Aquí cada noche se
+     * borra por separado; se puede repetir sin problema.
+     */
+    public static void liberarPorCodigo(String codigo) {
+        if (codigo == null || codigo.isEmpty()) return;
+        FirebaseFirestore.getInstance().collection(COLECCION_OCUPACION)
+                .whereEqualTo("reservaCodigo", codigo)
+                .get()
+                .addOnSuccessListener(result -> {
+                    for (com.google.firebase.firestore.DocumentSnapshot noche : result.getDocuments()) {
+                        noche.getReference().delete().addOnFailureListener(e ->
+                                Log.e(TAG, "No se pudo liberar una noche de " + codigo, e));
+                    }
+                    Log.d(TAG, "Noches de " + codigo + " liberadas: " + result.size());
+                })
+                .addOnFailureListener(e -> Log.e(TAG, "No se pudieron buscar las noches de " + codigo, e));
     }
 
     private static void liberarNoches(int hotelId, int habitacionId, LocalDate checkIn, LocalDate checkOut,
@@ -262,10 +281,7 @@ public final class ReservaFirestore {
                 })
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo cambiar el estado de " + reserva.getCodigo(), e));
         if (Reservation.CANCELLED.equals(estado)) {
-            for (int habitacionId : reserva.idsDeHabitaciones()) {
-                liberarNoches(reserva.getHotelId(), habitacionId, LocalDate.parse(reserva.getCheckIn()),
-                        LocalDate.parse(reserva.getCheckOut()), reserva.getCodigo());
-            }
+            liberarPorCodigo(reserva.getCodigo());
         }
     }
 }

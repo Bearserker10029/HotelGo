@@ -272,10 +272,19 @@ public class AdminActivity extends AppCompatActivity {
     }
 
     private final Runnable alCambiarReservas = this::avisarReservasPorConfirmar;
+    private final Set<String> nochesRepasadas = new HashSet<>();
 
     /** Avisa una sola vez por cada reserva pendiente que llega al hotel. */
     private void avisarReservasPorConfirmar() {
         RoomRepository.refreshOccupancyAndNotify(); // una reserva se confirmó, se canceló o llegó una nueva
+        // Las canceladas no deben dejar noches ocupadas (repara cancelaciones que no alcanzaron a liberarlas)
+        for (com.example.hotelgo.model.Booking cancelada : BookingRepository.getAll()) {
+            if ((BookingRepository.CANCELLED.equals(cancelada.getEstado())
+                    || BookingRepository.COMPLETED.equals(cancelada.getEstado()))
+                    && nochesRepasadas.add(cancelada.getCodigo())) {
+                com.example.hotelgo.firestore.ReservaFirestore.liberarPorCodigo(cancelada.getCodigo());
+            }
+        }
         SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
         Set<String> avisadas = new HashSet<>(prefs.getStringSet("reservas_pendientes_avisadas", new HashSet<>()));
         boolean cambio = false;
