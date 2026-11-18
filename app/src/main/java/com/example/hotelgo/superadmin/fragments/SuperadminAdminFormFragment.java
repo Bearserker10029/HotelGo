@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.auth.AdminProvisioner;
 import com.example.hotelgo.auth.PasswordPolicy;
+import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.UserRepository;
 import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
@@ -45,10 +46,10 @@ import java.util.List;
 public class SuperadminAdminFormFragment extends Fragment {
 
     public static final String ARG_USER_ID = "userId";
-    private static final String STATE_HOTEL = "hotel";
+    private static final String STATE_HOTEL_ID = "hotelId";
 
     private User editando;          // null = crear
-    private String hotelSeleccionado;
+    private SuperadminHotel hotelSeleccionado;
 
     private EditText etName;
     private EditText etEmail;
@@ -94,11 +95,12 @@ public class SuperadminAdminFormFragment extends Fragment {
                 etName.setText(editando.getNombre());
                 etEmail.setText(editando.getEmail());
                 switchStatus.setChecked(editando.isActivo());
-                hotelSeleccionado = editando.getHotelAsignado();
+                hotelSeleccionado = resolverHotel(editando);
             }
         }
         if (savedInstanceState != null) {
-            hotelSeleccionado = savedInstanceState.getString(STATE_HOTEL);
+            int hotelId = savedInstanceState.getInt(STATE_HOTEL_ID, 0);
+            hotelSeleccionado = hotelId > 0 ? SuperadminHotelRepository.findById(hotelId) : null;
         }
 
         // Contraseña temporal: solo al crear. Ya viene generada; el superadmin puede cambiarla o generar otra
@@ -122,7 +124,13 @@ public class SuperadminAdminFormFragment extends Fragment {
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(STATE_HOTEL, hotelSeleccionado);
+        outState.putInt(STATE_HOTEL_ID, hotelSeleccionado != null ? hotelSeleccionado.getId() : 0);
+    }
+
+    /** El admin por id (fuente de verdad); si el documento es anterior a esa migración, resuelve por nombre. */
+    private static SuperadminHotel resolverHotel(User admin) {
+        if (admin.getHotelAsignadoId() > 0) return SuperadminHotelRepository.findById(admin.getHotelAsignadoId());
+        return admin.getHotelAsignado() != null ? SuperadminHotelRepository.findByName(admin.getHotelAsignado()) : null;
     }
 
     /**
@@ -144,7 +152,7 @@ public class SuperadminAdminFormFragment extends Fragment {
 
         List<SuperadminHotel> listaFiltrada = new ArrayList<>(libres);
         HotelSelectAdapter adapter = new HotelSelectAdapter(listaFiltrada, hotel -> {
-            hotelSeleccionado = hotel.getNombre();
+            hotelSeleccionado = hotel;
             mostrarHotel();
             bottomSheet.dismiss();
         });
@@ -174,7 +182,7 @@ public class SuperadminAdminFormFragment extends Fragment {
 
     private void mostrarHotel() {
         boolean tiene = hotelSeleccionado != null;
-        tvSelectedHotel.setText(tiene ? hotelSeleccionado : "Seleccionar hotel");
+        tvSelectedHotel.setText(tiene ? hotelSeleccionado.getNombre() : "Seleccionar hotel");
         tvSelectedHotel.setTextColor(ContextCompat.getColor(requireContext(), tiene ? R.color.hg_ink : R.color.hg_gray));
     }
 
@@ -216,7 +224,7 @@ public class SuperadminAdminFormFragment extends Fragment {
             UserRepository.updateAdmin(requireContext(), editando, nombre, email, hotelSeleccionado, activo);
             LogFirestore.agregar("Editó al administrador " + nombre, SuperadminLog.TYPE_SYSTEM,
                     "Datos actualizados: " + nombre + " (" + email + "), "
-                            + (hotelSeleccionado != null ? "hotel " + hotelSeleccionado : "sin hotel") + ", "
+                            + (hotelSeleccionado != null ? "hotel " + hotelSeleccionado.getNombre() : "sin hotel") + ", "
                             + (activo ? "activo" : "suspendido") + ".", "Gestión de usuarios");
             Toast.makeText(requireContext(), "Cambios guardados", Toast.LENGTH_SHORT).show();
         }
@@ -229,7 +237,7 @@ public class SuperadminAdminFormFragment extends Fragment {
      */
     private void crearConClaveTemporal(String nombre, String email, boolean activo) {
         final String clave = etPassword.getText().toString().trim();
-        final String hotel = hotelSeleccionado;
+        final SuperadminHotel hotel = hotelSeleccionado;
         final View btnSave = requireView().findViewById(R.id.btnSaveAdmin);
         final Context contexto = requireContext().getApplicationContext();
         btnSave.setEnabled(false);
@@ -261,13 +269,14 @@ public class SuperadminAdminFormFragment extends Fragment {
         });
     }
 
-    private void guardarNuevo(Context contexto, String nombre, String email, boolean activo, String hotel,
+    private void guardarNuevo(Context contexto, String nombre, String email, boolean activo, SuperadminHotel hotel,
                               String clave, boolean conClave) {
         // La pantalla pudo cerrarse mientras Firebase respondía: el administrador se guarda igual
         User nuevo = UserRepository.createAdmin(contexto, nombre, email, hotel, activo, conClave);
+        String nombreHotel = hotel != null ? hotel.getNombre() : null;
         LogFirestore.agregar("Creó al administrador " + nuevo.getNombre(), SuperadminLog.TYPE_SYSTEM,
                 "Nuevo administrador " + nuevo.getNombre() + " (" + nuevo.getEmail() + ")"
-                        + (hotel != null ? " asignado al hotel " + hotel : " sin hotel asignado")
+                        + (nombreHotel != null ? " asignado al hotel " + nombreHotel : " sin hotel asignado")
                         + (conClave ? ", con contraseña temporal." : ", con una cuenta que ya existía."),
                 "Gestión de usuarios");
         if (!isAdded()) return;
@@ -283,7 +292,7 @@ public class SuperadminAdminFormFragment extends Fragment {
                     .setPositiveButton("Enviar por correo", (d, w) -> {
                         try {
                             startActivity(Intent.createChooser(
-                                    AdminProvisioner.intentCorreo(nombre, email, clave, hotel), "Enviar con"));
+                                    AdminProvisioner.intentCorreo(nombre, email, clave, nombreHotel), "Enviar con"));
                         } catch (ActivityNotFoundException e) {
                             Toast.makeText(contexto, "No hay una app de correo instalada", Toast.LENGTH_LONG).show();
                         }

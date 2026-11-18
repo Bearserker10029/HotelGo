@@ -49,9 +49,19 @@ public final class ProfileRepository {
         if (ROLE_SUPERADMIN.equals(role)) return "Superadministrador";
         return "Cliente";
     }
-    public static File photoFile(Context context, String role) { return new File(context.getFilesDir(), "perfil_" + role + ".jpg"); }
+    public static File photoFile(Context context, String role) {
+        return new File(context.getFilesDir(), "perfil_" + role + "_" + uidActual() + ".jpg");
+    }
+    /**
+     * El nombre de archivo/preferencia incluye el uid: antes era solo "perfil_" + role, así que dos cuentas
+     * del mismo rol en el mismo celular (p. ej. dos clientes distintos) veían y pisaban el mismo perfil.
+     */
     private static SharedPreferences prefs(Context context, String role) {
-        return context.getSharedPreferences("perfil_" + role, Context.MODE_PRIVATE);
+        return context.getSharedPreferences("perfil_" + role + "_" + uidActual(), Context.MODE_PRIVATE);
+    }
+    private static String uidActual() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user != null ? user.getUid() : "anonimo";
     }
     private static String accountEmail() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();

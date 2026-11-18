@@ -8,7 +8,8 @@ public class UsuarioDto {
     private String correo;
     private String rol;
     private boolean activo;
-    private String hotelAsignado; // solo administradores de hotel
+    private String hotelAsignado; // solo administradores
+    private int hotelAsignadoId; // id estable de hoteles/{id}; 0 = sin hotel, fuente de verdad sobre hotelAsignado de hotel
     private String fechaRegistro;
     private String ultimoLogin;
     private boolean claveTemporal; // el admin aún no cambia la contraseña temporal
@@ -33,6 +34,9 @@ public class UsuarioDto {
 
     public String getHotelAsignado() { return hotelAsignado; }
     public void setHotelAsignado(String hotelAsignado) { this.hotelAsignado = hotelAsignado; }
+
+    public int getHotelAsignadoId() { return hotelAsignadoId; }
+    public void setHotelAsignadoId(int hotelAsignadoId) { this.hotelAsignadoId = hotelAsignadoId; }
 
     public String getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(String fechaRegistro) { this.fechaRegistro = fechaRegistro; }

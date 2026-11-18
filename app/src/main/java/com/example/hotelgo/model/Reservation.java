@@ -22,6 +22,8 @@ public class Reservation {
     private LocalDate checkOut;
     private String code;
     private double total;
+    /** Momento (ms) en que el hotel registró el check-in al escanear el QR del cliente; 0 si aún no. */
+    private long checkinEn;
     private final List<String> additionalServices = new ArrayList<>();
     /** Habitaciones de la reserva (una o varias del mismo hotel). Vacío = solo {@code roomId}. */
     private final List<Integer> roomIds = new ArrayList<>();
@@ -39,7 +41,17 @@ public class Reservation {
     }
 
     public boolean isActive() { return PENDING.equals(status) || CONFIRMED.equals(status); }
-    public boolean canCheckout() { return CONFIRMED.equals(status) && !LocalDate.now().isBefore(checkIn); }
+    public long getCheckinEn() { return checkinEn; }
+    public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
+    public boolean isCheckedIn() { return checkinEn > 0; }
+    /**
+     * Checkout solo con la reserva confirmada (ni pendiente, ni cancelada, ni ya completada), la fecha de
+     * entrada alcanzada y recepción ya registró el check-in (QR). Antes no exigía el check-in: un cliente
+     * podía hacer checkout sin haberse hospedado nunca.
+     */
+    public boolean canCheckout() {
+        return CONFIRMED.equals(status) && !LocalDate.now().isBefore(checkIn) && isCheckedIn();
+    }
     public boolean overlaps(LocalDate otherCheckIn, LocalDate otherCheckOut) {
         return otherCheckIn.isBefore(checkOut) && otherCheckOut.isAfter(checkIn);
     }

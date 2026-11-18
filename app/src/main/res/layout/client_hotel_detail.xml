@@ -199,6 +199,52 @@
                 android:textColor="@color/hg_gray"
                 android:textSize="14sp" />
 
+            <!-- Fotos del hotel que agregó el admin; se oculta si todavía no tiene ninguna -->
+            <LinearLayout
+                android:id="@+id/sectionHotelPhotos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Fotos del hotel"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvHotelPhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
+            <!-- Lugares históricos cercanos que registró el admin; se oculta si todavía no tiene ninguno -->
+            <LinearLayout
+                android:id="@+id/sectionNearbyPlaces"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Lugares históricos cercanos"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvNearbyPlaces"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
             <!-- Mapa con este hotel y los más cercanos; se oculta si el hotel aún no tiene ubicación real -->
             <LinearLayout
                 android:id="@+id/sectionNearby"

@@ -26,10 +26,13 @@ public final class DriverNotifications {
     private static final String TAG = "DriverNotifications";
 
     public static final String CHANNEL_TRIPS = "hg_driver_trips";
+    /** Notificación fija del foreground service de ubicación: no es una alerta, por eso es IMPORTANCE_LOW. */
+    public static final String CHANNEL_TRACKING = "hg_driver_tracking";
 
     private static final int ID_NEW_TRIP = 2001;
     private static final int ID_TRIP_FINISHED = 2002;
     private static final int ID_TRIP_CANCELLED = 2003;
+    public static final int ID_TRACKING = 2004;
 
     private DriverNotifications() {}
 
@@ -41,6 +44,11 @@ public final class DriverNotifications {
                         "Viajes del taxista", NotificationManager.IMPORTANCE_HIGH);
                 channel.setDescription("Alertas de solicitudes de viajes y confirmaciones de traslados");
                 manager.createNotificationChannel(channel);
+
+                NotificationChannel tracking = new NotificationChannel(CHANNEL_TRACKING,
+                        "Viaje en curso", NotificationManager.IMPORTANCE_LOW);
+                tracking.setDescription("Se muestra mientras compartes tu ubicación durante un viaje activo");
+                manager.createNotificationChannel(tracking);
             }
         }
     }
@@ -68,6 +76,12 @@ public final class DriverNotifications {
     public static void notifyFromPush(Context context, PushKind kind, String title, String message) {
         show(context, kind == PushKind.NEW_TRIP ? ID_NEW_TRIP : ID_TRIP_CANCELLED,
                 R.id.driverHomeFragment, title, message);
+    }
+
+    /** El servicio de ubicación en primer plano detectó que el huésped canceló mientras la app estaba en segundo plano. */
+    public static void notifyTripCancelledWhileTracking(Context context, String code) {
+        show(context, ID_TRIP_CANCELLED, R.id.driverHomeFragment, "Viaje cancelado",
+                "El huésped canceló el servicio" + (code != null && !code.isEmpty() ? " " + code : "") + ".");
     }
 
     public static void notifyTripFinished(Context context, String code, double amount) {

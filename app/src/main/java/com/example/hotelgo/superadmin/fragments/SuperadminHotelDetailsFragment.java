@@ -106,7 +106,7 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                 String.format(Locale.US, "S/ %,.0f", hotel.getIngresoMes()));
 
         // Administrador asignado (la relación vive en el admin: hotelAsignado = nombre del hotel)
-        User admin = UserRepository.adminDeHotel(hotel.getNombre());
+        User admin = UserRepository.adminDeHotel(hotel);
         ((TextView) view.findViewById(R.id.tvHotelAdmin)).setText(
                 admin != null ? "Admin: " + admin.getNombre() : "Sin administrador asignado");
 

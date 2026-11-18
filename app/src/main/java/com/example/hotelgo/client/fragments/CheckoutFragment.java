@@ -95,6 +95,12 @@ public class CheckoutFragment extends Fragment {
         if (reservation == null) {
             Navigation.findNavController(view).navigateUp(); return;
         }
+        if (!reservation.canCheckout()) {
+            // Reserva ya completada/cancelada, o todavía sin check-in en recepción: no se repite el checkout
+            Toast.makeText(requireContext(), "Esta reserva ya no puede hacer checkout.", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
         Hotel hotel = HotelRepository.findById(reservation.getHotelId());
         Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
         List<PaymentMethod> cards = PaymentRepository.getMethods();
@@ -158,49 +164,68 @@ public class CheckoutFragment extends Fragment {
                 Navigation.findNavController(v).navigateUp());
 
         EditText etObservations = view.findViewById(R.id.etObservations);
+        View btnFinish = view.findViewById(R.id.btnFinishCheckout);
         view.findViewById(R.id.btnAddReviewPhoto).setOnClickListener(v -> pickPhoto.launch("image/*"));
-        view.findViewById(R.id.btnFinishCheckout).setOnClickListener(v -> {
-            // La calificación y las observaciones son opcionales; si escribe un comentario, que tenga sentido
+        btnFinish.setOnClickListener(v -> {
+            // La calificación (1 a 5) y una observación con sentido son obligatorias antes de completar el checkout
+            int calificacion = Math.round(ratingStay.getRating());
             String observaciones = etObservations.getText().toString().trim();
-            if (!observaciones.isEmpty() && observaciones.length() < MIN_OBSERVATIONS_LENGTH) {
-                etObservations.setError("Cuéntanos un poco más (mínimo " + MIN_OBSERVATIONS_LENGTH
-                        + " caracteres) o déjalo vacío");
+            if (calificacion <= 0) {
+                tvRatingLabel.setText("Toca las estrellas para calificar tu estadía");
+                tvRatingLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_red));
                 return;
             }
-            final int calificacion = Math.round(ratingStay.getRating());
+            if (observaciones.length() < MIN_OBSERVATIONS_LENGTH) {
+                etObservations.setError("Cuéntanos tu estadía (mínimo " + MIN_OBSERVATIONS_LENGTH + " caracteres)");
+                return;
+            }
 
-            ReservationRepository.complete(reservation.getId());
-            Toast.makeText(requireContext(), calificacion > 0
-                    ? "Checkout realizado. ¡Gracias por tu valoración!" : "Checkout realizado. ¡Gracias por tu estadía!",
-                    Toast.LENGTH_SHORT).show();
-            // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
+            // Se deshabilita de inmediato: un doble toque no debe crear el checkout dos veces
+            btnFinish.setEnabled(false);
             PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
                     ProfileRepository.ROLE_CLIENT), roomLabel, reservation.getCode(), total,
                     card.getName() + " " + card.getLastDigits(), true, calificacion, observaciones);
-            // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular)
-            CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName());
-            // La reseña (con foto opcional) queda en el hotel para que otros clientes la vean y el hotel responda
-            // Solo se publica reseña si el cliente calificó (sin estrellas no hay valoración que mostrar)
-            if (calificacion > 0) {
-                ResenaDto resena = new ResenaDto();
-                resena.setCodigo(reservation.getCode());
-                resena.setHotelId(hotel.getId());
-                resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
-                resena.setCalificacion(calificacion);
-                resena.setComentario(observaciones);
-                resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + roomLabel);
-                resena.setFoto(reviewPhoto);
-                ReviewRepository.guardar(resena);
-            }
-            if (switchTaxi.isChecked()) {
-                Bundle taxiArgs = new Bundle();
-                taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
-                // El taxi se pide para ESTA reserva: la API recibe el mismo código HG que ven hotel y cliente
-                taxiArgs.putString(RequestTaxiFragment.ARG_RESERVATION_CODE, reservation.getCode());
-                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
-            } else {
-                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_reservationsFragment);
-            }
+            // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular).
+            // Solo con esa confirmación se marca la reserva Completed y se avanza de pantalla.
+            CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName(),
+                    new CheckoutFirestore.OnResultado() {
+                        @Override
+                        public void onListo() {
+                            if (!isAdded()) return;
+                            ResenaDto resena = new ResenaDto();
+                            resena.setCodigo(reservation.getCode());
+                            resena.setHotelId(hotel.getId());
+                            resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
+                            resena.setCalificacion(calificacion);
+                            resena.setComentario(observaciones);
+                            resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + roomLabel);
+                            resena.setFoto(reviewPhoto);
+                            ReviewRepository.guardar(resena);
+
+                            ReservationRepository.complete(reservation.getId());
+                            Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!",
+                                    Toast.LENGTH_SHORT).show();
+                            if (switchTaxi.isChecked()) {
+                                Bundle taxiArgs = new Bundle();
+                                taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+                                // El taxi se pide para ESTA reserva: la API recibe el mismo código HG que ven hotel y cliente
+                                taxiArgs.putString(RequestTaxiFragment.ARG_RESERVATION_CODE, reservation.getCode());
+                                Navigation.findNavController(v).navigate(
+                                        R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
+                            } else {
+                                Navigation.findNavController(v)
+                                        .navigate(R.id.action_checkoutFragment_to_reservationsFragment);
+                            }
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            if (!isAdded()) return;
+                            btnFinish.setEnabled(true);
+                            Toast.makeText(requireContext(), "No se pudo completar el checkout. Revisa tu conexión "
+                                    + "e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
+                        }
+                    });
         });
     }
 

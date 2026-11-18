@@ -87,6 +87,7 @@ public class ClientActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, com.example.hotelgo.firestore.CuentaFirestore.ROL_CLIENTE);
         // Al rotar la pantalla la Activity se recrea: sin restaurar este flag se volvía a pedir el permiso
         permissionAsked = savedInstanceState != null && savedInstanceState.getBoolean(STATE_PERMISSION_ASKED, false);
         setContentView(R.layout.activity_client);
@@ -96,6 +97,8 @@ public class ClientActivity extends AppCompatActivity {
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         com.example.hotelgo.data.HotelServiceRepository.init(this);
+        com.example.hotelgo.data.HotelPhotoRepository.init(this);
+        com.example.hotelgo.data.NearbyPlaceRepository.init(this);
         com.example.hotelgo.data.ReviewRepository.init(); // reseñas de los hoteles (con foto y respuesta)
         PaymentRepository.init(this);
         AddressRepository.init(this);
@@ -131,7 +134,25 @@ public class ClientActivity extends AppCompatActivity {
         // entregar el intent original con el extra y la bandeja se reabriría sin que el usuario lo pida
         if (savedInstanceState == null) {
             handleNotificationIntent(getIntent());
+            restoreActiveTaxi();
         }
+    }
+
+    /**
+     * El viaje de taxi activo del cliente (si tenía uno) se recupera siempre desde la API, nunca desde lo
+     * que haya quedado en el celular: el servidor es la única fuente de verdad. Antes, si la app se cerraba
+     * (o el proceso moría) mientras había un viaje en curso, al volver a abrirla no quedaba ningún rastro.
+     */
+    private void restoreActiveTaxi() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        new androidx.lifecycle.ViewModelProvider(this)
+                .get(com.example.hotelgo.client.viewmodel.ClientTaxiViewModel.class)
+                .restoreActiveTrip(servicio -> {
+                    if (servicio == null || isFinishing() || isDestroyed()) return;
+                    if (com.example.hotelgo.model.TaxiService.CANCELADO.equals(servicio.getStatus())) return;
+                    // FINALIZADO sin calificar también entra por Seguimiento: ahí mismo redirige a Calificar
+                    navController.navigate(R.id.taxiTrackingFragment);
+                });
     }
 
     // ───────────── Lo que hace el hotel llega a este celular ─────────────

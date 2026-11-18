@@ -78,17 +78,22 @@ public class AdminActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, CuentaFirestore.ROL_ADMIN);
 
         // Restaura el inventario y los datos remotos antes de abrir las pantallas.
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         com.example.hotelgo.data.HotelServiceRepository.init(this);
+        com.example.hotelgo.data.HotelPhotoRepository.init(this);
+        com.example.hotelgo.data.NearbyPlaceRepository.init(this);
         com.example.hotelgo.data.ReviewRepository.init(); // reseñas del hotel para las estadísticas
         AdminHotelRepository.initServices(this);
         AdminHotelRepository.initLocation(this);
         CheckoutChargeRepository.init(this);
         ReservationRepository.init(this);
         // El hotel de este admin: el guardado se usa de inmediato; luego se confirma con Firestore
+        int asignadoId = AdminSession.getAssignedHotelId(this, 0);
+        if (asignadoId > 0) AdminHotelRepository.setAssignedHotelId(asignadoId);
         String asignado = AdminSession.getAssignedHotelName(this);
         if (asignado != null) AdminHotelRepository.setAssignedHotelName(asignado);
         HotelRepository.addListener(onHotelsChanged);
@@ -225,12 +230,22 @@ public class AdminActivity extends AppCompatActivity {
                 if (cuenta == null || cuenta.getUsuarioId() == 0) return;
                 CuentaFirestore.obtenerAdmin(cuenta.getUsuarioId(), new CuentaFirestore.OnAdmin() {
                     @Override public void onResultado(UsuarioDto admin) {
-                        if (admin == null || admin.getHotelAsignado() == null) {
+                        if (admin == null || (admin.getHotelAsignadoId() == 0 && admin.getHotelAsignado() == null)) {
                             Log.w(TAG, "El superadmin aún no asignó un hotel a esta cuenta");
                             return;
                         }
-                        AdminSession.saveAssignedHotelName(AdminActivity.this, admin.getHotelAsignado());
-                        AdminHotelRepository.setAssignedHotelName(admin.getHotelAsignado());
+                        if (admin.getHotelAsignadoId() > 0) {
+                            AdminSession.saveAssignedHotelId(AdminActivity.this, admin.getHotelAsignadoId());
+                            AdminHotelRepository.setAssignedHotelId(admin.getHotelAsignadoId());
+                        } else {
+                            // Documento de antes de hotelAsignadoId: se resuelve por nombre mientras el
+                            // superadmin no vuelva a abrir "Usuarios" (ahí se completa el id; ver
+                            // UserRepository.syncAdminsFromFirestore). Este celular NO puede escribir
+                            // hotelAsignadoId: las reglas de Firestore solo dejan tocar ese campo al superadmin,
+                            // para que un admin no pueda auto-asignarse el hotel de otro.
+                            AdminSession.saveAssignedHotelName(AdminActivity.this, admin.getHotelAsignado());
+                            AdminHotelRepository.setAssignedHotelName(admin.getHotelAsignado());
+                        }
                         onHotelKnown();
                     }
                     @Override public void onError(Exception e) { Log.w(TAG, "No se pudo leer el admin", e); }
@@ -251,6 +266,7 @@ public class AdminActivity extends AppCompatActivity {
         BookingRepository.addListener(alCambiarReservas);
         RoomRepository.listenOccupancy(hotel.getId());
         BookingRepository.listen(hotel.getId());
+        com.example.hotelgo.data.ServiceConsumptionRepository.listen(hotel.getId());
         if (started) startHotelListeners(hotel.getId());
     }
 

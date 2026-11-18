@@ -24,8 +24,22 @@ public final class Sesion {
                 .signOut(activity)
                 .addOnCompleteListener(task -> {
                     Log.d("msg-test", "logout exitoso");
+                    limpiarDatosDeLaCuenta();
                     LoginActivity.open(activity);
                     activity.finish();
                 }));
+    }
+
+    /**
+     * Nada de lo que quedó en memoria o con listeners activos debe seguir ahí para la próxima cuenta que
+     * entre en este celular. Antes, por ejemplo, las reservas, tarjetas, direcciones y notificaciones del
+     * cliente que acababa de salir seguían en memoria (los repositorios solo cargan una vez por proceso) y
+     * se mezclaban con las de la cuenta nueva hasta reiniciar la app.
+     */
+    private static void limpiarDatosDeLaCuenta() {
+        com.example.hotelgo.data.ReservationRepository.reset();
+        com.example.hotelgo.data.PaymentRepository.reset();
+        com.example.hotelgo.data.NotificationRepository.reset();
+        com.example.hotelgo.data.AddressRepository.reset();
     }
 }

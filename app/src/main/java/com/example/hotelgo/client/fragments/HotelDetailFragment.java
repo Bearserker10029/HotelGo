@@ -180,6 +180,27 @@ public class HotelDetailFragment extends Fragment {
         rvAmenities.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         rvAmenities.setAdapter(new AmenityAdapter(amenities));
 
+        // Fotos del hotel y lugares históricos cercanos que registró el admin (llegan de Firestore, por hotelId)
+        RecyclerView rvHotelPhotos = view.findViewById(R.id.rvHotelPhotos);
+        rvHotelPhotos.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        RecyclerView rvNearbyPlaces = view.findViewById(R.id.rvNearbyPlaces);
+        rvNearbyPlaces.setLayoutManager(new LinearLayoutManager(requireContext()));
+        onHotelExtrasChanged = () -> {
+            if (!isAdded() || getView() == null) return;
+            List<com.example.hotelgo.model.HotelPhoto> photos =
+                    com.example.hotelgo.data.HotelPhotoRepository.getForHotel(hotel.getId());
+            view.findViewById(R.id.sectionHotelPhotos).setVisibility(photos.isEmpty() ? View.GONE : View.VISIBLE);
+            rvHotelPhotos.setAdapter(new com.example.hotelgo.adapter.HotelPhotoAdapter(photos, null));
+
+            List<com.example.hotelgo.model.NearbyPlace> places =
+                    com.example.hotelgo.data.NearbyPlaceRepository.getForHotel(hotel.getId());
+            view.findViewById(R.id.sectionNearbyPlaces).setVisibility(places.isEmpty() ? View.GONE : View.VISIBLE);
+            rvNearbyPlaces.setAdapter(new com.example.hotelgo.adapter.NearbyPlaceAdapter(places, null));
+        };
+        onHotelExtrasChanged.run();
+        com.example.hotelgo.data.HotelPhotoRepository.addListener(onHotelExtrasChanged);
+        com.example.hotelgo.data.NearbyPlaceRepository.addListener(onHotelExtrasChanged);
+
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         ImageView bookmark = view.findViewById(R.id.ivBookmark);
         paintBookmark(bookmark, FavoritesRepository.isFavorite(requireContext(), hotel.getId()));
@@ -210,11 +231,17 @@ public class HotelDetailFragment extends Fragment {
     }
 
     private Runnable reviewsListener;
+    private Runnable onHotelExtrasChanged;
 
     @Override
     public void onDestroyView() {
         if (reviewsListener != null) ReviewRepository.removeListener(reviewsListener);
         reviewsListener = null;
+        if (onHotelExtrasChanged != null) {
+            com.example.hotelgo.data.HotelPhotoRepository.removeListener(onHotelExtrasChanged);
+            com.example.hotelgo.data.NearbyPlaceRepository.removeListener(onHotelExtrasChanged);
+            onHotelExtrasChanged = null;
+        }
         if (onRoomsChanged != null) {
             com.example.hotelgo.client.SearchCriteria.removeListener(onRoomsChanged);
             AvailabilityRepository.removeListener(onRoomsChanged);

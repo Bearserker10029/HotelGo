@@ -19,6 +19,8 @@ public class Hotel {
     private boolean taxiAccessible;
     private double taxiMinAmount;
     private String phone;
+    /** "Activo", "Pendiente" o "Suspendido" (hoteles/{id}.estado); null o "Activo" = visible para el cliente. */
+    private String estado;
     private java.util.List<Season> seasons = new java.util.ArrayList<>();
 
     /** Temporadas con tarifa especial; nunca null (la caché antigua no las traía). */
@@ -69,4 +71,8 @@ public class Hotel {
     public void setTaxiAccessible(boolean value) { taxiAccessible = value; }
     public double getTaxiMinAmount() { return taxiMinAmount; }
     public void setTaxiMinAmount(double value) { taxiMinAmount = value; }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+    /** Visible en la búsqueda y en el inicio del cliente: ningún hotel sin activar aparece como reservable. */
+    public boolean isVisibleParaCliente() { return estado == null || "Activo".equalsIgnoreCase(estado); }
 }

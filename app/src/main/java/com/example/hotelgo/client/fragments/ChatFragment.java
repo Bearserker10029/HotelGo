@@ -65,9 +65,12 @@ public class ChatFragment extends Fragment {
     private TextView tvBannerText;
     private TextView tvBannerAction;
     private TextView tvSubtitle;
+    private EditText etMessage;
+    private View btnSend;
 
     private ListenerRegistration mensajesListener;
     private ListenerRegistration estadoListener;
+    private final Runnable alCambiarDisponibilidad = this::actualizarDisponibilidad;
 
     @Nullable
     @Override
@@ -127,8 +130,9 @@ public class ChatFragment extends Fragment {
             startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + numero.trim())));
         });
 
-        view.findViewById(R.id.btnAttach).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
+        // Sin un proveedor de almacenamiento (ver el plan de proyecto) no hay dónde subir un adjunto todavía:
+        // se quita el botón en vez de dejar un "Próximamente" en el flujo de entrega.
+        view.findViewById(R.id.btnAttach).setVisibility(View.GONE);
 
         rvMessages = view.findViewById(R.id.rvMessages);
         LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
@@ -143,10 +147,12 @@ public class ChatFragment extends Fragment {
             Toast.makeText(requireContext(), "El asistente virtual vuelve a atender este chat", Toast.LENGTH_SHORT).show();
         });
 
-        EditText etMessage = view.findViewById(R.id.etMessage);
+        etMessage = view.findViewById(R.id.etMessage);
+        btnSend = view.findViewById(R.id.btnSend);
         if (isHotel) bindQuickReplies(view, etMessage);
 
-        view.findViewById(R.id.btnSend).setOnClickListener(v -> {
+        btnSend.setOnClickListener(v -> {
+            if (!chatAbierto()) return; // por si el estado cambió mientras el teclado estaba abierto
             String text = etMessage.getText().toString().trim();
             if (TextUtils.isEmpty(text)) {
                 return;
@@ -154,6 +160,33 @@ public class ChatFragment extends Fragment {
             etMessage.setText("");
             send(text);
         });
+        actualizarDisponibilidad();
+    }
+
+    /**
+     * El chat solo está disponible mientras la reserva está confirmada (ni pendiente -el hotel aún no la
+     * confirmó-, ni cancelada, ni completada -la estadía ya terminó-). Las reglas de Firestore exigen lo
+     * mismo; esto evita además que el huésped o el admin escriban pensando que el mensaje se guardó cuando
+     * en realidad Firestore lo habría rechazado.
+     */
+    private boolean chatAbierto() {
+        if (isHotel) {
+            com.example.hotelgo.model.Booking b = com.example.hotelgo.data.BookingRepository.findByCode(code);
+            return b != null && com.example.hotelgo.data.BookingRepository.CONFIRMED.equals(b.getEstado());
+        }
+        Reservation r = ReservationRepository.findByCode(code);
+        return r != null && Reservation.CONFIRMED.equals(r.getStatus());
+    }
+
+    private void actualizarDisponibilidad() {
+        if (etMessage == null || btnSend == null || !isAdded()) return;
+        boolean abierto = chatAbierto();
+        etMessage.setEnabled(abierto);
+        btnSend.setEnabled(abierto);
+        etMessage.setHint(abierto ? "Escribe un mensaje…" : "Esta conversación ya no está disponible");
+        if (tvSubtitle != null && !abierto) {
+            tvSubtitle.setText("Reserva " + code + " • conversación cerrada");
+        }
     }
 
     /**
@@ -224,6 +257,11 @@ public class ChatFragment extends Fragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (isHotel) {
+            com.example.hotelgo.data.BookingRepository.addListener(alCambiarDisponibilidad);
+        } else {
+            ReservationRepository.addListener(alCambiarDisponibilidad);
+        }
         // Los listeners viven solo mientras el chat está a la vista (se quitan en onStop)
         mensajesListener = ChatFirestore.escucharMensajes(code, mensaje -> {
             if (adapter != null && ChatRepository.receive(code, mensaje)) {
@@ -244,6 +282,11 @@ public class ChatFragment extends Fragment {
         if (estadoListener != null) estadoListener.remove();
         mensajesListener = null;
         estadoListener = null;
+        if (isHotel) {
+            com.example.hotelgo.data.BookingRepository.removeListener(alCambiarDisponibilidad);
+        } else {
+            ReservationRepository.removeListener(alCambiarDisponibilidad);
+        }
     }
 
     @Override
@@ -255,6 +298,8 @@ public class ChatFragment extends Fragment {
         tvBannerText = null;
         tvBannerAction = null;
         tvSubtitle = null;
+        etMessage = null;
+        btnSend = null;
     }
 
     /** Quién atiende ahora: lo muestra el subtítulo y el aviso bajo la barra superior. */

@@ -115,7 +115,11 @@ public class HomeFragment extends Fragment {
         if (!isAdded()) return;
         ((ApplicationThreads) requireActivity().getApplication()).executorService.execute(() -> {
             try {
-                Response<List<ViajeDto>> myTripsRes = ApiClient.taxiApi().listarViajes(null, null).execute();
+                // taxistaId del propio taxista: sin este filtro se traían los viajes de CUALQUIER taxista y
+                // el primero que apareciera ASIGNADO/EN_CAMINO/EN_TRASLADO se mostraba como "mi viaje en curso".
+                long taxistaId = DriverPreferences.getTaxistaId(requireContext());
+                Response<List<ViajeDto>> myTripsRes = ApiClient.taxiApi()
+                        .listarViajes(null, taxistaId > 0 ? taxistaId : null).execute();
                 if (myTripsRes.isSuccessful() && myTripsRes.body() != null) {
                     for (ViajeDto dto : myTripsRes.body()) {
                         if ("ASIGNADO".equals(dto.estado)

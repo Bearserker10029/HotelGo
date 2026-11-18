@@ -9,6 +9,8 @@ import com.example.hotelgo.firestore.NotificacionFirestore;
 import com.example.hotelgo.model.AppNotification;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,9 +32,15 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class NotificationRepository {
 
-    private static final String FILE = "notificaciones_cliente.json";
-    private static final String PREFS = "cliente_notificaciones";
     private static final String KEY_READ_IDS = "ids_leidas";
+
+    /** Nombres de archivo/preferencia con el uid: antes eran los mismos para cualquier cuenta de cliente. */
+    private static String uidActual() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user != null ? user.getUid() : "anonimo";
+    }
+    private static String archivo() { return "notificaciones_cliente_" + uidActual() + ".json"; }
+    private static String prefsName() { return "cliente_notificaciones_" + uidActual(); }
 
     /**
      * Las notificaciones nuevas parten de 10 000 porque su id es también el id de la notificación
@@ -58,7 +66,7 @@ public class NotificationRepository {
         ReservationRepository.init(context);
         appContext = context.getApplicationContext();
 
-        AppNotification[] saved = StorageHelper.leerJsonInterno(appContext, FILE, AppNotification[].class);
+        AppNotification[] saved = StorageHelper.leerJsonInterno(appContext, archivo(), AppNotification[].class);
         if (saved != null) {
             int maxId = FIRST_DYNAMIC_ID - 1;
             for (AppNotification n : saved) {
@@ -69,7 +77,7 @@ public class NotificationRepository {
             nextId.set(maxId + 1);
         }
 
-        Set<String> readIds = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        Set<String> readIds = appContext.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
                 .getStringSet(KEY_READ_IDS, new HashSet<>());
         for (AppNotification n : notifications) {
             if (readIds.contains(String.valueOf(n.getId()))) n.setRead(true);
@@ -113,13 +121,22 @@ public class NotificationRepository {
             if (n.isRead()) readIds.add(String.valueOf(n.getId()));
             if (n.getId() >= FIRST_DYNAMIC_ID) dynamic.add(n);
         }
-        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(prefsName(), Context.MODE_PRIVATE)
                 .edit().putStringSet(KEY_READ_IDS, readIds).apply();
 
         // El JSON se arma aquí (con el lock tomado): luego otro hilo puede marcar leídas sin afectar lo guardado
         Context context = appContext;
+        String archivo = archivo();
         String json = StorageHelper.toJson(dynamic);
-        writer.execute(() -> StorageHelper.guardarTextoInterno(context, FILE, json));
+        writer.execute(() -> StorageHelper.guardarTextoInterno(context, archivo, json));
+    }
+
+    /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */
+    public static synchronized void reset() {
+        notifications.clear();
+        nextId.set(FIRST_DYNAMIC_ID);
+        unreadCount.postValue(0);
+        appContext = null;
     }
 
     /** Hora relativa para las notificaciones restauradas ("Ahora", "Hace 5 min", "Hace 2 h" o fecha). */

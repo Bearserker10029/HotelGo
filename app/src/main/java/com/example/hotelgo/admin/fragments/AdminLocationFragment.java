@@ -45,6 +45,7 @@ public class AdminLocationFragment extends Fragment {
     /** true cuando el admin ya escribió o tocó el mapa: la ubicación que llega de Firestore no pisa su edición. */
     private boolean tocado;
     private final Runnable alLlegarHotel = this::cargarDesdeHotel;
+    private Runnable alCambiarLugares;
 
     @Nullable
     @Override
@@ -72,6 +73,9 @@ public class AdminLocationFragment extends Fragment {
         rvPlaces = view.findViewById(R.id.rvPlaces);
         rvPlaces.setLayoutManager(new LinearLayoutManager(requireContext()));
         showPlaces();
+        // Los lugares llegan de Firestore: la lista se vuelve a dibujar cuando cambian
+        alCambiarLugares = this::showPlaces;
+        com.example.hotelgo.data.NearbyPlaceRepository.addListener(alCambiarLugares);
 
         view.findViewById(R.id.btnAddPlace).setOnClickListener(v -> showAddPlaceDialog());
     }
@@ -111,6 +115,9 @@ public class AdminLocationFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         HotelRepository.removeListener(alLlegarHotel);
+        if (alCambiarLugares != null) {
+            com.example.hotelgo.data.NearbyPlaceRepository.removeListener(alCambiarLugares);
+        }
         hotelMap = null;
     }
 
@@ -153,6 +160,7 @@ public class AdminLocationFragment extends Fragment {
     }
 
     private void showPlaces() {
+        if (!isAdded() || getView() == null) return;
         rvPlaces.setAdapter(new NearbyPlaceAdapter(AdminHotelRepository.getPlaces(), place ->
                 new AlertDialog.Builder(requireContext())
                         .setTitle("Eliminar lugar")

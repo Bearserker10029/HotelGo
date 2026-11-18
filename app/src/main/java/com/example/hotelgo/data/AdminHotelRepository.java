@@ -33,17 +33,26 @@ public final class AdminHotelRepository {
 
     private AdminHotelRepository() {}
 
-    /** Nombre del hotel que el superadmin asignó a este admin; null mientras no se sepa. */
+    /** Nombre del hotel que el superadmin asignó a este admin (respaldo); null mientras no se sepa. */
     private static volatile String assignedHotelName;
+    /** Id estable del hotel asignado (fuente de verdad); 0 mientras no se sepa. */
+    private static volatile int assignedHotelId;
 
     public static void setAssignedHotelName(String name) { assignedHotelName = name; }
+    public static void setAssignedHotelId(int id) { assignedHotelId = id; }
 
     /**
      * El hotel de ESTE administrador. Antes era siempre el primero de la lista, así que todos los admins
      * veían el mismo hotel. Si ya se sabe cuál le asignaron pero aún no llegó de Firestore, devuelve null.
+     * Primero se busca por id (estable); el nombre solo es respaldo para cuentas de administrador que
+     * todavía no migraron a hotelAsignadoId.
      */
     @androidx.annotation.Nullable
     public static Hotel getHotel() {
+        if (assignedHotelId > 0) {
+            Hotel hotel = HotelRepository.findById(assignedHotelId);
+            if (hotel != null) return hotel;
+        }
         String name = assignedHotelName;
         return name != null ? HotelRepository.findByName(name) : null;
     }
@@ -107,12 +116,57 @@ public final class AdminHotelRepository {
         }
     }
 
-    public static synchronized List<NearbyPlace> getPlaces() { return new ArrayList<>(places); }
-    public static synchronized void addPlace(NearbyPlace place) { places.add(place); }
-    public static synchronized void removePlace(NearbyPlace place) { places.remove(place); }
-    public static synchronized List<HotelPhoto> getPhotos() { return new ArrayList<>(photos); }
-    public static synchronized void addPhoto(HotelPhoto photo) { photos.add(photo); }
-    public static synchronized void removePhoto(HotelPhoto photo) { photos.remove(photo); }
+    /**
+     * Lugares cercanos y fotos de ESTE hotel, desde Firestore (colección por hotelId): antes vivían solo en
+     * memoria del admin, se perdían al cerrar la app y ningún cliente los veía. Sin hotel conocido todavía
+     * (apenas abrió la app) se usa la lista que hubiera en memoria, para no mostrar una pantalla vacía un
+     * instante; en cuanto se conoce el hotel, Firestore manda.
+     */
+    public static synchronized List<NearbyPlace> getPlaces() {
+        int hotelId = getHotelId();
+        return hotelId != 0 ? NearbyPlaceRepository.getForHotel(hotelId) : new ArrayList<>(places);
+    }
+
+    public static void addPlace(NearbyPlace place) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { places.add(place); }
+            return;
+        }
+        NearbyPlaceRepository.agregar(hotelId, place.getName(), place.getDescription(), place.getDistance());
+    }
+
+    public static void removePlace(NearbyPlace place) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { places.remove(place); }
+            return;
+        }
+        NearbyPlaceRepository.eliminar(hotelId, place.getId());
+    }
+
+    public static synchronized List<HotelPhoto> getPhotos() {
+        int hotelId = getHotelId();
+        return hotelId != 0 ? HotelPhotoRepository.getForHotel(hotelId) : new ArrayList<>(photos);
+    }
+
+    public static void addPhoto(HotelPhoto photo) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { photos.add(photo); }
+            return;
+        }
+        HotelPhotoRepository.agregar(hotelId, photo.getUri(), photo.getCaption());
+    }
+
+    public static void removePhoto(HotelPhoto photo) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { photos.remove(photo); }
+            return;
+        }
+        HotelPhotoRepository.eliminar(hotelId, photo.getId());
+    }
 
     private static Context prefsContext;
 

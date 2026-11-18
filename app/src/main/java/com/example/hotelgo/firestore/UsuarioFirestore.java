@@ -37,6 +37,7 @@ public final class UsuarioFirestore {
         usuario.setRol(user.getRol());
         usuario.setActivo(user.isActivo());
         usuario.setHotelAsignado(user.getHotelAsignado());
+        usuario.setHotelAsignadoId(user.getHotelAsignadoId());
         usuario.setFechaRegistro(user.getFechaRegistro());
         usuario.setUltimoLogin(user.getUltimoLogin());
         usuario.setClaveTemporal(user.isClaveTemporal());
@@ -76,6 +77,20 @@ public final class UsuarioFirestore {
                     }
                     onUsuarios.onResultado(admins);
                 });
+    }
+
+    /**
+     * Migración: un administrador vinculado por nombre (documento de antes de que existiera hotelAsignadoId)
+     * se resolvió por nombre en este celular; se completa el id para que las próximas lecturas (y las reglas
+     * de Firestore) ya no dependan del nombre.
+     */
+    public static void migrarHotelId(int usuarioId, int hotelId) {
+        java.util.Map<String, Object> campo = new java.util.HashMap<>();
+        campo.put("hotelAsignadoId", hotelId);
+        FirebaseFirestore.getInstance().collection(COLECCION)
+                .document(String.valueOf(usuarioId))
+                .set(campo, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener(e -> Log.e(TAG, "No se pudo migrar el hotelAsignadoId del usuario " + usuarioId, e));
     }
 
     /** Eliminar: delete() borra el documento entero (no queda ni el id). */

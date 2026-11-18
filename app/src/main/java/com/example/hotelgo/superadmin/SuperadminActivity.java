@@ -22,7 +22,6 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.SuperadminReservationRepository;
 import com.example.hotelgo.data.UserRepository;
-import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.superadmin.fragments.SuperadminUserDetailsFragment;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -45,12 +44,16 @@ public class SuperadminActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, com.example.hotelgo.firestore.CuentaFirestore.ROL_SUPERADMIN);
         setContentView(R.layout.activity_superadmin);
         EdgeToEdgeUtils.apply(this);
 
-        // 1. Inicializar caché interna de hoteles y los cambios guardados de usuarios
+        // 1. Caché interna de hoteles (solo respaldo) y cambios guardados de usuarios
         SuperadminHotelRepository.init(this);
         UserRepository.init(this);
+        // Firestore es la fuente principal de "hoteles": ya no se vuelve a subir la lista local al abrir,
+        // porque eso pisaba los cambios que hubiera hecho el admin del hotel (dirección, fotos, políticas...)
+        SuperadminHotelRepository.listen();
         // Reservas de todos los hoteles en tiempo real (las mismas que crean los clientes)
         SuperadminReservationRepository.listen();
 
@@ -59,8 +62,6 @@ public class SuperadminActivity extends AppCompatActivity {
 
         // 3. Restaurar sesión (contador de aperturas; una rotación no cuenta como apertura)
         if (savedInstanceState == null) {
-            // Lab 6: los hoteles se suben a Firestore con set() (id = id del hotel; no se duplican)
-            HotelFirestore.guardarTodos(SuperadminHotelRepository.getHotels());
             int opens = SuperadminSession.incrementAndGetOpenCount(this);
             Log.d(TAG, "Sesión Superadmin restaurada. Aperturas: " + opens);
         }

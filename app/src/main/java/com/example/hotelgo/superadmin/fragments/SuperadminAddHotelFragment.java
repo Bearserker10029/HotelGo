@@ -101,7 +101,7 @@ public class SuperadminAddHotelFragment extends Fragment {
             SuperadminHotelRepository.addHotel(requireContext(), nuevoHotel);
 
             // Asociar hotel al administrador elegido (se guarda para que no vuelva a figurar como libre)
-            UserRepository.assignHotel(requireContext(), adminSeleccionado, hotelName);
+            UserRepository.assignHotel(requireContext(), adminSeleccionado, nuevoHotel);
             LogFirestore.agregar("Registró el hotel " + hotelName, SuperadminLog.TYPE_SYSTEM,
                     "Se registró el hotel " + hotelName + " (" + estado + ") y se asignó a "
                             + adminSeleccionado.getNombre() + " como administrador.",

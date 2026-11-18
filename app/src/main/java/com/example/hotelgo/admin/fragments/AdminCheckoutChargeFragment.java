@@ -176,7 +176,11 @@ public class AdminCheckoutChargeFragment extends Fragment {
         dialog.show();
     }
 
+    /** true mientras se procesa un cobro: evita que un doble toque (o un reintento) lo registre dos veces. */
+    private boolean cobrando;
+
     private void confirmCharge() {
+        if (cobrando || checkout.isCharged()) return;
         String detail = "Se cobrará " + AdminUi.money(checkout.getTotal()) + " a " + checkout.getCardLabel()
                 + (checkout.getExtraCharges().isEmpty() ? "."
                 : " (incluye " + checkout.getExtraCharges().size() + " cobro(s) adicional(es) por "
@@ -184,20 +188,43 @@ public class AdminCheckoutChargeFragment extends Fragment {
         new AlertDialog.Builder(requireContext())
                 .setTitle("Confirmar cobro")
                 .setMessage(detail)
-                .setPositiveButton("Cobrar", (d, w) -> {
-                    CheckoutChargeRepository.markCharged(checkout.getId());
-                    if (checkout.isFromApp()) {
-                        // update(): cobrado=true y los cargos adicionales. El cliente escucha sus checkouts y
-                        // recibe la notificación del cobro en SU celular
-                        CheckoutFirestore.registrarCobro(checkout);
-                    }
-                    // Ya cobrado: se quita la alerta de la barra aunque se haya cobrado sin tocarla
-                    NotificationManagerCompat.from(requireContext()).cancel(checkout.getId());
-                    Toast.makeText(requireContext(), "Cobro realizado", Toast.LENGTH_SHORT).show();
-                    // Volver a la lista de reservas (el badge se recalcula en onResume)
-                    androidx.navigation.Navigation.findNavController(requireView()).popBackStack();
-                })
+                .setPositiveButton("Cobrar", (d, w) -> ejecutarCobro())
                 .setNegativeButton("Cancelar", null)
                 .show();
+    }
+
+    /** Primero Firestore (si el checkout viene de la app); solo con esa confirmación se marca cobrado y se cierra. */
+    private void ejecutarCobro() {
+        cobrando = true;
+        root.findViewById(R.id.btnCharge).setEnabled(false);
+        if (checkout.isFromApp()) {
+            // update(): cobrado=true y los cargos adicionales. El cliente escucha sus checkouts y recibe la
+            // notificación del cobro en SU celular
+            CheckoutFirestore.registrarCobro(checkout, new CheckoutFirestore.OnResultado() {
+                @Override public void onListo() { confirmarCobroLocal(); }
+                @Override public void onError(Exception e) { avisarErrorCobro(); }
+            });
+        } else {
+            // Salida sin checkout en la app: no hay documento en Firestore que actualizar
+            confirmarCobroLocal();
+        }
+    }
+
+    private void confirmarCobroLocal() {
+        if (!isAdded()) return;
+        CheckoutChargeRepository.markCharged(checkout.getId());
+        // Ya cobrado: se quita la alerta de la barra aunque se haya cobrado sin tocarla
+        NotificationManagerCompat.from(requireContext()).cancel(checkout.getId());
+        Toast.makeText(requireContext(), "Cobro realizado", Toast.LENGTH_SHORT).show();
+        // Volver a la lista de reservas (el badge se recalcula en onResume)
+        androidx.navigation.Navigation.findNavController(requireView()).popBackStack();
+    }
+
+    private void avisarErrorCobro() {
+        cobrando = false;
+        if (!isAdded()) return;
+        root.findViewById(R.id.btnCharge).setEnabled(true);
+        Toast.makeText(requireContext(), "No se pudo registrar el cobro. Revisa tu conexión e inténtalo de nuevo.",
+                Toast.LENGTH_LONG).show();
     }
 }

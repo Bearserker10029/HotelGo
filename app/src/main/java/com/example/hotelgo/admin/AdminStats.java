@@ -6,8 +6,10 @@ import com.example.hotelgo.model.Review;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Estadísticas mensuales del hotel a partir de sus reservas reales y de las reseñas: ocupación, ingresos y valoración
@@ -58,7 +60,9 @@ public final class AdminStats {
                 if (in == null || out == null) continue;
                 LocalDate from = in.isAfter(start) ? in : start;
                 LocalDate to = out.isBefore(end) ? out : end;
-                if (to.isAfter(from)) occupiedNights += to.toEpochDay() - from.toEpochDay();
+                // Una reserva de varias habitaciones ocupa esa cantidad de habitaciones cada noche, no una sola
+                int habitacionesDeLaReserva = Math.max(1, b.getRoomIds().size());
+                if (to.isAfter(from)) occupiedNights += (to.toEpochDay() - from.toEpochDay()) * habitacionesDeLaReserva;
                 if (YearMonth.from(in).equals(month)) {
                     income += b.getTotal();
                     count++;
@@ -77,6 +81,60 @@ public final class AdminStats {
                 }
             }
             result.add(new Month(month, occupancy, income, count, ratings == 0 ? 0 : ratingSum / ratings, ratings));
+        }
+        return result;
+    }
+
+    /** Un punto de la serie de ingresos: una etiqueta (día, mes o año) y el total facturado en ese periodo. */
+    public static final class Periodo {
+        public final String label;
+        public final double income;
+
+        Periodo(String label, double income) {
+            this.label = label;
+            this.income = income;
+        }
+    }
+
+    public enum Granularidad { DIA, MES, ANIO }
+
+    /**
+     * Ingresos diarios, mensuales o anuales (Sección 6): los últimos {@code cantidad} periodos hasta
+     * {@code hoy}, inclusive. Mismo criterio que {@link #compute}: solo reservas confirmadas o completadas,
+     * por la fecha de check-in.
+     */
+    public static List<Periodo> computeIngresos(List<Booking> bookings, Granularidad granularidad,
+                                                 LocalDate hoy, int cantidad) {
+        List<Periodo> result = new ArrayList<>();
+        Locale es = new Locale("es", "PE");
+        for (int i = cantidad - 1; i >= 0; i--) {
+            LocalDate desde;
+            LocalDate hasta; // exclusivo
+            String label;
+            switch (granularidad) {
+                case DIA:
+                    desde = hoy.minusDays(i);
+                    hasta = desde.plusDays(1);
+                    label = desde.getDayOfMonth() + "/" + desde.getMonthValue();
+                    break;
+                case ANIO:
+                    desde = LocalDate.of(hoy.getYear() - i, 1, 1);
+                    hasta = desde.plusYears(1);
+                    label = String.valueOf(desde.getYear());
+                    break;
+                default: // MES
+                    YearMonth mes = YearMonth.from(hoy).minusMonths(i);
+                    desde = mes.atDay(1);
+                    hasta = mes.plusMonths(1).atDay(1);
+                    label = mes.getMonth().getDisplayName(TextStyle.SHORT, es);
+            }
+            double income = 0;
+            for (Booking b : bookings) {
+                if (!counts(b)) continue;
+                LocalDate in = parse(b.getFechaCheckinIso());
+                if (in != null && !in.isBefore(desde) && in.isBefore(hasta)) income += b.getTotal();
+            }
+            result.add(new Periodo(label, income));
         }
         return result;
     }

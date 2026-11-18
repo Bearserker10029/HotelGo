@@ -44,6 +44,7 @@ public class AdminStatsFragment extends Fragment {
 
     private final Runnable refresh = this::render;
     private Hotel hotel;
+    private AdminStats.Granularidad granularidadIngresos = AdminStats.Granularidad.MES;
 
     @Nullable
     @Override
@@ -64,6 +65,9 @@ public class AdminStatsFragment extends Fragment {
         ReviewRepository.init(); // idempotente: las reseñas llegan de Firestore
         ((TextView) view.findViewById(R.id.tvStatsHotel)).setText(hotel.getName());
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+        view.findViewById(R.id.chipIncomeDay).setOnClickListener(v -> elegirGranularidad(AdminStats.Granularidad.DIA));
+        view.findViewById(R.id.chipIncomeMonth).setOnClickListener(v -> elegirGranularidad(AdminStats.Granularidad.MES));
+        view.findViewById(R.id.chipIncomeYear).setOnClickListener(v -> elegirGranularidad(AdminStats.Granularidad.ANIO));
         render();
     }
 
@@ -129,16 +133,64 @@ public class AdminStatsFragment extends Fragment {
         bar.setData(barData);
         bar.invalidate();
 
-        // Ingresos
-        List<Entry> income = new ArrayList<>();
-        for (int i = 0; i < data.size(); i++) income.add(new Entry(i, (float) data.get(i).income));
-        drawLine(view.findViewById(R.id.chartStatsIncome), income, "Ingresos", green, labels, gray, ink, 0f, null);
+        renderIncome(view, green, gray, ink);
 
         // Valoración (0 a 5)
         List<Entry> rating = new ArrayList<>();
         for (int i = 0; i < data.size(); i++) rating.add(new Entry(i, (float) data.get(i).avgRating));
         drawLine(view.findViewById(R.id.chartStatsRating), rating, "Valoración",
                 ContextCompat.getColor(requireContext(), R.color.hg_orange), labels, gray, ink, 0f, 5f);
+    }
+
+    private void elegirGranularidad(AdminStats.Granularidad granularidad) {
+        granularidadIngresos = granularidad;
+        pintarChipsIngresos();
+        render();
+    }
+
+    private void pintarChipsIngresos() {
+        View view = getView();
+        if (view == null) return;
+        pintarChip(view.findViewById(R.id.chipIncomeDay), granularidadIngresos == AdminStats.Granularidad.DIA);
+        pintarChip(view.findViewById(R.id.chipIncomeMonth), granularidadIngresos == AdminStats.Granularidad.MES);
+        pintarChip(view.findViewById(R.id.chipIncomeYear), granularidadIngresos == AdminStats.Granularidad.ANIO);
+    }
+
+    private void pintarChip(View chip, boolean activo) {
+        chip.setBackgroundResource(activo ? R.drawable.bg_chip_active : R.drawable.bg_chip_inactive);
+        ((TextView) chip).setTypeface(null, activo ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+    }
+
+    /** Ingresos diarios (últimos 14 días), mensuales (6 meses) o anuales (5 años), según el chip elegido. */
+    private void renderIncome(View view, int color, int axisColor, int textColor) {
+        pintarChipsIngresos();
+        int cantidad;
+        String titulo;
+        switch (granularidadIngresos) {
+            case DIA:
+                cantidad = 14;
+                titulo = "Ingresos por día (S/, últimos 14 días)";
+                break;
+            case ANIO:
+                cantidad = 5;
+                titulo = "Ingresos por año (S/)";
+                break;
+            default:
+                cantidad = MONTHS;
+                titulo = "Ingresos por mes (S/)";
+        }
+        ((TextView) view.findViewById(R.id.tvIncomeTitle)).setText(titulo);
+        List<AdminStats.Periodo> periodos = AdminStats.computeIngresos(BookingRepository.getAll(),
+                granularidadIngresos, java.time.LocalDate.now(), cantidad);
+
+        List<String> labels = new ArrayList<>();
+        List<Entry> income = new ArrayList<>();
+        for (int i = 0; i < periodos.size(); i++) {
+            labels.add(periodos.get(i).label);
+            income.add(new Entry(i, (float) periodos.get(i).income));
+        }
+        drawLine(view.findViewById(R.id.chartStatsIncome), income, "Ingresos", color, labels, axisColor, textColor,
+                0f, null);
     }
 
     private void drawLine(LineChart chart, List<Entry> entries, String label, int color, List<String> labels,

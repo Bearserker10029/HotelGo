@@ -6,6 +6,8 @@ import com.example.hotelgo.firestore.ReservaDto;
 import com.example.hotelgo.firestore.ReservaFirestore;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.storage.StorageHelper;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,7 +17,6 @@ import java.util.concurrent.Executors;
 
 /** Reservas creadas por el cliente; no contiene reservas de demostración. */
 public final class ReservationRepository {
-    private static final String FILE = "reservas_cliente.json";
     private static final List<Reservation> reservations = new ArrayList<>();
     private static int nextId = 1;
     private static final ExecutorService writer = Executors.newSingleThreadExecutor();
@@ -32,13 +33,20 @@ public final class ReservationRepository {
         String guests, status, code;
         long checkInDay, checkOutDay;
         double total;
+        long checkinEn;
         List<String> additionalServices = new ArrayList<>();
+    }
+
+    /** El archivo incluye el uid: antes era el mismo para cualquier cuenta de cliente en este celular. */
+    private static String archivo() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return "reservas_cliente_" + (user != null ? user.getUid() : "anonimo") + ".json";
     }
 
     public static synchronized void init(Context context) {
         if (appContext != null) return;
         appContext = context.getApplicationContext();
-        Snapshot saved = StorageHelper.leerJsonInterno(appContext, FILE, Snapshot.class);
+        Snapshot saved = StorageHelper.leerJsonInterno(appContext, archivo(), Snapshot.class);
         if (saved == null) return;
         if (saved.creadas != null) {
             for (Stored s : saved.creadas) {
@@ -46,6 +54,7 @@ public final class ReservationRepository {
                         LocalDate.ofEpochDay(s.checkInDay), LocalDate.ofEpochDay(s.checkOutDay), s.code);
                 r.setTotal(s.total);
                 r.setAdditionalServices(s.additionalServices);
+                r.setCheckinEn(s.checkinEn);
                 if (s.roomIds != null && !s.roomIds.isEmpty()) r.setRoomIds(s.roomIds);
                 reservations.add(r);
                 nextId = Math.max(nextId, s.id + 1);
@@ -176,20 +185,49 @@ public final class ReservationRepository {
         return reservation;
     }
 
+    public interface OnServiceAdded {
+        void onListo();
+        void onError(Exception e);
+    }
+
     /**
-     * El cliente pide un servicio adicional con costo durante su estadía: se suma a los servicios y al total de la
-     * reserva (el hotel lo cobra en el checkout). Devuelve false si la reserva ya no está activa.
+     * El cliente pide un servicio adicional con costo durante su estadía: primero se registra el consumo
+     * (reservationCode, hotelId, serviceId, precio, cantidad, fecha y estado de cobro: Sección 6, base real
+     * del reporte de ingresos por servicio) y solo si eso se guarda se suma al total de la reserva. Antes el
+     * total se modificaba de inmediato aunque la escritura remota fallara.
      */
-    public static synchronized boolean addService(int id, String serviceName, double price) {
+    public static synchronized void addService(int id, int serviceId, String serviceName, double price,
+                                               OnServiceAdded callback) {
         Reservation r = findById(id);
-        if (r == null || !r.isActive()) return false;
-        List<String> services = r.getAdditionalServices();
-        services.add(serviceName);
-        r.setAdditionalServices(services);
-        r.setTotal(r.getTotal() + price);
-        persist();
-        ReservaFirestore.actualizarServicios(r.getCode(), services, r.getTotal());
-        return true;
+        if (r == null || !r.isActive()) {
+            callback.onError(new IllegalStateException("La reserva ya no está activa"));
+            return;
+        }
+        com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        com.example.hotelgo.firestore.ConsumoServicioFirestore.registrar(r.getCode(), r.getHotelId(), serviceId,
+                serviceName, price, 1, user != null ? user.getUid() : null,
+                new com.example.hotelgo.firestore.ConsumoServicioFirestore.OnResultado() {
+                    @Override
+                    public void onListo() {
+                        List<String> services;
+                        double total;
+                        synchronized (ReservationRepository.class) {
+                            services = r.getAdditionalServices();
+                            services.add(serviceName);
+                            r.setAdditionalServices(services);
+                            total = r.getTotal() + price;
+                            r.setTotal(total);
+                            persist();
+                        }
+                        ReservaFirestore.actualizarServicios(r.getCode(), services, total);
+                        callback.onListo();
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        callback.onError(e);
+                    }
+                });
     }
 
     public static void complete(int id) {
@@ -246,9 +284,11 @@ public final class ReservationRepository {
         List<Object[]> changes = new ArrayList<>();
         boolean changed = false;
         synchronized (ReservationRepository.class) {
+            java.util.Set<String> codigosRemotos = new java.util.HashSet<>();
             for (ReservaDto dto : remote) {
                 if (dto.getCodigo() == null || dto.getEstado() == null || dto.getCheckIn() == null
                         || dto.getCheckOut() == null) continue;
+                codigosRemotos.add(dto.getCodigo());
                 Reservation local = findByCode(dto.getCodigo());
                 if (local == null) {
                     Reservation r = new Reservation(nextId++, dto.getHotelId(), dto.getHabitacionId(),
@@ -257,15 +297,27 @@ public final class ReservationRepository {
                     r.setTotal(dto.getTotal());
                     r.setAdditionalServices(dto.getServicios());
                     r.setRoomIds(dto.idsDeHabitaciones());
+                    r.setCheckinEn(dto.getCheckinEn());
                     reservations.add(r);
                     changed = true;
-                } else if (!dto.getEstado().equals(local.getStatus())) {
-                    String previous = local.getStatus();
-                    local.setStatus(dto.getEstado());
-                    changes.add(new Object[]{local, previous});
-                    changed = true;
+                } else {
+                    if (!dto.getEstado().equals(local.getStatus())) {
+                        String previous = local.getStatus();
+                        local.setStatus(dto.getEstado());
+                        changes.add(new Object[]{local, previous});
+                        changed = true;
+                    }
+                    if (dto.getCheckinEn() != local.getCheckinEn()) {
+                        local.setCheckinEn(dto.getCheckinEn());
+                        changed = true;
+                    }
                 }
             }
+            // "remote" es el conjunto COMPLETO de reservas del cliente autenticado (ReservaFirestore.escucharDelCliente
+            // filtra por su uid). Lo que haya quedado en memoria y ya no esté ahí no es suyo: o cambió de cuenta en
+            // este celular (antes esas reservas se quedaban mezcladas con las de la cuenta nueva) o Firestore ya no
+            // la reporta. Se saca para que el conjunto en memoria quede igual al remoto.
+            if (reservations.removeIf(r -> !codigosRemotos.contains(r.getCode()))) changed = true;
             if (changed) persist();
         }
         if (onChange != null) {
@@ -283,10 +335,20 @@ public final class ReservationRepository {
             s.guests = r.getGuests(); s.status = r.getStatus(); s.code = r.getCode();
             s.checkInDay = r.getCheckInDate().toEpochDay(); s.checkOutDay = r.getCheckOutDate().toEpochDay();
             s.total = r.getTotal(); s.additionalServices = r.getAdditionalServices();
+            s.checkinEn = r.getCheckinEn();
             s.roomIds = r.getRoomIds();
             snapshot.creadas.add(s);
         }
         Context context = appContext;
-        writer.execute(() -> StorageHelper.guardarJsonInterno(context, FILE, snapshot));
+        String archivo = archivo();
+        writer.execute(() -> StorageHelper.guardarJsonInterno(context, archivo, snapshot));
+    }
+
+    /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */
+    public static synchronized void reset() {
+        reservations.clear();
+        nextId = 1;
+        nochesLiberadas.clear();
+        appContext = null;
     }
 }

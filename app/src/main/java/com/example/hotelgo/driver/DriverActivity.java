@@ -56,6 +56,7 @@ public class DriverActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, com.example.hotelgo.firestore.CuentaFirestore.ROL_TAXISTA);
         setContentView(R.layout.activity_driver);
         EdgeToEdgeUtils.apply(this);
 

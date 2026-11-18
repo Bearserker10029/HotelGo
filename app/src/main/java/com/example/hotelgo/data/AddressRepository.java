@@ -3,20 +3,28 @@ package com.example.hotelgo.data;
 import android.content.Context;
 
 import com.example.hotelgo.storage.StorageHelper;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 public final class AddressRepository {
-    private static final String FILE = "direcciones_cliente.json";
     private static final List<String> addresses = new ArrayList<>();
     private static Context appContext;
     private AddressRepository() {}
+
+    /** El archivo incluye el uid: antes era el mismo para cualquier cuenta de cliente en este celular. */
+    private static String archivo() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return "direcciones_cliente_" + (user != null ? user.getUid() : "anonimo") + ".json";
+    }
+
     public static synchronized void init(Context context) {
         if (appContext != null) return;
         appContext = context.getApplicationContext();
-        String[] saved = StorageHelper.leerJsonInterno(appContext, FILE, String[].class);
+        String[] saved = StorageHelper.leerJsonInterno(appContext, archivo(), String[].class);
         if (saved != null) addresses.addAll(Arrays.asList(saved));
     }
     public static synchronized List<String> getAll() { return new ArrayList<>(addresses); }
@@ -27,6 +35,12 @@ public final class AddressRepository {
     }
     public static synchronized void remove(String address) { addresses.remove(address); persist(); }
     private static void persist() {
-        if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, addresses);
+        if (appContext != null) StorageHelper.guardarJsonInterno(appContext, archivo(), addresses);
+    }
+
+    /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */
+    public static synchronized void reset() {
+        addresses.clear();
+        appContext = null;
     }
 }

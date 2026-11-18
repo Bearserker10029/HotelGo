@@ -33,6 +33,7 @@ public class UserRepository {
     private static final String PREFS_NAME = "superadmin_usuarios";
     private static final String KEY_ACTIVO = "activo_";
     private static final String KEY_HOTEL = "hotel_";
+    private static final String KEY_HOTEL_ID = "hotel_id_";
     private static final String ADMINS_FILE = "usuarios_admins.json";
 
     private static boolean initialized = false;
@@ -73,6 +74,9 @@ public class UserRepository {
             if (prefs.contains(KEY_HOTEL + u.getId())) {
                 u.setHotelAsignado(prefs.getString(KEY_HOTEL + u.getId(), u.getHotelAsignado()));
             }
+            if (prefs.contains(KEY_HOTEL_ID + u.getId())) {
+                u.setHotelAsignadoId(prefs.getInt(KEY_HOTEL_ID + u.getId(), u.getHotelAsignadoId()));
+            }
         }
         initialized = true;
     }
@@ -84,9 +88,14 @@ public class UserRepository {
         UsuarioFirestore.guardar(user); // Lab 6: set() en usuarios/{id}
     }
 
-    public static synchronized void assignHotel(Context context, User admin, String hotelName) {
-        admin.setHotelAsignado(hotelName);
-        prefs(context).edit().putString(KEY_HOTEL + admin.getId(), hotelName).apply();
+    /** Asigna (o quita, con {@code hotel == null}) el hotel de un admin; el id es la fuente de verdad. */
+    public static synchronized void assignHotel(Context context, User admin, SuperadminHotel hotel) {
+        admin.setHotelAsignado(hotel != null ? hotel.getNombre() : null);
+        admin.setHotelAsignadoId(hotel != null ? hotel.getId() : 0);
+        prefs(context).edit()
+                .putString(KEY_HOTEL + admin.getId(), admin.getHotelAsignado())
+                .putInt(KEY_HOTEL_ID + admin.getId(), admin.getHotelAsignadoId())
+                .apply();
         persistAdmins();
         UsuarioFirestore.guardar(admin);
     }
@@ -95,15 +104,17 @@ public class UserRepository {
 
     /** Crear: nuevo administrador con el siguiente id libre. */
     public static synchronized User createAdmin(Context context, String nombre, String email,
-                                                String hotel, boolean activo) {
+                                                SuperadminHotel hotel, boolean activo) {
         return createAdmin(context, nombre, email, hotel, activo, false);
     }
 
     /** Crear con contraseña temporal: {@code claveTemporal} true obliga a recordarle al admin que la cambie. */
     public static synchronized User createAdmin(Context context, String nombre, String email,
-                                                String hotel, boolean activo, boolean claveTemporal) {
+                                                SuperadminHotel hotel, boolean activo, boolean claveTemporal) {
         int id = nextId();
-        User admin = new User(id, nombre, email, User.ROL_ADMIN, activo, hotel, hoy(), "Nunca");
+        User admin = new User(id, nombre, email, User.ROL_ADMIN, activo,
+                hotel != null ? hotel.getNombre() : null, hoy(), "Nunca");
+        admin.setHotelAsignadoId(hotel != null ? hotel.getId() : 0);
         admin.setClaveTemporal(claveTemporal);
         usuarios.add(admin);
         guardarCambiosAdmin(context, admin);
@@ -112,10 +123,11 @@ public class UserRepository {
 
     /** Editar: cambia los datos del administrador (mismo id, mismo documento en Firestore). */
     public static synchronized void updateAdmin(Context context, User admin, String nombre, String email,
-                                                String hotel, boolean activo) {
+                                                SuperadminHotel hotel, boolean activo) {
         admin.setNombre(nombre);
         admin.setEmail(email);
-        admin.setHotelAsignado(hotel);
+        admin.setHotelAsignado(hotel != null ? hotel.getNombre() : null);
+        admin.setHotelAsignadoId(hotel != null ? hotel.getId() : 0);
         admin.setActivo(activo);
         guardarCambiosAdmin(context, admin);
     }
@@ -124,7 +136,8 @@ public class UserRepository {
     public static synchronized void deleteAdmin(Context context, User admin) {
         usuarios.remove(admin);
         eliminados.add(admin.getId());
-        prefs(context).edit().remove(KEY_ACTIVO + admin.getId()).remove(KEY_HOTEL + admin.getId()).apply();
+        prefs(context).edit().remove(KEY_ACTIVO + admin.getId()).remove(KEY_HOTEL + admin.getId())
+                .remove(KEY_HOTEL_ID + admin.getId()).apply();
         persistAdmins();
         UsuarioFirestore.eliminar(admin.getId());
     }
@@ -134,6 +147,7 @@ public class UserRepository {
         prefs(context).edit()
                 .putBoolean(KEY_ACTIVO + admin.getId(), admin.isActivo())
                 .putString(KEY_HOTEL + admin.getId(), admin.getHotelAsignado())
+                .putInt(KEY_HOTEL_ID + admin.getId(), admin.getHotelAsignadoId())
                 .apply();
         persistAdmins();
         UsuarioFirestore.guardar(admin);
@@ -147,20 +161,34 @@ public class UserRepository {
         boolean cambio = false;
         for (UsuarioDto dto : remotos) {
             if (eliminados.contains(dto.getId())) continue;
+            // Migración: un admin de antes de hotelAsignadoId todavía solo tiene el nombre del hotel. Solo el
+            // superadmin puede escribir ese campo (las reglas de Firestore lo impiden a cualquier otra cuenta,
+            // así un admin no puede auto-asignarse el hotel de otro), y esta pantalla es exclusiva del
+            // superadmin, así que aquí sí se puede completar el id sin abrir un hueco de seguridad.
+            if (dto.getHotelAsignadoId() == 0 && dto.getHotelAsignado() != null) {
+                SuperadminHotel hotelResuelto = SuperadminHotelRepository.findByName(dto.getHotelAsignado());
+                if (hotelResuelto != null) {
+                    dto.setHotelAsignadoId(hotelResuelto.getId());
+                    UsuarioFirestore.migrarHotelId(dto.getId(), hotelResuelto.getId());
+                }
+            }
             User local = findByIdOrNull(dto.getId());
             if (local == null) {
                 User nuevo = new User(dto.getId(), dto.getNombre(), dto.getCorreo(), User.ROL_ADMIN, dto.isActivo(),
                         dto.getHotelAsignado(), dto.getFechaRegistro() != null ? dto.getFechaRegistro() : hoy(),
                         dto.getUltimoLogin() != null ? dto.getUltimoLogin() : "Nunca");
+                nuevo.setHotelAsignadoId(dto.getHotelAsignadoId());
                 nuevo.setClaveTemporal(dto.isClaveTemporal());
                 usuarios.add(nuevo);
                 cambio = true;
             } else if (User.ROL_ADMIN.equals(local.getRol())) {
                 cambio |= !same(local.getNombre(), dto.getNombre()) || !same(local.getEmail(), dto.getCorreo())
-                        || !same(local.getHotelAsignado(), dto.getHotelAsignado()) || local.isActivo() != dto.isActivo();
+                        || !same(local.getHotelAsignado(), dto.getHotelAsignado())
+                        || local.getHotelAsignadoId() != dto.getHotelAsignadoId() || local.isActivo() != dto.isActivo();
                 local.setNombre(dto.getNombre());
                 local.setEmail(dto.getCorreo());
                 local.setHotelAsignado(dto.getHotelAsignado());
+                local.setHotelAsignadoId(dto.getHotelAsignadoId());
                 local.setActivo(dto.isActivo());
                 local.setClaveTemporal(dto.isClaveTemporal());
             }
@@ -177,10 +205,20 @@ public class UserRepository {
         return false;
     }
 
-    /** Administrador asignado al hotel (por nombre), o null si no tiene. */
-    public static synchronized User adminDeHotel(String hotelName) {
+    /**
+     * ¿Este admin administra ese hotel? Compara por id (fuente de verdad); si el documento es de antes de la
+     * migración a hotelAsignadoId (id == 0), compara por nombre como respaldo.
+     */
+    private static boolean esAdminDe(User admin, SuperadminHotel hotel) {
+        if (admin.getHotelAsignadoId() > 0) return admin.getHotelAsignadoId() == hotel.getId();
+        return hotel.getNombre().equals(admin.getHotelAsignado());
+    }
+
+    /** Administrador asignado al hotel (por id, con respaldo por nombre), o null si no tiene. */
+    public static synchronized User adminDeHotel(SuperadminHotel hotel) {
+        if (hotel == null) return null;
         for (User u : usuarios) {
-            if (User.ROL_ADMIN.equals(u.getRol()) && hotelName.equals(u.getHotelAsignado())) return u;
+            if (User.ROL_ADMIN.equals(u.getRol()) && esAdminDe(u, hotel)) return u;
         }
         return null;
     }
@@ -189,14 +227,15 @@ public class UserRepository {
      * Administradores que se pueden asignar a un hotel: los que no tienen hotel y, si se edita un hotel,
      * también su administrador actual (primero en la lista).
      */
-    public static synchronized List<User> adminsLibres(String hotelActual) {
+    public static synchronized List<User> adminsLibres(SuperadminHotel hotelActual) {
         List<User> result = new ArrayList<>();
         for (User u : usuarios) {
             if (!User.ROL_ADMIN.equals(u.getRol())) continue;
             String asignado = u.getHotelAsignado();
-            if (hotelActual != null && hotelActual.equals(asignado)) {
+            if (hotelActual != null && esAdminDe(u, hotelActual)) {
                 result.add(0, u);
-            } else if (asignado == null || asignado.trim().isEmpty() || asignado.equalsIgnoreCase("No aplica")) {
+            } else if (u.getHotelAsignadoId() == 0
+                    && (asignado == null || asignado.trim().isEmpty() || asignado.equalsIgnoreCase("No aplica"))) {
                 result.add(u);
             }
         }
@@ -205,15 +244,19 @@ public class UserRepository {
 
     /** Hoteles que no tienen administrador (más el del admin que se edita, para poder conservarlo). */
     public static synchronized List<SuperadminHotel> hotelesLibres(User exceptAdmin) {
-        Set<String> ocupados = new HashSet<>();
+        Set<Integer> ocupadosPorId = new HashSet<>();
+        Set<String> ocupadosPorNombre = new HashSet<>(); // respaldo para admins aún sin hotelAsignadoId migrado
         for (User u : usuarios) {
-            if (u != exceptAdmin && User.ROL_ADMIN.equals(u.getRol()) && u.getHotelAsignado() != null) {
-                ocupados.add(u.getHotelAsignado());
+            if (u == exceptAdmin || !User.ROL_ADMIN.equals(u.getRol())) continue;
+            if (u.getHotelAsignadoId() > 0) {
+                ocupadosPorId.add(u.getHotelAsignadoId());
+            } else if (u.getHotelAsignado() != null) {
+                ocupadosPorNombre.add(u.getHotelAsignado());
             }
         }
         List<SuperadminHotel> libres = new ArrayList<>();
         for (SuperadminHotel h : SuperadminHotelRepository.getHotels()) {
-            if (!ocupados.contains(h.getNombre())) libres.add(h);
+            if (!ocupadosPorId.contains(h.getId()) && !ocupadosPorNombre.contains(h.getNombre())) libres.add(h);
         }
         return libres;
     }

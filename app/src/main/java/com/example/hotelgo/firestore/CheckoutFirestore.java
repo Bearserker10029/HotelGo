@@ -30,11 +30,18 @@ public final class CheckoutFirestore {
         void onCheckout(String id, CheckoutDto checkout);
     }
 
+    /** Resultado de guardar el checkout o el cobro: la pantalla no debe confirmar nada antes de este callback. */
+    public interface OnResultado {
+        void onListo();
+        void onError(Exception e);
+    }
+
     private CheckoutFirestore() {
     }
 
     /** Cliente: set() con el código de reserva como id, con el hotel y el dueño para filtrar después. */
-    public static void crearDesdeCliente(PendingCheckout checkout, int hotelId, String hotelNombre) {
+    public static void crearDesdeCliente(PendingCheckout checkout, int hotelId, String hotelNombre,
+                                         OnResultado callback) {
         CheckoutDto dto = new CheckoutDto();
         dto.setCodigoReserva(checkout.getReservationCode());
         dto.setHuesped(checkout.getGuestName());
@@ -57,15 +64,19 @@ public final class CheckoutFirestore {
                     Log.d(TAG, "Checkout " + checkout.getReservationCode() + " guardado");
                     LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Hizo checkout de " + checkout.getReservationCode(),
                             "Checkout en " + hotelNombre + " con valoración " + checkout.getRating() + ".", "Checkout");
+                    callback.onListo();
                 })
-                .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar el checkout", e));
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "No se pudo guardar el checkout", e);
+                    callback.onError(e);
+                });
     }
 
     /**
      * Admin: registra el cobro con update() (no set()): así no se borran el hotel, el dueño ni la valoración
      * que escribió el cliente. Los cargos adicionales quedan con monto, motivo y observación.
      */
-    public static void registrarCobro(PendingCheckout checkout) {
+    public static void registrarCobro(PendingCheckout checkout, OnResultado callback) {
         List<CargoDto> cargos = new ArrayList<>();
         for (ExtraCharge c : checkout.getExtraCharges()) {
             cargos.add(new CargoDto(c.getAmount(), c.getReason(), c.getObservation()));
@@ -78,8 +89,13 @@ public final class CheckoutFirestore {
                     LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Registró el cobro de " + checkout.getReservationCode(),
                             "Cobro de la reserva " + checkout.getReservationCode() + " con "
                                     + checkout.getExtraCharges().size() + " cargo(s) adicional(es).", "Checkout");
+                    ConsumoServicioFirestore.marcarCobrados(checkout.getReservationCode());
+                    callback.onListo();
                 })
-                .addOnFailureListener(e -> Log.e(TAG, "No se pudo registrar el cobro", e));
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "No se pudo registrar el cobro", e);
+                    callback.onError(e);
+                });
     }
 
     /** Admin: solo los checkouts de su hotel (antes escuchaba los de todos los hoteles). */

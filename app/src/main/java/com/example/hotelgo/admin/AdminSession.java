@@ -94,6 +94,7 @@ public final class AdminSession {
     }
 
     private static final String KEY_ASSIGNED_HOTEL = "hotel_asignado";
+    private static final String KEY_ASSIGNED_HOTEL_ID = "hotel_asignado_id";
 
     /** Hotel que el superadmin asignó a este admin (usuarios/{id}.hotelAsignado), para abrir sin red. */
     public static void saveAssignedHotelName(Context context, String hotelName) {
@@ -102,5 +103,14 @@ public final class AdminSession {
 
     public static String getAssignedHotelName(Context context) {
         return prefs(context).getString(KEY_ASSIGNED_HOTEL, null);
+    }
+
+    /** Id estable del hotel asignado (usuarios/{id}.hotelAsignadoId), para abrir sin red. */
+    public static void saveAssignedHotelId(Context context, int hotelId) {
+        prefs(context).edit().putInt(KEY_ASSIGNED_HOTEL_ID, hotelId).apply();
+    }
+
+    public static int getAssignedHotelId(Context context, int fallback) {
+        return prefs(context).getInt(KEY_ASSIGNED_HOTEL_ID, fallback);
     }
 }

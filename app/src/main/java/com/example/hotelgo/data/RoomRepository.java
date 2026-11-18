@@ -33,7 +33,6 @@ public final class RoomRepository {
         }
         FirebaseFirestore.getInstance().collection("habitaciones").addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) return;
-            com.example.hotelgo.util.FotosSemilla.habitaciones(snapshot); // TEMPORAL
             List<Room> remote = new ArrayList<>();
             for (HabitacionDto dto : snapshot.toObjects(HabitacionDto.class)) remote.add(fromDto(dto));
             synchronized (RoomRepository.class) {
@@ -219,5 +218,26 @@ public final class RoomRepository {
     }
     private static void assignHotel(Room room) {
         if (room.getHotelId() == 0) room.setHotelId(AdminHotelRepository.getHotelId());
+    }
+
+    /**
+     * Fotos que el admin eligió para una habitación, solo en este celular: sin un proveedor de almacenamiento
+     * (ver el plan de proyecto) una URI local de la galería no se puede subir a Firestore ni mostrarla en el
+     * celular de otro admin o de un cliente, así que por ahora solo sirve para que el wizard de la habitación
+     * (AdminRoomFormPhotosFragment) no las pierda entre pantallas ni al reabrir la app para editarla.
+     */
+    public static synchronized List<String> getLocalPhotoUris(Context context, int hotelId, String numero) {
+        String[] saved = StorageHelper.leerJsonInterno(context.getApplicationContext(),
+                archivoFotosLocales(hotelId, numero), String[].class);
+        return saved != null ? new ArrayList<>(Arrays.asList(saved)) : new ArrayList<>();
+    }
+
+    public static synchronized void setLocalPhotoUris(Context context, int hotelId, String numero, List<String> uris) {
+        StorageHelper.guardarJsonInterno(context.getApplicationContext(),
+                archivoFotosLocales(hotelId, numero), uris);
+    }
+
+    private static String archivoFotosLocales(int hotelId, String numero) {
+        return "fotos_habitacion_" + hotelId + "_" + numero.replace("/", "-") + ".json";
     }
 }

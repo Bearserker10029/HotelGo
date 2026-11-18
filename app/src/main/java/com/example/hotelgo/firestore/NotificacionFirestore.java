@@ -3,6 +3,8 @@ package com.example.hotelgo.firestore;
 import android.util.Log;
 
 import com.example.hotelgo.model.AppNotification;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 /**
@@ -19,7 +21,10 @@ public final class NotificacionFirestore {
     }
 
     public static void agregar(AppNotification notification) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return; // sin sesión no hay dueño que asignarle: las reglas la rechazarían igual
         NotificacionDto dto = new NotificacionDto();
+        dto.setUid(user.getUid());
         dto.setTipo(notification.getType());
         dto.setTitulo(notification.getTitle());
         dto.setMensaje(notification.getMessage());

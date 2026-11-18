@@ -10,6 +10,10 @@ public class LogDto {
     private String modulo;
     private String rol;    // quién lo hizo: superadmin, admin, cliente o taxista (vacío = log antiguo del superadmin)
     private long creadoEn;
+    private String uid;    // uid de Firebase Authentication de quien registró el evento (reglas: no se puede falsear)
+
+    public String getUid() { return uid; }
+    public void setUid(String uid) { this.uid = uid; }
 
     public LogDto() {
     }

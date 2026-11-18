@@ -31,7 +31,6 @@ public final class HotelRepository {
         }
         FirebaseFirestore.getInstance().collection("hoteles").addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) return;
-            com.example.hotelgo.util.FotosSemilla.hoteles(snapshot); // TEMPORAL
             List<Hotel> remote = new ArrayList<>();
             for (HotelDto dto : snapshot.toObjects(HotelDto.class)) remote.add(fromDto(dto));
             synchronized (HotelRepository.class) {
@@ -68,16 +67,23 @@ public final class HotelRepository {
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
         hotel.setPhone(dto.getTelefono());
         hotel.setSeasons(dto.getTemporadas());
+        hotel.setEstado(dto.getEstado());
         return hotel;
     }
 
     public static synchronized List<Hotel> getFeatured() {
-        List<Hotel> featured = new ArrayList<>(hotels);
+        List<Hotel> featured = new ArrayList<>();
+        for (Hotel h : hotels) if (h.isVisibleParaCliente()) featured.add(h);
         featured.sort((a, b) -> Float.compare(b.getRating(), a.getRating()));
         return new ArrayList<>(featured.subList(0, Math.min(6, featured.size())));
     }
 
-    public static synchronized List<Hotel> getSearchResults() { return new ArrayList<>(hotels); }
+    /** Solo hoteles activos: uno pendiente o suspendido por el superadmin no se puede buscar ni reservar. */
+    public static synchronized List<Hotel> getSearchResults() {
+        List<Hotel> visibles = new ArrayList<>();
+        for (Hotel h : hotels) if (h.isVisibleParaCliente()) visibles.add(h);
+        return visibles;
+    }
 
     public static synchronized Hotel findById(int id) {
         for (Hotel h : hotels) if (h.getId() == id) return h;

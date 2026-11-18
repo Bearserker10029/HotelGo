@@ -230,17 +230,26 @@ public class ReservationDetailFragment extends Fragment {
                 .setMessage("Se agregará a tu reserva " + reservation.getCode() + " por "
                         + CancellationPolicy.money(finalPrice) + ". El hotel lo cobrará a tu tarjeta en el checkout.")
                 .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Pedir", (d, w) -> {
-                    if (ReservationRepository.addService(reservation.getId(), service.getName(), finalPrice)) {
-                        ClientNotifications.notify(requireContext().getApplicationContext(), AppNotification.RESERVATION,
-                                "Servicio pedido", "Pediste " + service.getName() + " (" + CancellationPolicy.money(finalPrice)
-                                        + ") para tu reserva " + reservation.getCode() + ".");
-                        Toast.makeText(requireContext(), service.getName() + " agregado a tu reserva",
-                                Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(requireContext(), "No se pudo agregar el servicio", Toast.LENGTH_SHORT).show();
-                    }
-                })
+                .setPositiveButton("Pedir", (d, w) -> ReservationRepository.addService(reservation.getId(),
+                        service.getId(), service.getName(), finalPrice, new ReservationRepository.OnServiceAdded() {
+                            @Override
+                            public void onListo() {
+                                if (!isAdded()) return;
+                                ClientNotifications.notify(requireContext().getApplicationContext(),
+                                        AppNotification.RESERVATION, "Servicio pedido",
+                                        "Pediste " + service.getName() + " (" + CancellationPolicy.money(finalPrice)
+                                                + ") para tu reserva " + reservation.getCode() + ".");
+                                Toast.makeText(requireContext(), service.getName() + " agregado a tu reserva",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+
+                            @Override
+                            public void onError(Exception e) {
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), "No se pudo agregar el servicio. Revisa tu "
+                                        + "conexión e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
+                            }
+                        }))
                 .show();
     }
 

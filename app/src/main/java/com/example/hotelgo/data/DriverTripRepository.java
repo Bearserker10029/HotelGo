@@ -6,6 +6,7 @@ import android.util.Log;
 import androidx.lifecycle.LiveData;
 
 import com.example.hotelgo.ApplicationThreads;
+import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.data.local.DriverTripDao;
 import com.example.hotelgo.data.local.DriverTripEntity;
 import com.example.hotelgo.data.local.HotelGoDatabase;
@@ -34,8 +35,10 @@ public class DriverTripRepository {
 
     private final DriverTripDao dao;
     private final ExecutorService executorService;
+    private final Application application;
 
     public DriverTripRepository(Application application) {
+        this.application = application;
         dao = HotelGoDatabase.getInstance(application).driverTripDao();
         executorService = ((ApplicationThreads) application).executorService;
     }
@@ -64,8 +67,11 @@ public class DriverTripRepository {
     public void syncFromApi() {
         executorService.execute(() -> {
             try {
+                // taxistaId del propio taxista: sin este filtro el historial local se llenaba con los viajes
+                // FINALIZADO de CUALQUIER taxista, no solo los suyos.
+                long taxistaId = DriverPreferences.getTaxistaId(application);
                 Response<List<ViajeDto>> response = ApiClient.taxiApi()
-                        .listarViajes("FINALIZADO", null)
+                        .listarViajes("FINALIZADO", taxistaId > 0 ? taxistaId : null)
                         .execute();
                 if (!response.isSuccessful() || response.body() == null) {
                     return;

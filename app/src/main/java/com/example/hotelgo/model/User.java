@@ -13,6 +13,8 @@ public class User {
 
     // Datos del detalle del usuario (Superadmin)
     private String hotelAsignado; // solo para "Admin Hotel"; null en otros roles
+    /** Id estable de hoteles/{id}; 0 = sin hotel. Es la fuente de verdad; hotelAsignado queda solo para mostrar. */
+    private int hotelAsignadoId;
     private String fechaRegistro;
     private String ultimoLogin;
 
@@ -40,6 +42,8 @@ public class User {
     public void setHotelAsignado(String hotelAsignado) {
         this.hotelAsignado = hotelAsignado;
     }
+    public int getHotelAsignadoId() { return hotelAsignadoId; }
+    public void setHotelAsignadoId(int hotelAsignadoId) { this.hotelAsignadoId = hotelAsignadoId; }
     public String getFechaRegistro() { return fechaRegistro; }
     public String getUltimoLogin() { return ultimoLogin; }
 

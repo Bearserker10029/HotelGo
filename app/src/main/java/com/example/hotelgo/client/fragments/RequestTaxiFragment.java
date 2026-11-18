@@ -43,6 +43,15 @@ public class RequestTaxiFragment extends Fragment {
             Toast.makeText(requireContext(), "Hotel no disponible", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(view).navigateUp(); return;
         }
+        String reservationCode = args != null ? args.getString(ARG_RESERVATION_CODE) : null;
+        // Ya hay un viaje activo para ESTA reserva (p. ej. se volvió a esta pantalla con "Atrás"): se va
+        // directo al seguimiento en vez de dejar pedir otro.
+        if (reservationCode != null && reservationCode.equals(
+                com.example.hotelgo.data.ClientTaxiPreferences.getReservationCode(requireContext()))) {
+            Toast.makeText(requireContext(), "Ya tienes un taxi pedido para esta reserva", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigate(R.id.action_requestTaxiFragment_to_taxiTrackingFragment);
+            return;
+        }
         ((TextView) view.findViewById(R.id.tvOriginName)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvOriginAddress)).setText(hotel.getAddress());
         ((TextView) view.findViewById(R.id.tvBenefitSubtitle)).setText("Servicio adicional sujeto a las condiciones del hotel");
@@ -62,7 +71,23 @@ public class RequestTaxiFragment extends Fragment {
         schedule.setOnClickListener(v -> pickDateTime(schedule));
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         AirportAdapter finalAdapter = adapter;
-        view.findViewById(R.id.btnConfirmTaxi).setOnClickListener(v -> {
+        TextView btnConfirm = view.findViewById(R.id.btnConfirmTaxi);
+        ClientTaxiViewModel viewModel = new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class);
+        // El pedido se muestra como "en curso" solo cuando el servidor confirma que lo creó (tiene serverId);
+        // antes se navegaba a Seguimiento de inmediato, como si el viaje ya existiera, sin esperar esa respuesta.
+        viewModel.getService().observe(getViewLifecycleOwner(), servicio -> {
+            if (servicio != null && servicio.getServerId() != null) {
+                Navigation.findNavController(view).navigate(R.id.action_requestTaxiFragment_to_taxiTrackingFragment);
+            }
+        });
+        viewModel.getMessage().observe(getViewLifecycleOwner(), texto -> {
+            if (texto == null) return;
+            viewModel.consumeMessage();
+            btnConfirm.setEnabled(true);
+            btnConfirm.setText("Confirmar pedido");
+            Toast.makeText(requireContext(), texto, Toast.LENGTH_LONG).show();
+        });
+        btnConfirm.setOnClickListener(v -> {
             if (finalAdapter == null || scheduledAt == null) {
                 Toast.makeText(requireContext(), finalAdapter == null
                         ? "No se pueden calcular destinos: el hotel aún no registra su ubicación" : "Elige la fecha y hora del viaje", Toast.LENGTH_LONG).show();
@@ -72,10 +97,10 @@ public class RequestTaxiFragment extends Fragment {
                 Toast.makeText(requireContext(), "Elige un horario futuro", Toast.LENGTH_SHORT).show(); return;
             }
             String notes = ((android.widget.EditText) view.findViewById(R.id.etDriverNotes)).getText().toString();
-            new ViewModelProvider(requireActivity()).get(ClientTaxiViewModel.class)
-                    .requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString(),
-                            args != null ? args.getString(ARG_RESERVATION_CODE) : null);
-            Navigation.findNavController(v).navigate(R.id.action_requestTaxiFragment_to_taxiTrackingFragment);
+            // Deshabilitado de inmediato: un doble toque no debe pedir el taxi dos veces mientras se espera al servidor
+            btnConfirm.setEnabled(false);
+            btnConfirm.setText("Pidiendo taxi…");
+            viewModel.requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString(), reservationCode);
         });
     }
     private void pickDateTime(TextView target) {

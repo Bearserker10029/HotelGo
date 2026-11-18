@@ -61,6 +61,8 @@ public final class LogFirestore {
         log.setDescripcion(descripcion);
         log.setModulo(modulo);
         log.setCreadoEn(System.currentTimeMillis());
+        FirebaseUser actual = FirebaseAuth.getInstance().getCurrentUser();
+        log.setUid(actual != null ? actual.getUid() : null);
 
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .add(log)

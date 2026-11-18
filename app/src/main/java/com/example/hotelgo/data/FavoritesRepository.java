@@ -3,6 +3,9 @@ package com.example.hotelgo.data;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -15,7 +18,6 @@ import java.util.Set;
  */
 public final class FavoritesRepository {
 
-    private static final String PREFS = "cliente_favoritos";
     private static final String KEY_HOTEL_IDS = "hotel_ids";
 
     private FavoritesRepository() {
@@ -56,7 +58,10 @@ public final class FavoritesRepository {
         if (ids.remove(String.valueOf(hotelId))) prefs(context).edit().putStringSet(KEY_HOTEL_IDS, ids).apply();
     }
 
+    /** El nombre de preferencia incluye el uid: antes era el mismo para cualquier cuenta de cliente. */
     private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        String uid = user != null ? user.getUid() : "anonimo";
+        return context.getSharedPreferences("cliente_favoritos_" + uid, Context.MODE_PRIVATE);
     }
 }

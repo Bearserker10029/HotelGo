@@ -1,15 +1,11 @@
 package com.example.hotelgo.driver.fragments;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -39,10 +35,10 @@ import com.example.hotelgo.data.local.DriverTripEntity;
 import com.example.hotelgo.firestore.CuentaFirestore;
 import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.driver.DriverNotifications;
+import com.example.hotelgo.driver.TaxiLocationService;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
 import com.example.hotelgo.network.dto.FinalizarRequest;
-import com.example.hotelgo.network.dto.UbicacionRequest;
 import com.example.hotelgo.network.dto.ViajeDto;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.zxing.BinaryBitmap;
@@ -75,8 +71,6 @@ public class ActiveTripFragment extends Fragment {
     public static final String ARG_DESTINATION = "destination";
 
     private static final long REPORT_INTERVAL_SECONDS = 5;
-    private static final double DEFAULT_LAT = 0;
-    private static final double DEFAULT_LNG = 0;
     private static final String PICKUP_NAME = "Hotel";
 
     private long tripId = -1L;
@@ -85,30 +79,21 @@ public class ActiveTripFragment extends Fragment {
     private String destination;
     private String currentState = "ASIGNADO";
 
-    private volatile double lastLat = DEFAULT_LAT;
-    private volatile double lastLng = DEFAULT_LNG;
-
     private TextView tvPassengerName;
     private TextView tvTripStatus;
     private TextView tvEtaPill;
     private TextView btnTripAction;
 
+    // El reporte de ubicación en sí (GPS + PUT /ubicacion) lo hace TaxiLocationService en primer plano, para
+    // que siga corriendo aunque esta pantalla no esté visible. Aquí solo se consulta el estado del viaje
+    // cada pocos segundos para refrescar la interfaz y detectar una cancelación mientras se mira la pantalla.
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> reportTask;
-    private LocationManager locationManager;
-
-    private final LocationListener locationListener = new LocationListener() {
-        @Override
-        public void onLocationChanged(@NonNull Location location) {
-            lastLat = location.getLatitude();
-            lastLng = location.getLongitude();
-        }
-    };
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 if (hasLocationPermission()) {
-                    startLocationUpdates();
+                    startTrackingService();
                 }
             });
 
@@ -176,13 +161,15 @@ public class ActiveTripFragment extends Fragment {
     @Override
     public void onPause() {
         super.onPause();
-        stopReporting();
+        // El servicio de ubicación NO se detiene aquí a propósito: debe seguir reportando aunque esta
+        // pantalla deje de verse mientras el viaje siga activo.
+        stopPeriodicStateRefresh();
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
-        stopReporting();
+        stopPeriodicStateRefresh();
         scheduler.shutdownNow();
     }
 
@@ -218,16 +205,6 @@ public class ActiveTripFragment extends Fragment {
         origin = DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_ORIGIN);
         destination = DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_DESTINATION);
         currentState = DriverPreferences.getActiveTripState(context);
-
-        String origLatStr = DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_ORIGIN_LAT);
-        String origLngStr = DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_ORIGIN_LNG);
-        if (!origLatStr.isEmpty() && !origLngStr.isEmpty()) {
-            try {
-                lastLat = Double.parseDouble(origLatStr);
-                lastLng = Double.parseDouble(origLngStr);
-            } catch (NumberFormatException ignored) {
-            }
-        }
 
         tvPassengerName.setText(DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_GUEST));
         ((TextView) view.findViewById(R.id.tvPickup)).setText(origin);
@@ -265,8 +242,11 @@ public class ActiveTripFragment extends Fragment {
 
     private void avanzarEstado(String nuevoEstado) {
         if (tripId <= 0) {
-            DriverPreferences.saveActiveTripState(requireContext(), nuevoEstado);
-            renderStateUi(nuevoEstado);
+            // Sin un id real de la API no hay nada que avanzar: cambiar el estado solo en el celular
+            // dejaría este viaje "adelantado" en la pantalla sin que el servidor (ni el hotel, ni el
+            // cliente) se enteraran.
+            Toast.makeText(requireContext(), "No se pudo identificar este viaje. Vuelve a Inicio e inténtalo "
+                    + "de nuevo.", Toast.LENGTH_LONG).show();
             return;
         }
         btnTripAction.setEnabled(false);
@@ -313,18 +293,13 @@ public class ActiveTripFragment extends Fragment {
         });
     }
 
-    // ───────────────────────── Ubicación en vivo y verificación de cancelación ─────────────────────────
+    // ───────────────────────── Ubicación en vivo (foreground service) y refresco de la pantalla ─────────────────────────
 
-    private void ensureLocationAndStartReporting() {
-        if (hasLocationPermission()) {
-            startLocationUpdates();
-        } else {
-            locationPermissionLauncher.launch(new String[]{
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-            });
-        }
-        startPeriodicReportTask();
+    /** El GPS y el PUT /ubicacion periódico corren en {@link TaxiLocationService}, no aquí: así siguen activos
+     * aunque el taxista cambie de pestaña o bloquee el celular mientras el viaje sigue en curso. */
+    private void startTrackingService() {
+        if (!isAdded() || tripId <= 0) return;
+        TaxiLocationService.start(requireContext(), tripId);
     }
 
     private boolean hasLocationPermission() {
@@ -335,54 +310,33 @@ public class ActiveTripFragment extends Fragment {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    @SuppressLint("MissingPermission")
-    private void startLocationUpdates() {
-        if (!isAdded() || !hasLocationPermission()) return;
-        locationManager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
-        if (locationManager == null) return;
-        try {
-            for (String provider : new String[]{
-                    LocationManager.GPS_PROVIDER,
-                    LocationManager.NETWORK_PROVIDER,
-                    LocationManager.PASSIVE_PROVIDER}) {
-                if (locationManager.isProviderEnabled(provider)) {
-                    Location last = locationManager.getLastKnownLocation(provider);
-                    if (last != null) {
-                        lastLat = last.getLatitude();
-                        lastLng = last.getLongitude();
-                    }
-                    locationManager.requestLocationUpdates(provider, 3000L, 2f, locationListener);
-                }
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "No se pudo suscribir al GPS: " + e.getMessage());
+    private void ensureLocationAndStartReporting() {
+        if (hasLocationPermission()) {
+            startTrackingService();
+        } else {
+            locationPermissionLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
         }
+        startPeriodicStateRefresh();
     }
 
-    private void startPeriodicReportTask() {
-        stopPeriodicReportTaskOnly();
-        reportTask = scheduler.scheduleWithFixedDelay(this::reportarUbicacionYVerificarEstadoSync,
+    private void startPeriodicStateRefresh() {
+        stopPeriodicStateRefresh();
+        reportTask = scheduler.scheduleWithFixedDelay(this::verificarEstadoSync,
                 1, REPORT_INTERVAL_SECONDS, TimeUnit.SECONDS);
     }
 
-    private void stopPeriodicReportTaskOnly() {
+    private void stopPeriodicStateRefresh() {
         if (reportTask != null) {
             reportTask.cancel(false);
             reportTask = null;
         }
     }
 
-    private void stopReporting() {
-        stopPeriodicReportTaskOnly();
-        if (locationManager != null) {
-            try {
-                locationManager.removeUpdates(locationListener);
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
-    private void reportarUbicacionYVerificarEstadoSync() {
+    /** Solo refresca lo que se ve en pantalla; el reporte de ubicación lo hace el servicio en segundo plano. */
+    private void verificarEstadoSync() {
         if (!isAdded() || tripId <= 0) return;
         if (!"ASIGNADO".equals(currentState)
                 && !"EN_CAMINO".equals(currentState)
@@ -390,7 +344,6 @@ public class ActiveTripFragment extends Fragment {
             return;
         }
         try {
-            // 1. Verificar estado actual en el servidor (por si el huésped canceló en ASIGNADO)
             Response<ViajeDto> checkRes = ApiClient.taxiApi().obtenerViaje(tripId).execute();
             if (checkRes.code() == 404 || (checkRes.isSuccessful() && checkRes.body() != null
                     && "CANCELADO".equalsIgnoreCase(checkRes.body().estado))) {
@@ -408,17 +361,8 @@ public class ActiveTripFragment extends Fragment {
                     });
                 }
             }
-
-            // 2. Enviar la ubicación actual del GPS cada ~5 s
-            Response<ViajeDto> locRes = ApiClient.taxiApi()
-                    .actualizarUbicacion(tripId, new UbicacionRequest(lastLat, lastLng))
-                    .execute();
-            if (locRes.isSuccessful() && locRes.body() != null
-                    && "CANCELADO".equalsIgnoreCase(locRes.body().estado)) {
-                onTripCancelledByGuest();
-            }
         } catch (IOException e) {
-            Log.d(TAG, "Reintentando reporte de ubicación en el siguiente ciclo: " + e.getMessage());
+            Log.d(TAG, "Reintentando la próxima vez: " + e.getMessage());
         }
     }
 
@@ -446,10 +390,11 @@ public class ActiveTripFragment extends Fragment {
     }
 
     private void onTripCancelledByGuest() {
-        stopReporting();
+        stopPeriodicStateRefresh();
         if (isAdded() && getActivity() != null) {
             getActivity().runOnUiThread(() -> {
                 if (!isAdded()) return;
+                TaxiLocationService.stop(requireContext());
                 DriverPreferences.clearActiveTrip(requireContext());
                 Toast.makeText(requireContext(),
                         "El huésped canceló el servicio de taxi",
@@ -526,7 +471,9 @@ public class ActiveTripFragment extends Fragment {
 
     private void finalizarConCodigoQr(String codigoQr) {
         if (tripId <= 0) {
-            completarViajeLocalmente();
+            // Igual que al avanzar de estado: sin id real de la API no se puede finalizar un viaje de verdad.
+            Toast.makeText(requireContext(), "No se pudo identificar este viaje. Vuelve a Inicio e inténtalo "
+                    + "de nuevo.", Toast.LENGTH_LONG).show();
             return;
         }
         btnTripAction.setEnabled(false);
@@ -570,7 +517,8 @@ public class ActiveTripFragment extends Fragment {
     }
 
     private void completarViajeLocalmente() {
-        stopReporting();
+        stopPeriodicStateRefresh();
+        TaxiLocationService.stop(requireContext());
         DriverTripRepository repo = new DriverTripRepository(requireActivity().getApplication());
         repo.insert(new DriverTripEntity(
                 tripCode != null && !tripCode.isEmpty() ? tripCode : ("TX-" + tripId),
