@@ -156,6 +156,17 @@ public class HotelDetailFragment extends Fragment {
 
         List<Room> rooms = RoomRepository.getRooms(hotel.getId());
         ((TextView) view.findViewById(R.id.tvDetailPriceRange)).setText(priceRange(rooms));
+        // Temporadas con tarifa especial que publicó el hotel (Fiestas Patrias, Inti Raymi...)
+        TextView tvSeasons = view.findViewById(R.id.tvDetailSeasons);
+        StringBuilder seasonsText = new StringBuilder();
+        for (com.example.hotelgo.model.Season season : hotel.getSeasons()) {
+            if (season.getRecargoPct() <= 0) continue;
+            if (seasonsText.length() > 0) seasonsText.append("\n");
+            seasonsText.append(String.format(Locale.US, "• %s (%s): +%d%% sobre la tarifa base",
+                    season.getNombre(), season.rangeLabel(), season.getRecargoPct()));
+        }
+        tvSeasons.setVisibility(seasonsText.length() > 0 ? View.VISIBLE : View.GONE);
+        if (seasonsText.length() > 0) tvSeasons.setText("Temporadas con tarifa especial\n" + seasonsText);
         RecyclerView rvRooms = view.findViewById(R.id.rvRoomsPreview);
         rvRooms.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         rvRooms.setAdapter(new RoomPreviewAdapter(rooms, room -> openRoomSelection(view, hotel)));

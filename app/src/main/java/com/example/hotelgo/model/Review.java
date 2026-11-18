@@ -23,6 +23,11 @@ public class Review {
     private String photo;      // imagen incrustada ("data:image/jpeg;base64,...") o URL; null si no tiene
     private String hotelReply; // respuesta del hotel; null si todavía no respondió
 
+    private String isoDate;    // "yyyy-MM-dd": para agrupar por mes en las estadísticas del admin
+
+    public String getIsoDate() { return isoDate; }
+    public void setIsoDate(String isoDate) { this.isoDate = isoDate; }
+
     public String getPhoto() { return photo; }
     public void setPhoto(String photo) { this.photo = photo; }
     public String getHotelReply() { return hotelReply; }

@@ -86,9 +86,12 @@ public final class BookingRepository {
         String huesped = dto.getHuesped() != null && !dto.getHuesped().trim().isEmpty() ? dto.getHuesped() : "Huésped";
         String habitacion = dto.getHabitacion() != null && !dto.getHabitacion().isEmpty()
                 ? dto.getHabitacion() : "Habitación " + dto.getHabitacionId();
-        return new Booking(idFor(dto.getCodigo()), huesped, habitacion, in.format(DISPLAY), out.format(DISPLAY),
+        Booking booking = new Booking(idFor(dto.getCodigo()), huesped, habitacion, in.format(DISPLAY), out.format(DISPLAY),
                 dto.getCheckIn(), dto.getCheckOut(), toAdminStatus(dto.getEstado()), dto.getCodigo(),
                 dto.getHuespedes(), dto.getTelefono() != null ? dto.getTelefono() : "", dto.getTotal());
+        booking.setRoomId(dto.getHabitacionId());
+        booking.setCheckinEn(dto.getCheckinEn());
+        return booking;
     }
 
     /** Estado del cliente (Reservation.*) → estado que usan las pantallas del admin. */
@@ -122,6 +125,15 @@ public final class BookingRepository {
         List<Booking> result = new ArrayList<>();
         for (Booking b : bookings) if (CONFIRMED.equals(b.getEstado())) result.add(b);
         return result;
+    }
+
+    /** Registra el check-in del huésped: se ve al instante aquí y se guarda en Firestore. */
+    public static void registerCheckin(Booking booking) {
+        if (booking == null || booking.getCheckinEn() > 0) return;
+        synchronized (BookingRepository.class) {
+            booking.setCheckinEn(System.currentTimeMillis());
+        }
+        ReservaFirestore.registrarCheckin(booking.getCodigo());
     }
 
     /** Confirmar o cancelar desde el hotel: se ve al instante aquí y se guarda en Firestore para el cliente. */

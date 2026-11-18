@@ -41,6 +41,16 @@ public class Booking {
         this.total = total;
     }
 
+    // Momento en que se registró el check-in (ms); 0 = todavía no llegó
+    private long checkinEn;
+    public long getCheckinEn() { return checkinEn; }
+    public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
+
+    // Habitación reservada (Room.getId()): el calendario de ocupación la usa para saber qué cuarto está ocupado
+    private int roomId;
+    public int getRoomId() { return roomId; }
+    public void setRoomId(int roomId) { this.roomId = roomId; }
+
     public int getId() { return id; }
     public String getHuesped() { return huesped; }
     public String getHabitacion() { return habitacion; }

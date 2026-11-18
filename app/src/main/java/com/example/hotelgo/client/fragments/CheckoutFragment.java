@@ -36,6 +36,7 @@ import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.model.PriceLine;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.util.SeasonPricing;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
@@ -117,6 +118,11 @@ public class CheckoutFragment extends Fragment {
 
         List<PriceLine> lines = new ArrayList<>();
         lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
+        double surcharge = SeasonPricing.surcharge(hotel, room, reservation.getCheckInDate(), reservation.getCheckOutDate());
+        if (surcharge > 0.005) {
+            lines.add(new PriceLine("Temporada: " + SeasonPricing.label(hotel, reservation.getCheckInDate(),
+                    reservation.getCheckOutDate()), money(surcharge)));
+        }
         for (String service : reservation.getAdditionalServices()) lines.add(new PriceLine(service, "Incluido en la reserva"));
         lines.add(new PriceLine("IGV (18%)", money(igv)));
         RecyclerView rvLines = view.findViewById(R.id.rvCheckoutLines);

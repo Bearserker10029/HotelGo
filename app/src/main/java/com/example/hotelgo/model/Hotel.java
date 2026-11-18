@@ -18,6 +18,13 @@ public class Hotel {
     private boolean taxiChildrenAllowed;
     private boolean taxiAccessible;
     private double taxiMinAmount;
+    private java.util.List<Season> seasons = new java.util.ArrayList<>();
+
+    /** Temporadas con tarifa especial; nunca null (la caché antigua no las traía). */
+    public java.util.List<Season> getSeasons() { return seasons == null ? new java.util.ArrayList<>() : seasons; }
+    public void setSeasons(java.util.List<Season> seasons) {
+        this.seasons = seasons == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(seasons);
+    }
 
     public Hotel(int id, String name, String city, float rating, int reviews, String address, String description,
                  double latitude, double longitude) {

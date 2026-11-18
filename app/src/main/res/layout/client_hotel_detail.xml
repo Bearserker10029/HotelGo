@@ -119,6 +119,18 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvDetailSeasons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_box_cream"
+                android:lineSpacingExtra="3dp"
+                android:padding="14dp"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvHotelPolicies"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

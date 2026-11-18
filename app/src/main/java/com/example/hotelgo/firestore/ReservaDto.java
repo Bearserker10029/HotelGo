@@ -27,6 +27,12 @@ public class ReservaDto {
     private double total;
     private java.util.List<String> servicios = new java.util.ArrayList<>();
 
+    /** Momento (ms) en que el hotel registró el check-in al escanear el QR del cliente; 0 si aún no. */
+    private long checkinEn;
+
+    public long getCheckinEn() { return checkinEn; }
+    public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
+
     public ReservaDto() {
     }
 

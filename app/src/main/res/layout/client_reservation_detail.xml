@@ -308,6 +308,19 @@
                 android:visibility="gone" />
 
             <TextView
+                android:id="@+id/btnCheckinQr"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_gold"
+                android:gravity="center"
+                android:text="Mostrar mi QR de check-in"
+                android:textColor="@color/hg_ink"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/btnContactHotel"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"

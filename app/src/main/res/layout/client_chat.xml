@@ -138,6 +138,24 @@
         android:paddingTop="4dp"
         android:paddingBottom="8dp" />
 
+    <!-- Respuestas rápidas: solo las ve el hotel -->
+    <HorizontalScrollView
+        android:id="@+id/scrollQuickReplies"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+        <LinearLayout
+            android:id="@+id/llQuickReplies"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <!-- Barra de entrada -->
     <View
         android:layout_width="match_parent"

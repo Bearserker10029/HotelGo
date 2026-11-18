@@ -28,6 +28,7 @@ import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.chatbot.HotelBot;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.ChatRepository;
+import com.example.hotelgo.data.QuickRepliesRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.firestore.ChatDto;
 import com.example.hotelgo.firestore.ChatFirestore;
@@ -122,6 +123,7 @@ public class ChatFragment extends Fragment {
         });
 
         EditText etMessage = view.findViewById(R.id.etMessage);
+        if (isHotel) bindQuickReplies(view, etMessage);
 
         view.findViewById(R.id.btnSend).setOnClickListener(v -> {
             String text = etMessage.getText().toString().trim();
@@ -131,6 +133,71 @@ public class ChatFragment extends Fragment {
             etMessage.setText("");
             send(text);
         });
+    }
+
+    /**
+     * Plantillas del hotel: tocar una la copia en el campo de texto (se puede editar antes de enviar). El chip "+"
+     * guarda como plantilla lo escrito, y una pulsación larga quita las propias.
+     */
+    private void bindQuickReplies(View view, EditText etMessage) {
+        View scroll = view.findViewById(R.id.scrollQuickReplies);
+        android.widget.LinearLayout row = view.findViewById(R.id.llQuickReplies);
+        scroll.setVisibility(View.VISIBLE);
+        Context context = requireContext();
+        float density = getResources().getDisplayMetrics().density;
+        row.removeAllViews();
+
+        for (String template : QuickRepliesRepository.getAll(context)) {
+            TextView chip = chip(context, template.length() > 28 ? template.substring(0, 27) + "…" : template, density);
+            chip.setOnClickListener(v -> {
+                etMessage.setText(template);
+                etMessage.setSelection(template.length());
+                etMessage.requestFocus();
+            });
+            if (QuickRepliesRepository.getCustom(context).contains(template)) {
+                chip.setOnLongClickListener(v -> {
+                    new androidx.appcompat.app.AlertDialog.Builder(context)
+                            .setTitle("Quitar plantilla")
+                            .setMessage(template)
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Quitar", (d, w) -> {
+                                QuickRepliesRepository.remove(context, template);
+                                bindQuickReplies(view, etMessage);
+                            }).show();
+                    return true;
+                });
+            }
+            row.addView(chip);
+        }
+
+        TextView add = chip(context, "+ Guardar como plantilla", density);
+        add.setOnClickListener(v -> {
+            String text = etMessage.getText().toString().trim();
+            if (text.length() < 5) {
+                Toast.makeText(context, "Escribe primero el mensaje que quieres guardar", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            QuickRepliesRepository.add(context, text);
+            Toast.makeText(context, "Plantilla guardada", Toast.LENGTH_SHORT).show();
+            bindQuickReplies(view, etMessage);
+        });
+        row.addView(add);
+    }
+
+    private static TextView chip(Context context, String text, float density) {
+        TextView chip = new TextView(context);
+        chip.setText(text);
+        chip.setTextSize(12);
+        chip.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.hg_gold_dark));
+        chip.setBackgroundResource(R.drawable.bg_chip_cream);
+        int h = Math.round(12 * density);
+        int v = Math.round(7 * density);
+        chip.setPadding(h, v, h, v);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Math.round(8 * density);
+        chip.setLayoutParams(lp);
+        return chip;
     }
 
     @Override

@@ -83,6 +83,7 @@ public class AdminActivity extends AppCompatActivity {
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         com.example.hotelgo.data.HotelServiceRepository.init(this);
+        com.example.hotelgo.data.ReviewRepository.init(); // reseñas del hotel para las estadísticas
         AdminHotelRepository.initServices(this);
         AdminHotelRepository.initLocation(this);
         CheckoutChargeRepository.init(this);

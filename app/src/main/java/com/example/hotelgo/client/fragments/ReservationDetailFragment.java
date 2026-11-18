@@ -102,6 +102,11 @@ public class ReservationDetailFragment extends Fragment {
         btnCheckout.setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.btnContactHotel).setVisibility(
                 Reservation.CONFIRMED.equals(reservation.getStatus()) ? View.VISIBLE : View.GONE);
+        // QR de check-in: con la reserva confirmada, hasta que termine la estadía
+        View btnCheckinQr = view.findViewById(R.id.btnCheckinQr);
+        btnCheckinQr.setVisibility(Reservation.CONFIRMED.equals(reservation.getStatus())
+                && LocalDate.now().isBefore(reservation.getCheckOutDate()) ? View.VISIBLE : View.GONE);
+        btnCheckinQr.setOnClickListener(v -> showCheckinQr(reservation));
         view.findViewById(R.id.btnCancelReservation).setVisibility(
                 reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
         btnCheckout.setOnClickListener(v -> {
@@ -159,6 +164,41 @@ public class ReservationDetailFragment extends Fragment {
                         })
                         .setNegativeButton("No", null)
                         .show());
+    }
+
+    /** QR de la reserva para el check-in: recepción lo escanea (mismo mecanismo que el QR del taxi). */
+    private void showCheckinQr(Reservation reservation) {
+        android.graphics.Bitmap qr = com.example.hotelgo.util.CheckinQr.bitmap(
+                com.example.hotelgo.util.CheckinQr.encode(reservation.getCode()), 600);
+        if (qr == null) {
+            Toast.makeText(requireContext(), "No se pudo generar el QR", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.widget.LinearLayout box = new android.widget.LinearLayout(requireContext());
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, 0);
+        android.widget.ImageView image = new android.widget.ImageView(requireContext());
+        image.setImageBitmap(qr);
+        image.setAdjustViewBounds(true);
+        image.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                Math.round(240 * getResources().getDisplayMetrics().density),
+                Math.round(240 * getResources().getDisplayMetrics().density)));
+        box.addView(image);
+        TextView code = new TextView(requireContext());
+        code.setText(reservation.getCode());
+        code.setTextSize(20);
+        code.setTypeface(null, android.graphics.Typeface.BOLD);
+        code.setGravity(android.view.Gravity.CENTER);
+        code.setPadding(0, pad / 2, 0, 0);
+        box.addView(code);
+        new AlertDialog.Builder(requireContext())
+                .setTitle("QR de check-in")
+                .setMessage("Muéstralo en recepción de " + hotel.getName() + " para registrar tu llegada.")
+                .setView(box)
+                .setPositiveButton("Cerrar", null)
+                .show();
     }
 
     /**

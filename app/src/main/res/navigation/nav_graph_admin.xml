@@ -187,6 +187,24 @@
         tools:layout="@layout/admin_policies" />
 
     <fragment
+        android:id="@+id/adminCalendarFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminCalendarFragment"
+        android:label="Calendario de ocupación"
+        tools:layout="@layout/admin_calendar" />
+
+    <fragment
+        android:id="@+id/adminStatsFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminStatsFragment"
+        android:label="Estadísticas"
+        tools:layout="@layout/admin_stats" />
+
+    <fragment
+        android:id="@+id/adminSeasonsFragment"
+        android:name="com.example.hotelgo.admin.fragments.AdminSeasonsFragment"
+        android:label="Precios por temporada"
+        tools:layout="@layout/admin_seasons" />
+
+    <fragment
         android:id="@+id/supportInfoFragment"
         android:name="com.example.hotelgo.common.SupportInfoFragment"
         android:label="Información"

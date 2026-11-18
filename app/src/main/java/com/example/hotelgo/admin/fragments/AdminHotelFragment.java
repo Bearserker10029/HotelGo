@@ -116,7 +116,16 @@ public class AdminHotelFragment extends Fragment {
                 new MenuRow(R.drawable.ic_taxi, "Taxis al aeropuerto",
                         "Estado de los taxistas asignados", activeTaxis,
                         // FIX: navegación por id de destino
-                        () -> nav.navigate(R.id.adminTaxisFragment))));
+                        () -> nav.navigate(R.id.adminTaxisFragment)),
+                new MenuRow(R.drawable.ic_calendar, "Calendario de ocupación",
+                        "Habitaciones libres y ocupadas de cada día", 0,
+                        () -> nav.navigate(R.id.adminCalendarFragment)),
+                new MenuRow(R.drawable.ic_bar_chart_24, "Estadísticas",
+                        "Ocupación, ingresos y valoración por mes", 0,
+                        () -> nav.navigate(R.id.adminStatsFragment)),
+                new MenuRow(R.drawable.ic_trending_up_24, "Precios por temporada",
+                        "Tarifa alta en Fiestas Patrias, Inti Raymi...", 0,
+                        () -> nav.navigate(R.id.adminSeasonsFragment))));
     }
 
     private void bindMenu(View root, int recyclerId, List<MenuRow> rows) {

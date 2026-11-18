@@ -66,6 +66,7 @@ public final class HotelRepository {
         hotel.setTaxiChildrenAllowed(dto.isTaxiAdmiteNinos());
         hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
+        hotel.setSeasons(dto.getTemporadas());
         return hotel;
     }
 
@@ -101,6 +102,15 @@ public final class HotelRepository {
                 .update("descripcion", description)
                 .addOnFailureListener(e -> android.util.Log.e("HotelRepository",
                         "No se pudo guardar la descripción del hotel " + h.getId(), e));
+    }
+
+    /** Guarda las temporadas con tarifa especial del hotel (update solo de ese campo). */
+    public static void saveSeasons(Hotel h) {
+        if (h == null) return;
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("temporadas", h.getSeasons());
+        if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, getSearchResults());
+        notifyChanged();
     }
 
     /** Guarda las políticas editadas por el hotel en el mismo documento. */

@@ -166,11 +166,28 @@ public final class ReservaFirestore {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         db.collection(COLECCION)
                 .document(reservation.getCode())
-                .set(toDto(context, reservation))
+                // mergeFields (sin checkinEn): el check-in lo escribe el hotel y un cambio de estado del cliente no debe borrarlo
+                .set(toDto(context, reservation), com.google.firebase.firestore.SetOptions.mergeFields(
+                        "codigo", "hotelId", "hotel", "habitacionId", "huespedes", "estado", "checkIn", "checkOut",
+                        "noches", "actualizadoEn", "clienteUid", "habitacion", "huesped", "telefono", "total",
+                        "servicios"))
                 .addOnSuccessListener(unused ->
                         Log.d(TAG, "Reserva " + reservation.getCode() + " guardada en Firestore"))
                 .addOnFailureListener(e ->
                         Log.e(TAG, "No se pudo guardar la reserva " + reservation.getCode(), e));
+    }
+
+    /** El hotel registró el check-in del huésped (escaneó su QR o lo confirmó a mano). */
+    public static void registrarCheckin(String codigo) {
+        long ahora = System.currentTimeMillis();
+        FirebaseFirestore.getInstance().collection(COLECCION).document(codigo)
+                .update("checkinEn", ahora, "actualizadoEn", ahora)
+                .addOnSuccessListener(unused -> {
+                    Log.d(TAG, "Check-in registrado: " + codigo);
+                    LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Registró un check-in",
+                            "Check-in de la reserva " + codigo + ".", "Reservas");
+                })
+                .addOnFailureListener(e -> Log.e(TAG, "No se pudo registrar el check-in de " + codigo, e));
     }
 
     /**

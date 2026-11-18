@@ -32,6 +32,7 @@ import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.model.PriceLine;
 import com.example.hotelgo.model.Reservation;
+import com.example.hotelgo.util.SeasonPricing;
 import com.example.hotelgo.model.Room;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -106,11 +107,17 @@ public class ConfirmReservationFragment extends Fragment {
             @Override public void run() {
                 double extras = 0;
                 for (HotelService service : selected) if (service.isPaid()) extras += service.getPrice();
-                double subtotal = room.getPricePerNight() * nights + extras;
+                // Tarifa base por noche más el recargo de las temporadas que toque la estadía (Fiestas Patrias, etc.)
+                double surcharge = SeasonPricing.surcharge(hotel, room, checkIn, checkOut);
+                double subtotal = room.getPricePerNight() * nights + surcharge + extras;
                 double igv = subtotal * IGV_RATE;
                 List<PriceLine> lines = new ArrayList<>();
                 lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ")
                         + money(room.getPricePerNight()), money(room.getPricePerNight() * nights)));
+                if (surcharge > 0.005) {
+                    lines.add(new PriceLine("Temporada: " + SeasonPricing.label(hotel, checkIn, checkOut),
+                            money(surcharge)));
+                }
                 for (HotelService service : selected) lines.add(new PriceLine(service.getName(),
                         service.isPaid() ? money(service.getPrice()) : "Gratis"));
                 lines.add(new PriceLine("IGV (18%)", money(igv)));
@@ -173,7 +180,7 @@ public class ConfirmReservationFragment extends Fragment {
                 names.add(service.getName());
                 if (service.isPaid()) extras += service.getPrice();
             }
-            double total = (room.getPricePerNight() * nights + extras) * (1 + IGV_RATE);
+            double total = (SeasonPricing.stayCost(hotel, room, checkIn, checkOut) + extras) * (1 + IGV_RATE);
             TextView button = (TextView) v;
             CharSequence buttonText = button.getText();
             button.setEnabled(false);

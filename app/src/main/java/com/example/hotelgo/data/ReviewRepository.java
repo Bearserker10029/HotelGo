@@ -68,6 +68,7 @@ public final class ReviewRepository {
             String author = dto.getAutor() != null && !dto.getAutor().trim().isEmpty() ? dto.getAutor() : "Huésped";
             Review review = new Review(id++, hotelId, author, dto.getCalificacion(), date,
                     dto.getEstancia() != null ? dto.getEstancia() : "", dto.getComentario() != null ? dto.getComentario() : "");
+            review.setIsoDate(dto.getFecha());
             review.setPhoto(dto.getFoto());
             review.setHotelReply(dto.getRespuestaHotel());
             result.add(review);
