@@ -94,4 +94,43 @@
         android:text="El patio colonial es precioso y el desayuno buffet tiene productos locales."
         android:textColor="@color/hg_gray_nav"
         android:textSize="13sp" />
+
+    <ImageView
+        android:id="@+id/imgReviewPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_photo_rounded_sm"
+        android:clipToOutline="true"
+        android:contentDescription="Foto de la reseña"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/boxHotelReply"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_box_cream"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Respuesta del hotel"
+            android:textColor="@color/hg_gold_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvHotelReply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/hg_ink"
+            android:textSize="13sp" />
+    </LinearLayout>
 </LinearLayout>

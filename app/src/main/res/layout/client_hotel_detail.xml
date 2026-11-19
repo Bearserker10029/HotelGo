@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/hg_bg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -10,91 +11,55 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Hero photo -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="300dp">
-
+            android:layout_height="240dp">
             <ImageView
+                android:id="@+id/imgHotelHero"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:id="@+id/imgHotelHero"
-                android:contentDescription="Kuntur Wasi Boutique"
-                android:scaleType="centerCrop"
-                android:src="@drawable/hotel_kuntur_wasi" />
-
+                android:contentDescription="Fotografía del hotel"
+                android:scaleType="centerCrop" />
             <FrameLayout
                 android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="top|start"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="16dp"
+                android:layout_margin="16dp"
                 android:background="@drawable/bg_circle_dark">
-
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="Volver"
                     android:src="@drawable/ic_arrow_left"
-                    android:tint="#FFFFFF" />
+                    app:tint="@android:color/white" />
             </FrameLayout>
-
             <FrameLayout
                 android:id="@+id/btnBookmark"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="16dp"
-                android:layout_marginEnd="16dp"
+                android:layout_margin="16dp"
                 android:background="@drawable/bg_circle_dark">
-
                 <ImageView
                     android:id="@+id/ivBookmark"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Guardar"
+                    android:contentDescription="Guardar hotel"
                     android:src="@drawable/ic_bookmark"
-                    android:tint="#FFFFFF" />
+                    app:tint="@android:color/white" />
             </FrameLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|center_horizontal"
-                android:layout_marginBottom="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="18dp"
-                    android:layout_height="6dp"
-                    android:background="@drawable/bg_dot_active" />
-
-                <View
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_dot_gray" />
-
-                <View
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_dot_gray" />
-            </LinearLayout>
         </FrameLayout>
 
-        <!-- Contenido -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="20dp"
-            android:paddingEnd="20dp"
             android:paddingTop="18dp"
+            android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
             <LinearLayout
@@ -102,175 +67,248 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
                 <TextView
+                    android:id="@+id/tvDetailName"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_badge_gold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp"
-                    android:text="RECOMENDADO"
-                    android:textColor="@color/hg_orange"
-                    android:textSize="10sp"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
-
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Valoración"
                     android:src="@drawable/ic_star"
-                    android:tint="@color/hg_gold" />
-
+                    app:tint="@color/hg_gold" />
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
                     android:id="@+id/tvDetailRating"
-                    android:text="4.8"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:id="@+id/tvDetailReviews"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
-                    android:text="(127 reseñas)"
-                    android:textColor="@color/hg_orange"
-                    android:textSize="13sp" />
+                    android:textColor="@color/hg_ink"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tvDetailReviews"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:id="@+id/tvDetailName"
-                android:text="Kuntur Wasi Boutique"
-                android:textColor="@color/hg_ink"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
+                android:layout_marginTop="3dp"
+                android:background="?attr/selectableItemBackground"
+                android:padding="4dp"
+                android:textColor="@color/hg_orange"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/tvDetailAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:textColor="@color/hg_gray"
+                android:textSize="13sp" />
 
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:contentDescription="Ubicación"
-                    android:src="@drawable/ic_location"
-                    android:tint="@color/hg_orange" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:id="@+id/tvDetailAddress"
-                    android:text="Calle Saphi 456, Centro Histórico Cusco"
-                    android:textColor="@color/hg_orange"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- Servicios -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvAmenities"
+            <TextView
+                android:id="@+id/tvDetailPriceRange"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:nestedScrollingEnabled="false" />
-
-            <!-- Descripción -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:text="Descripción"
-                android:textColor="@color/hg_ink"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_box_cream"
+                android:padding="14dp"
+                android:textColor="@color/hg_gold_dark"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:lineSpacingExtra="4dp"
-                android:id="@+id/tvDetailDescription"
-                android:text="Ubicado a solo tres cuadras de la Plaza de Armas, Kuntur Wasi ofrece una inmersión única en la arquitectura inca y colonial con comodidades de cinco estrellas. Disfruta de nuestro patio colonial y habitaciones restauradas."
-                android:textColor="@color/hg_gray"
-                android:textSize="14sp" />
-
-            <!-- Reseñas -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Lo que dicen los huéspedes"
-                    android:textColor="@color/hg_ink"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnViewAllReviews"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="4dp"
-                    android:text="Ver todas"
-                    android:textColor="@color/hg_orange"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvReviewsPreview"
+                android:id="@+id/tvDetailSeasons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:nestedScrollingEnabled="false" />
+                android:background="@drawable/bg_box_cream"
+                android:lineSpacingExtra="3dp"
+                android:padding="14dp"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
-            <!-- Habitaciones disponibles -->
+            <TextView
+                android:id="@+id/tvHotelPolicies"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:lineSpacingExtra="4dp"
+                android:padding="14dp"
+                android:textColor="@color/hg_ink"
+                android:textSize="13sp" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="26dp"
-                android:text="Habitaciones disponibles"
+                android:layout_marginTop="20dp"
+                android:text="Habitaciones y precios"
                 android:textColor="@color/hg_ink"
                 android:textSize="18sp"
                 android:textStyle="bold" />
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvRoomsPreview"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:clipToPadding="false" />
-
+                android:layout_marginTop="12dp"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
             <TextView
                 android:id="@+id/btnViewAllRooms"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="14dp"
                 android:background="@drawable/bg_btn_gold"
                 android:gravity="center"
-                android:text="Ver todas las habitaciones"
+                android:text="Ver habitaciones disponibles"
                 android:textColor="@color/hg_ink"
-                android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Servicios incluidos y adicionales"
+                android:textColor="@color/hg_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvAmenities"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Descripción"
+                android:textColor="@color/hg_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvDetailDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="4dp"
+                android:textColor="@color/hg_gray"
+                android:textSize="14sp" />
+
+            <!-- Fotos del hotel que agregó el admin; se oculta si todavía no tiene ninguna -->
+            <LinearLayout
+                android:id="@+id/sectionHotelPhotos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Fotos del hotel"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvHotelPhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
+            <!-- Lugares históricos cercanos que registró el admin; se oculta si todavía no tiene ninguno -->
+            <LinearLayout
+                android:id="@+id/sectionNearbyPlaces"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Lugares históricos cercanos"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvNearbyPlaces"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+
+            <!-- Mapa con este hotel y los más cercanos; se oculta si el hotel aún no tiene ubicación real -->
+            <LinearLayout
+                android:id="@+id/sectionNearby"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="Ubicación y hoteles cercanos"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:clipToOutline="true">
+                    <org.maplibre.android.maps.MapView
+                        android:id="@+id/mapNearby"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:maplibre_renderTextureMode="true" />
+                </FrameLayout>
+                <LinearLayout
+                    android:id="@+id/containerNearby"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Reseñas de huéspedes"
+                    android:textColor="@color/hg_ink"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/btnViewAllReviews"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="8dp"
+                    android:text="Ver todas"
+                    android:textColor="@color/hg_orange"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvReviewsPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:nestedScrollingEnabled="false" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -17,7 +17,8 @@ public final class AdminHeader {
 
     public static void bind(@NonNull View root, @NonNull String title) {
         ((TextView) root.findViewById(R.id.tvAdminHeaderTitle)).setText(title);
-        ((TextView) root.findViewById(R.id.tvAdminHeaderSubtitle)).setText(AdminHotelRepository.getHotel().getName());
+        com.example.hotelgo.model.Hotel hotel = AdminHotelRepository.getHotel();
+        ((TextView) root.findViewById(R.id.tvAdminHeaderSubtitle)).setText(hotel != null ? hotel.getName() : "Sin hotel asignado");
         // Navegación por id de destino: funciona igual desde cualquier pestaña
         root.findViewById(R.id.btnAdminAvatar).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.adminProfileFragment));

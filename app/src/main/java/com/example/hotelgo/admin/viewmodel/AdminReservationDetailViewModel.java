@@ -86,15 +86,45 @@ public class AdminReservationDetailViewModel extends ViewModel {
         }
 
         boolean confirmada = !BookingRepository.PENDING.equals(b.getEstado());
+        PendingCheckout checkout = CheckoutChargeRepository.findByCode(b.getCodigo());
+        boolean terminada = BookingRepository.COMPLETED.equals(b.getEstado()) || checkout != null;
+
         steps.add(new TimelineAdapter.TimelineStep("Reserva creada",
                 "Código " + b.getCodigo(), true));
         steps.add(new TimelineAdapter.TimelineStep("Reserva confirmada",
                 confirmada ? "Aprobada por recepción" : "Esperando confirmación", confirmada));
+
+        boolean llego = b.getCheckinEn() > 0;
         steps.add(new TimelineAdapter.TimelineStep("Check-in",
-                confirmada ? b.getFechaCheckin() : "Programado: " + b.getFechaCheckin(), false));
-        steps.add(new TimelineAdapter.TimelineStep("Check-out / Completada",
-                b.getFechaCheckout(), false));
+                llego ? "Registrado el " + fechaHora(b.getCheckinEn())
+                        : confirmada ? "Programado: " + b.getFechaCheckin() : "Después de confirmar la reserva",
+                llego));
+
+        String detalleCheckout = checkout != null && checkout.getCreatedAt() > 0
+                ? "Hecho por el huésped en la app el " + fechaHora(checkout.getCreatedAt())
+                : terminada ? "Estadía finalizada" : "Programado: " + b.getFechaCheckout();
+        steps.add(new TimelineAdapter.TimelineStep("Check-out", detalleCheckout, terminada));
+
+        if (checkout != null) {
+            boolean cobrado = checkout.isCharged();
+            double total = checkout.getStayAmount() + checkout.getExtrasTotal();
+            steps.add(new TimelineAdapter.TimelineStep("Cobro de la tarjeta",
+                    cobrado ? String.format(java.util.Locale.US, "Cobrado S/ %,.2f", total)
+                            + (checkout.getChargedAt() > 0 ? " el " + fechaHora(checkout.getChargedAt()) : "")
+                            : "Pendiente: el hotel debe realizar el cobro", cobrado));
+        } else {
+            steps.add(new TimelineAdapter.TimelineStep("Cobro de la tarjeta",
+                    "Se realiza después del checkout", false));
+        }
         return steps;
+    }
+
+    /** "17 nov, 14:32" en hora de Perú. */
+    private static String fechaHora(long millis) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd MMM, HH:mm",
+                new java.util.Locale("es", "PE"));
+        f.setTimeZone(java.util.TimeZone.getTimeZone("America/Lima"));
+        return f.format(new java.util.Date(millis));
     }
 
     @Override

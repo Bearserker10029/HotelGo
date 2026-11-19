@@ -11,6 +11,8 @@ public class CuentaDto {
     private String rol;          // CuentaFirestore.ROL_*
     private int usuarioId;       // solo admin: id del documento usuarios/{id} que creó el superadmin
     private long creadaEn;
+    private Boolean activo;      // null = activa (cuentas anteriores); false = suspendida por el superadmin
+    private String uid;          // solo al leer: id del documento (no se guarda)
 
     public CuentaDto() {
     }
@@ -26,6 +28,18 @@ public class CuentaDto {
 
     public int getUsuarioId() { return usuarioId; }
     public void setUsuarioId(int usuarioId) { this.usuarioId = usuarioId; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
+
+    /** Una cuenta sin el campo "activo" cuenta como activa. */
+    @com.google.firebase.firestore.Exclude
+    public boolean estaActiva() { return activo == null || activo; }
+
+    @com.google.firebase.firestore.Exclude
+    public String getUid() { return uid; }
+    @com.google.firebase.firestore.Exclude
+    public void setUid(String uid) { this.uid = uid; }
 
     public long getCreadaEn() { return creadaEn; }
     public void setCreadaEn(long creadaEn) { this.creadaEn = creadaEn; }

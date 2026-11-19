@@ -3,46 +3,34 @@ package com.example.hotelgo.data;
 import android.content.Context;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.firestore.HotelDto;
 import com.example.hotelgo.firestore.HotelFirestore;
 import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.storage.StorageHelper;
 import com.example.hotelgo.superadmin.ChipFilter;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class SuperadminHotelRepository {
 
     // Lista mutable inicial en memoria
-    private static List<SuperadminHotel> hoteles = new ArrayList<>(Arrays.asList(
-            new SuperadminHotel(1, "Kuntur Wasi Boutique", "Cusco", 24, 4.8, "Activo", R.drawable.hotel_kuntur_wasi,
-                    186, 78, 45200),
-            new SuperadminHotel(2, "Casa Andina Select", "Miraflores", 86, 4.5, "Activo", R.drawable.hotel_casa_andina,
-                    412, 71, 98350),
-            new SuperadminHotel(3, "Hotel Colca Lodge", "Arequipa", 32, 0.0, "Pendiente", R.drawable.hotel_tierra_viva,
-                    0, 0, 0),
-            new SuperadminHotel(4, "Tierra Viva Piura", "Piura", 45, 4.1, "Suspendido", R.drawable.hotel_tierra_viva,
-                    23, 12, 6900),
-            new SuperadminHotel(5, "Máncora Beach House", "Máncora", 18, 4.7, "Activo", R.drawable.hotel_palacio_inka,
-                    97, 84, 38800),
-            new SuperadminHotel(6, "Sunrise Lima", "Lima", 60, 0.0, "Pendiente", R.drawable.hotel_casa_andina,
-                    0, 0, 0),
-            new SuperadminHotel(7, "Libertador Lago Titicaca", "Puno", 74, 4.6, "Activo", R.drawable.hotel_mirador_apus,
-                    268, 69, 71400),
-            new SuperadminHotel(8, "Paracas Bay Resort", "Paracas", 52, 4.4, "Activo", R.drawable.hotel_mancora_beach,
-                    154, 66, 52300),
-            new SuperadminHotel(9, "Inkaterra Selva", "Puerto Maldonado", 28, 4.3, "Suspendido", R.drawable.hotel_tierra_viva,
-                    31, 18, 9800)
-    ));
+    private static List<SuperadminHotel> hoteles = new ArrayList<>();
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     public static final int DEFAULT_IMAGE = R.drawable.hotel_casa_andina;
 
     private static boolean initialized = false;
+    private static boolean listening = false;
+    private static Context appContext;
 
-    /** Inicializa la lista desde la caché interna si existe; de lo contrario, guarda la inicial. */
+    /** Carga la caché interna (solo respaldo mientras llega el primer snapshot de Firestore). Idempotente. */
     public static void init(Context context) {
         if (initialized) return;
+        appContext = context.getApplicationContext();
 
         SuperadminHotel[] cache = StorageHelper.leerJsonInterno(context, StorageHelper.HOTELES_CACHE, SuperadminHotel[].class);
         if (cache != null && cache.length > 0) {
@@ -51,10 +39,39 @@ public class SuperadminHotelRepository {
                 h.setImageRes(seedImageFor(h.getId()));
             }
             hoteles = new ArrayList<>(Arrays.asList(cache));
-        } else {
-            StorageHelper.guardarJsonInterno(context, StorageHelper.HOTELES_CACHE, hoteles);
         }
         initialized = true;
+    }
+
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+    private static void notifyChanged() { for (Runnable listener : listeners) listener.run(); }
+
+    /**
+     * Firestore es la fuente principal: cada cambio remoto (de este u otro celular del superadmin) reemplaza
+     * la lista en memoria y el respaldo local. Antes la lista solo vivía en el caché interno y
+     * SuperadminActivity la volvía a subir completa al abrir, pisando lo que hubiera cambiado en Firestore.
+     */
+    public static synchronized void listen() {
+        if (listening) return;
+        listening = true;
+        FirebaseFirestore.getInstance().collection(HotelFirestore.COLECCION).addSnapshotListener((snapshot, error) -> {
+            if (error != null || snapshot == null) return;
+            List<SuperadminHotel> remoto = new ArrayList<>();
+            for (HotelDto dto : snapshot.toObjects(HotelDto.class)) remoto.add(fromDto(dto));
+            synchronized (SuperadminHotelRepository.class) {
+                hoteles = remoto;
+            }
+            if (appContext != null) StorageHelper.guardarJsonInterno(appContext, StorageHelper.HOTELES_CACHE, remoto);
+            notifyChanged();
+        });
+    }
+
+    private static SuperadminHotel fromDto(HotelDto dto) {
+        SuperadminHotel h = new SuperadminHotel(dto.getId(), dto.getNombre(), dto.getCiudad(), dto.getHabitaciones(),
+                dto.getValoracion(), dto.getEstado() != null ? dto.getEstado() : "Activo",
+                seedImageFor(dto.getId()), dto.getReservasMes(), dto.getOcupacion(), dto.getIngresoMes());
+        return h;
     }
 
     private static int seedImageFor(int id) {
@@ -113,6 +130,15 @@ public class SuperadminHotelRepository {
         for (SuperadminHotel h : hoteles) {
             if (h.getId() == id) return h;
         }
-        return hoteles.get(0);
+        return null;
+    }
+
+    /** Solo para la migración de administradores vinculados por nombre (documentos de antes de hotelAsignadoId). */
+    public static SuperadminHotel findByName(String nombre) {
+        if (nombre == null) return null;
+        for (SuperadminHotel h : hoteles) {
+            if (h.getNombre() != null && h.getNombre().equalsIgnoreCase(nombre.trim())) return h;
+        }
+        return null;
     }
 }

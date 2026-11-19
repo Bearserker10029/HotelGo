@@ -39,12 +39,15 @@ public class SuperadminLogDetailsFragment extends Fragment {
         // Evento tocado en la lista
         int logId = getArguments() != null ? getArguments().getInt(ARG_LOG_ID, 1) : 1;
         SuperadminLog log = SuperadminLogRepository.findById(logId);
+        if (log == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         ((TextView) view.findViewById(R.id.tvLogType)).setText(log.getTypeLabel());
         ((TextView) view.findViewById(R.id.tvLogAction)).setText(log.getAction());
         ((TextView) view.findViewById(R.id.tvLogDescription)).setText(log.getDescription());
         ((TextView) view.findViewById(R.id.tvLogDate)).setText(log.getDateTime());
-        ((TextView) view.findViewById(R.id.tvLogUser)).setText(log.getUserName());
+        ((TextView) view.findViewById(R.id.tvLogUser)).setText(log.getUserName() + " (" + log.getRoleLabel() + ")");
         ((TextView) view.findViewById(R.id.tvLogModule)).setText(log.getModule());
 
         // Punto de color según el tipo (mismos colores que la lista de logs)

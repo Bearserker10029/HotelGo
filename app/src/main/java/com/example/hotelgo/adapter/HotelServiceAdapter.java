@@ -44,9 +44,7 @@ public class HotelServiceAdapter extends RecyclerView.Adapter<HotelServiceAdapte
         holder.name.setText(service.getName());
         holder.description.setText(service.getDescription());
 
-        int images = service.getImageUris().size();
-        holder.images.setVisibility(images > 0 ? View.VISIBLE : View.GONE);
-        holder.images.setText(images + (images == 1 ? " imagen" : " imágenes"));
+        holder.images.setVisibility(View.GONE); // ya no se usan imágenes: el admin elige un ícono
 
         if (service.isPaid()) {
             holder.price.setText(String.format(Locale.US, "S/ %,.2f", service.getPrice()));

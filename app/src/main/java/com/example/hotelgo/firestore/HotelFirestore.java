@@ -25,21 +25,26 @@ public final class HotelFirestore {
     private HotelFirestore() {
     }
 
+    /**
+     * Guarda solo los campos que maneja el superadmin, con merge. Antes era set() del documento entero: cada
+     * vez que el superadmin abría la app se borraban la dirección, la ubicación, las fotos, las políticas y el
+     * monto mínimo del taxi que registró el admin del hotel.
+     */
     public static void guardar(SuperadminHotel h) {
-        HotelDto dto = new HotelDto();
-        dto.setId(h.getId());
-        dto.setNombre(h.getNombre());
-        dto.setCiudad(h.getCiudad());
-        dto.setHabitaciones(h.getHabitaciones());
-        dto.setValoracion(h.getValoracion());
-        dto.setEstado(h.getEstado());
-        dto.setReservasMes(h.getReservasMes());
-        dto.setOcupacion(h.getOcupacion());
-        dto.setIngresoMes(h.getIngresoMes());
+        java.util.Map<String, Object> datos = new java.util.HashMap<>();
+        datos.put("id", h.getId());
+        datos.put("nombre", h.getNombre());
+        datos.put("ciudad", h.getCiudad());
+        datos.put("habitaciones", h.getHabitaciones());
+        datos.put("valoracion", h.getValoracion());
+        datos.put("estado", h.getEstado());
+        datos.put("reservasMes", h.getReservasMes());
+        datos.put("ocupacion", h.getOcupacion());
+        datos.put("ingresoMes", h.getIngresoMes());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(String.valueOf(h.getId())) // el id del documento siempre es texto
-                .set(dto)
+                .set(datos, com.google.firebase.firestore.SetOptions.merge())
                 .addOnSuccessListener(unused -> Log.d(TAG, "Hotel " + h.getId() + " guardado"))
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar el hotel " + h.getId(), e));
     }

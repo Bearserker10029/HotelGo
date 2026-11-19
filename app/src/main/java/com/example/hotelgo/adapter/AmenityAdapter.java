@@ -34,6 +34,8 @@ public class AmenityAdapter extends RecyclerView.Adapter<AmenityAdapter.AmenityV
         Amenity amenity = amenities.get(position);
         holder.icon.setImageResource(amenity.getIconRes());
         holder.name.setText(amenity.getName());
+        holder.detail.setText(amenity.getDetail());
+        holder.detail.setVisibility(amenity.getDetail().isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override
@@ -43,12 +45,13 @@ public class AmenityAdapter extends RecyclerView.Adapter<AmenityAdapter.AmenityV
 
     static class AmenityViewHolder extends RecyclerView.ViewHolder {
         ImageView icon;
-        TextView name;
+        TextView name, detail;
 
         AmenityViewHolder(@NonNull View itemView) {
             super(itemView);
             icon = itemView.findViewById(R.id.imgAmenityIcon);
             name = itemView.findViewById(R.id.tvAmenityName);
+            detail = itemView.findViewById(R.id.tvAmenityDetail);
         }
     }
 }

@@ -2,16 +2,29 @@ package com.example.hotelgo.data;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.model.ExtraService;
-
+import com.example.hotelgo.model.HotelService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-public class ExtraServiceRepository {
+public final class ExtraServiceRepository {
+    private ExtraServiceRepository() {}
+    /** Servicios del hotel del admin que tiene la sesión. */
     public static List<ExtraService> getServices() {
-        List<ExtraService> services = new ArrayList<>();
-        services.add(new ExtraService(ExtraService.ID_TAXI, "Solicitar Taxi", "Precio variable", R.drawable.ic_taxi));
-        services.add(new ExtraService(2, "Servicio al cuarto", "Desde S/ 20", R.drawable.ic_restaurant));
-        services.add(new ExtraService(3, "Lavandería", "S/ 10 por prenda", R.drawable.ic_document));
-        return services;
+        return convert(AdminHotelRepository.getServices());
+    }
+
+    /** Servicios de un hotel concreto (la reserva de un cliente). */
+    public static List<ExtraService> getServices(int hotelId) {
+        return convert(HotelServiceRepository.getForHotel(hotelId));
+    }
+
+    private static List<ExtraService> convert(List<HotelService> services) {
+        List<ExtraService> result = new ArrayList<>();
+        for (HotelService service : services) {
+            String price = service.isPaid() ? String.format(Locale.US, "S/ %.2f", service.getPrice()) : "Gratis";
+            result.add(new ExtraService(service.getId(), service.getName(), price, service.getIconRes()));
+        }
+        return result;
     }
 }

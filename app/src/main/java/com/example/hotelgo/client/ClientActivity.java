@@ -25,10 +25,25 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.push.PushRegistrar;
+import com.example.hotelgo.data.AddressRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
+import com.example.hotelgo.data.PaymentRepository;
+import com.example.hotelgo.data.HotelRepository;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.data.NotificationRepository;
 import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.firestore.CargoDto;
+import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.firestore.ReservaFirestore;
+import com.example.hotelgo.model.AppNotification;
+import com.example.hotelgo.model.ExtraCharge;
+import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.PendingCheckout;
+import com.example.hotelgo.model.Reservation;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.example.hotelgo.util.EdgeToEdgeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -72,19 +87,29 @@ public class ClientActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, com.example.hotelgo.firestore.CuentaFirestore.ROL_CLIENTE);
         // Al rotar la pantalla la Activity se recrea: sin restaurar este flag se volvía a pedir el permiso
         permissionAsked = savedInstanceState != null && savedInstanceState.getBoolean(STATE_PERMISSION_ASKED, false);
         setContentView(R.layout.activity_client);
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
         createNotificationChannel();
+        HotelRepository.init(this);
+        RoomRepository.initAdminRooms(this);
+        com.example.hotelgo.data.HotelServiceRepository.init(this);
+        com.example.hotelgo.data.HotelPhotoRepository.init(this);
+        com.example.hotelgo.data.NearbyPlaceRepository.init(this);
+        com.example.hotelgo.data.ReviewRepository.init(); // reseñas de los hoteles (con foto y respuesta)
+        PaymentRepository.init(this);
+        AddressRepository.init(this);
         NotificationRepository.init(this); // también restaura las reservas guardadas
         CheckoutChargeRepository.init(this); // el checkout del cliente se agrega a la lista del admin
         registrarApertura(savedInstanceState);
-        if (savedInstanceState == null) {
-            // Lab 6: sube las reservas a Firestore (set con el código como id: no se duplican)
-            ReservaFirestore.guardarTodas(ReservationRepository.getAll());
-        }
+        PushRegistrar.registrar(this); // asocia este celular a la cuenta para recibir los avisos del taxi
+        ReservationReminders.schedule(this); // recordatorios de check-in y check-out (cada 6 horas)
+        ReservationReminders.check(this);   // y una revisión inmediata al abrir la app
+        // Ya no se vuelven a subir todas las reservas al abrir: con set() el estado guardado en este celular
+        // pisaba la cancelación que hubiera hecho el hotel. Ahora Firestore manda y el celular escucha (onStart).
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.navHostFragmentClient);
@@ -109,7 +134,86 @@ public class ClientActivity extends AppCompatActivity {
         // entregar el intent original con el extra y la bandeja se reabriría sin que el usuario lo pida
         if (savedInstanceState == null) {
             handleNotificationIntent(getIntent());
+            restoreActiveTaxi();
         }
+    }
+
+    /**
+     * El viaje de taxi activo del cliente (si tenía uno) se recupera siempre desde la API, nunca desde lo
+     * que haya quedado en el celular: el servidor es la única fuente de verdad. Antes, si la app se cerraba
+     * (o el proceso moría) mientras había un viaje en curso, al volver a abrirla no quedaba ningún rastro.
+     */
+    private void restoreActiveTaxi() {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        new androidx.lifecycle.ViewModelProvider(this)
+                .get(com.example.hotelgo.client.viewmodel.ClientTaxiViewModel.class)
+                .restoreActiveTrip(servicio -> {
+                    if (servicio == null || isFinishing() || isDestroyed()) return;
+                    if (com.example.hotelgo.model.TaxiService.CANCELADO.equals(servicio.getStatus())) return;
+                    // FINALIZADO sin calificar también entra por Seguimiento: ahí mismo redirige a Calificar
+                    navController.navigate(R.id.taxiTrackingFragment);
+                });
+    }
+
+    // ───────────── Lo que hace el hotel llega a este celular ─────────────
+
+    private static final String PREFS_SYNC = "cliente_sync";
+    private static final String KEY_COBROS_AVISADOS = "cobros_avisados";
+    private ListenerRegistration reservasListener;
+    private ListenerRegistration checkoutsListener;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        // El hotel confirma o cancela la reserva desde su celular: se actualiza aquí y se avisa al cliente
+        if (reservasListener == null) reservasListener = ReservaFirestore.escucharDelCliente(user.getUid(), remotas ->
+                ReservationRepository.applyRemote(remotas, (reserva, anterior) -> {
+                    Hotel hotel = HotelRepository.findById(reserva.getHotelId());
+                    String hotelName = hotel != null ? hotel.getName() : "El hotel";
+                    if (Reservation.CANCELLED.equals(reserva.getStatus())) {
+                        ClientNotifications.notify(this, AppNotification.RESERVATION, "Reserva cancelada",
+                                hotelName + " canceló tu reserva " + reserva.getCode() + " ("
+                                        + reserva.getDateRange() + ").");
+                    } else if (Reservation.CONFIRMED.equals(reserva.getStatus())
+                            && Reservation.PENDING.equals(anterior)) {
+                        ClientNotifications.notify(this, AppNotification.RESERVATION, "Reserva confirmada",
+                                hotelName + " confirmó tu reserva " + reserva.getCode() + ".");
+                    }
+                }));
+        // El hotel cobró el checkout: notificación del cobro y de cada cargo adicional (una sola vez)
+        if (checkoutsListener == null) checkoutsListener = CheckoutFirestore.escucharDelCliente(user.getUid(), (id, dto) -> {
+            if (!dto.isCobrado() || !marcarCobroAvisado(id)) return;
+            PendingCheckout cobro = new PendingCheckout(0, dto.getHuesped(), dto.getHabitacion(), id,
+                    dto.getMontoEstadia(), dto.getTarjeta(), true, dto.getCalificacion(), dto.getObservaciones());
+            for (CargoDto cargo : dto.getCargos()) {
+                cobro.getExtraCharges().add(new ExtraCharge(cargo.getMonto(), cargo.getMotivo(), cargo.getObservacion()));
+            }
+            ClientNotifications.notifyCheckoutCharged(this, dto.getHotel() != null ? dto.getHotel() : "El hotel", cobro);
+        });
+    }
+
+    /**
+     * Los listeners siguen vivos con la app en segundo plano (mientras el proceso exista): así la notificación de
+     * "reserva confirmada" llega aunque el cliente haya salido de la pantalla. Se quitan al cerrar la Activity.
+     */
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (reservasListener != null) reservasListener.remove();
+        if (checkoutsListener != null) checkoutsListener.remove();
+        reservasListener = null;
+        checkoutsListener = null;
+    }
+
+    /** @return true si el cobro aún no se había avisado (y queda marcado como avisado). */
+    private boolean marcarCobroAvisado(String codigo) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> avisados = new HashSet<>(prefs.getStringSet(KEY_COBROS_AVISADOS, new HashSet<>()));
+        if (!avisados.add(codigo)) return false;
+        prefs.edit().putStringSet(KEY_COBROS_AVISADOS, avisados).apply();
+        return true;
     }
 
     /** La Activity ya estaba abierta y el usuario tocó una notificación (launchMode singleTop). */

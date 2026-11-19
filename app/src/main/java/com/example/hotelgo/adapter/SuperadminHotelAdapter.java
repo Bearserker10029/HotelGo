@@ -58,7 +58,9 @@ public class SuperadminHotelAdapter extends RecyclerView.Adapter<SuperadminHotel
         SuperadminHotel h = lista.get(position);
         holder.tvNombre.setText(h.getNombre());
         holder.tvEstado.setText(h.getEstado());
-        holder.imgHotel.setImageResource(h.getImageRes());
+        // La misma foto que ve el cliente: imagenUrl del hotel en Firestore
+        com.example.hotelgo.model.Hotel real = com.example.hotelgo.data.HotelRepository.findById(h.getId());
+        com.example.hotelgo.util.ImageLoader.show(holder.imgHotel, real != null ? real.getImageUrl() : null);
 
         // Formatear la cadena de detalles: "Ciudad • XX hab. • X.X★"
         String detalles = h.getCiudad() + " • " + h.getHabitaciones() + " hab.";

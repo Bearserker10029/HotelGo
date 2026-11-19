@@ -34,6 +34,13 @@ public class AdminPhotosFragment extends Fragment {
 
     private RecyclerView rvPhotos;
     private View root;
+    private Runnable alCambiar;
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (alCambiar != null) com.example.hotelgo.data.HotelPhotoRepository.removeListener(alCambiar);
+    }
 
     // Selector de fotos del sistema (sin permisos de almacenamiento en Android 14+)
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotos =
@@ -64,6 +71,9 @@ public class AdminPhotosFragment extends Fragment {
         rvPhotos = view.findViewById(R.id.rvPhotos);
         rvPhotos.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         showPhotos();
+        // Las fotos llegan de Firestore: la lista se vuelve a dibujar cuando cambian (propias o de otro celular)
+        alCambiar = this::showPhotos;
+        com.example.hotelgo.data.HotelPhotoRepository.addListener(alCambiar);
 
         view.findViewById(R.id.btnAddPhotos).setOnClickListener(v ->
                 pickPhotos.launch(new PickVisualMediaRequest.Builder()
@@ -72,6 +82,7 @@ public class AdminPhotosFragment extends Fragment {
     }
 
     private void showPhotos() {
+        if (!isAdded() || getView() == null) return;
         List<HotelPhoto> photos = AdminHotelRepository.getPhotos();
         rvPhotos.setAdapter(new HotelPhotoAdapter(photos, photo -> {
             if (AdminHotelRepository.getPhotos().size() <= AdminHotelRepository.MIN_PHOTOS) {

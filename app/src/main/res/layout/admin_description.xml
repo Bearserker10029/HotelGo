@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hg_bg"
+    android:orientation="vertical">
+
+    <include layout="@layout/view_top_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/tvDescHotel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/hg_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Este texto lo ven los clientes en el detalle de tu hotel. Cuenta qué lo hace especial: ubicación, ambiente, qué hay cerca."
+                android:textColor="@color/hg_gray"
+                android:textSize="13sp" />
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="22dp"
+                android:text="DESCRIPCIÓN" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_input_box"
+                android:padding="14dp">
+
+                <EditText
+                    android:id="@+id/etHotelDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:gravity="top"
+                    android:hint="Ej. Hotel boutique frente a la Plaza de Armas, con vista a los Andes…"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:minLines="8"
+                    android:textColor="@color/hg_ink"
+                    android:textColorHint="@color/hg_gray"
+                    android:textSize="15sp" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvDescCounter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="end"
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvDescError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/hg_red"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="18dp"
+                android:text="TELÉFONO DEL HOTEL" />
+
+            <LinearLayout style="@style/HgFieldBox">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Teléfono"
+                    android:src="@drawable/ic_phone" />
+
+                <EditText
+                    android:id="@+id/etHotelPhone"
+                    style="@style/HgFieldInput"
+                    android:hint="Ej. 984 123 456 o 084 123456"
+                    android:inputType="phone"
+                    android:digits="0123456789+ -()."
+                    android:maxLength="18" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Celular de 9 dígitos (que empiece con 9) o fijo con código de ciudad. Es el número al que llama el cliente desde el chat. Opcional."
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvPhoneError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/hg_red"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btnSaveDescription"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_btn_gold"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Guardar"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

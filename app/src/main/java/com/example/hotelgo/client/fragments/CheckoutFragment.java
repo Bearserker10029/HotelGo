@@ -19,11 +19,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.firestore.CheckoutFirestore;
+import com.example.hotelgo.firestore.ResenaDto;
+import com.example.hotelgo.data.ReviewRepository;
 import com.example.hotelgo.adapter.PriceLineAdapter;
-import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.data.ProfileRepository;
-import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
@@ -35,6 +36,7 @@ import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.model.PriceLine;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.util.SeasonPricing;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
@@ -44,12 +46,37 @@ import java.util.Locale;
 public class CheckoutFragment extends Fragment {
 
     private static final double IGV_RATE = 0.18;
-    private static final double ROOM_SERVICE = 45.0; // consumo estático de ejemplo
     private static final int MIN_OBSERVATIONS_LENGTH = 10;
 
     private static final String[] RATING_LABELS = {
             "Toca las estrellas para calificar", "Muy mala", "Mala", "Regular", "Buena", "¡Excelente!"
     };
+
+    /** Foto opcional de la reseña, ya reducida y codificada; null si el cliente no eligió ninguna. */
+    private String reviewPhoto;
+    private final androidx.activity.result.ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) return;
+                android.content.Context appContext = requireContext().getApplicationContext();
+                new Thread(() -> {
+                    try {
+                        String encoded = com.example.hotelgo.util.ReviewPhoto.toDataUri(appContext, uri);
+                        View root = getView();
+                        if (root == null) return;
+                        root.post(() -> {
+                            reviewPhoto = encoded;
+                            ImageView preview = root.findViewById(R.id.imgReviewPhotoPreview);
+                            preview.setVisibility(View.VISIBLE);
+                            ImageLoader.show(preview, encoded, ImageLoader.MAX_PX_GRANDE);
+                            ((TextView) root.findViewById(R.id.btnAddReviewPhoto)).setText("Cambiar foto");
+                        });
+                    } catch (Exception e) {
+                        View root = getView();
+                        if (root != null) root.post(() -> Toast.makeText(root.getContext(),
+                                "No se pudo usar esa foto", Toast.LENGTH_SHORT).show());
+                    }
+                }).start();
+            });
 
     @Nullable
     @Override
@@ -64,26 +91,53 @@ public class CheckoutFragment extends Fragment {
 
         Bundle args = getArguments();
         Reservation reservation = ReservationRepository.findById(
-                args != null ? args.getInt(ReservationDetailFragment.ARG_RESERVATION_ID, 1) : 1);
+                args != null ? args.getInt(ReservationDetailFragment.ARG_RESERVATION_ID, 0) : 0);
+        if (reservation == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
+        if (!reservation.canCheckout()) {
+            // Reserva ya completada/cancelada, o todavía sin check-in en recepción: no se repite el checkout
+            Toast.makeText(requireContext(), "Esta reserva ya no puede hacer checkout.", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
         Hotel hotel = HotelRepository.findById(reservation.getHotelId());
         Room room = RoomRepository.findById(reservation.getHotelId(), reservation.getRoomId());
+        List<PaymentMethod> cards = PaymentRepository.getMethods();
+        final double nightlyTotal = RoomRepository.nightlyTotal(reservation.getHotelId(), reservation.getRoomIds());
+        final String roomLabel = RoomRepository.labelFor(reservation.getHotelId(), reservation.getRoomIds());
+        if (hotel == null || room == null || cards.isEmpty()) {
+            Toast.makeText(requireContext(), "Faltan datos de la reserva o del método de pago", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         ImageView photo = view.findViewById(R.id.imgCheckoutHotel);
-        photo.setImageResource(hotel.getImageRes());
+        ImageLoader.show(photo, hotel.getImageUrl());
         photo.setContentDescription(hotel.getName());
         ((TextView) view.findViewById(R.id.tvCheckoutHotel)).setText(hotel.getName());
-        ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(room.getName() + " • " + reservation.getGuests());
+        ((TextView) view.findViewById(R.id.tvCheckoutRoom)).setText(roomLabel + " • " + reservation.getGuests());
         int nights = reservation.getNights();
         ((TextView) view.findViewById(R.id.tvCheckoutDates))
                 .setText(reservation.getDateRange() + " • " + nights + (nights == 1 ? " noche" : " noches"));
 
-        double stay = room.getPricePerNight() * nights;
-        double igv = (stay + ROOM_SERVICE) * IGV_RATE;
-        double total = stay + ROOM_SERVICE + igv;
+        double stay = nightlyTotal * nights;
+        double total = reservation.getTotal();
+        double igv = total - total / (1 + IGV_RATE);
 
         List<PriceLine> lines = new ArrayList<>();
-        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(room.getPricePerNight()), money(stay)));
-        lines.add(new PriceLine("Servicio al cuarto", money(ROOM_SERVICE)));
+        lines.add(new PriceLine(nights + (nights == 1 ? " noche × " : " noches × ") + money(nightlyTotal), money(stay)));
+        double surcharge = 0;
+        for (int roomId : reservation.getRoomIds()) {
+            Room each = RoomRepository.findAny(reservation.getHotelId(), roomId);
+            if (each != null) {
+                surcharge += SeasonPricing.surcharge(hotel, each, reservation.getCheckInDate(), reservation.getCheckOutDate());
+            }
+        }
+        if (surcharge > 0.005) {
+            lines.add(new PriceLine("Temporada: " + SeasonPricing.label(hotel, reservation.getCheckInDate(),
+                    reservation.getCheckOutDate()), money(surcharge)));
+        }
+        for (String service : reservation.getAdditionalServices()) lines.add(new PriceLine(service, "Incluido en la reserva"));
         lines.add(new PriceLine("IGV (18%)", money(igv)));
         RecyclerView rvLines = view.findViewById(R.id.rvCheckoutLines);
         rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -110,32 +164,68 @@ public class CheckoutFragment extends Fragment {
                 Navigation.findNavController(v).navigateUp());
 
         EditText etObservations = view.findViewById(R.id.etObservations);
-        view.findViewById(R.id.btnFinishCheckout).setOnClickListener(v -> {
-            if (ratingStay.getRating() < 1) {
-                Toast.makeText(requireContext(), "Califica tu estadía para continuar", Toast.LENGTH_SHORT).show();
+        View btnFinish = view.findViewById(R.id.btnFinishCheckout);
+        view.findViewById(R.id.btnAddReviewPhoto).setOnClickListener(v -> pickPhoto.launch("image/*"));
+        btnFinish.setOnClickListener(v -> {
+            // La calificación (1 a 5) y una observación con sentido son obligatorias antes de completar el checkout
+            int calificacion = Math.round(ratingStay.getRating());
+            String observaciones = etObservations.getText().toString().trim();
+            if (calificacion <= 0) {
+                tvRatingLabel.setText("Toca las estrellas para calificar tu estadía");
+                tvRatingLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_red));
                 return;
             }
-            if (etObservations.getText().toString().trim().length() < MIN_OBSERVATIONS_LENGTH) {
-                etObservations.setError("Cuéntanos un poco más (mínimo " + MIN_OBSERVATIONS_LENGTH + " caracteres)");
+            if (observaciones.length() < MIN_OBSERVATIONS_LENGTH) {
+                etObservations.setError("Cuéntanos tu estadía (mínimo " + MIN_OBSERVATIONS_LENGTH + " caracteres)");
                 return;
             }
 
-            ReservationRepository.complete(reservation.getId());
-            Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!", Toast.LENGTH_SHORT).show();
-            // El hotel recibe la alerta de checkout y es quien realiza el cobro (el cliente recibe la notificación)
-            PendingCheckout checkout = CheckoutChargeRepository.addFromApp(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT), room.getName(), reservation.getCode(), total,
-                    card.getName() + " " + card.getLastDigits(), Math.round(ratingStay.getRating()),
-                    etObservations.getText().toString().trim());
-            // Lab 6: el checkout se guarda en Firestore; el dashboard del admin lo recibe por su listener
-            CheckoutFirestore.guardar(checkout);
-            AdminNotifications.notifyCheckoutAlert(requireContext(), checkout);
-            if (switchTaxi.isChecked()) {
-                Bundle taxiArgs = new Bundle();
-                taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
-                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
-            } else {
-                Navigation.findNavController(v).navigate(R.id.action_checkoutFragment_to_reservationsFragment);
-            }
+            // Se deshabilita de inmediato: un doble toque no debe crear el checkout dos veces
+            btnFinish.setEnabled(false);
+            PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
+                    ProfileRepository.ROLE_CLIENT), roomLabel, reservation.getCode(), total,
+                    card.getName() + " " + card.getLastDigits(), true, calificacion, observaciones);
+            // Lab 6: el checkout va a Firestore con el hotel; solo el admin de ESE hotel lo recibe (en su celular).
+            // Solo con esa confirmación se marca la reserva Completed y se avanza de pantalla.
+            CheckoutFirestore.crearDesdeCliente(checkout, hotel.getId(), hotel.getName(),
+                    new CheckoutFirestore.OnResultado() {
+                        @Override
+                        public void onListo() {
+                            if (!isAdded()) return;
+                            ResenaDto resena = new ResenaDto();
+                            resena.setCodigo(reservation.getCode());
+                            resena.setHotelId(hotel.getId());
+                            resena.setAutor(ProfileRepository.fullName(requireContext(), ProfileRepository.ROLE_CLIENT));
+                            resena.setCalificacion(calificacion);
+                            resena.setComentario(observaciones);
+                            resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + roomLabel);
+                            resena.setFoto(reviewPhoto);
+                            ReviewRepository.guardar(resena);
+
+                            ReservationRepository.complete(reservation.getId());
+                            Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!",
+                                    Toast.LENGTH_SHORT).show();
+                            if (switchTaxi.isChecked()) {
+                                Bundle taxiArgs = new Bundle();
+                                taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+                                // El taxi se pide para ESTA reserva: la API recibe el mismo código HG que ven hotel y cliente
+                                taxiArgs.putString(RequestTaxiFragment.ARG_RESERVATION_CODE, reservation.getCode());
+                                Navigation.findNavController(v).navigate(
+                                        R.id.action_checkoutFragment_to_requestTaxiFragment, taxiArgs);
+                            } else {
+                                Navigation.findNavController(v)
+                                        .navigate(R.id.action_checkoutFragment_to_reservationsFragment);
+                            }
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            if (!isAdded()) return;
+                            btnFinish.setEnabled(true);
+                            Toast.makeText(requireContext(), "No se pudo completar el checkout. Revisa tu conexión "
+                                    + "e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
+                        }
+                    });
         });
     }
 

@@ -14,75 +14,85 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Información del hotel que gestiona el administrador: ubicación, lugares históricos
- * cercanos, fotos (mínimo 4) y servicios ofrecidos.
- */
-public class AdminHotelRepository {
-
+/** Información administrada por el hotel. Las listas vacías se llenan con datos guardados por el usuario. */
+public final class AdminHotelRepository {
     public static final int MIN_PHOTOS = 4;
-
-    private static final int HOTEL_ID = 1;
-
-    private static String address = "Calle Palacio 123, Centro Histórico, Cusco";
-    private static double latitude = -13.5147;
-    private static double longitude = -71.9754;
-
+    private static String address = "";
+    private static double latitude;
+    private static double longitude;
     private static final List<NearbyPlace> places = new ArrayList<>();
     private static final List<HotelPhoto> photos = new ArrayList<>();
     private static final List<HotelService> services = new ArrayList<>();
-    private static int nextServiceId = 10;
-
-    static {
-        places.add(new NearbyPlace("Plaza de Armas del Cusco", "Centro histórico y Catedral", "350 m"));
-        places.add(new NearbyPlace("Qorikancha", "Templo inca del Sol y convento de Santo Domingo", "700 m"));
-        places.add(new NearbyPlace("Piedra de los 12 Ángulos", "Muro inca en la calle Hatun Rumiyoc", "450 m"));
-        places.add(new NearbyPlace("Sacsayhuamán", "Complejo arqueológico inca", "2.1 km"));
-        places.add(new NearbyPlace("Mercado de San Pedro", "Mercado tradicional con productos locales", "900 m"));
-        places.add(new NearbyPlace("Barrio de San Blas", "Barrio de artesanos y miradores", "1.1 km"));
-
-        photos.add(new HotelPhoto(R.drawable.hotel_kuntur_wasi, "Fachada"));
-        photos.add(new HotelPhoto(R.drawable.room_doble_superior, "Doble Superior"));
-        photos.add(new HotelPhoto(R.drawable.room_suite_imperial, "Suite"));
-        photos.add(new HotelPhoto(R.drawable.room_simple, "Habitación Simple"));
-        photos.add(new HotelPhoto(R.drawable.hotel_palacio_inka, "Patio colonial"));
-        photos.add(new HotelPhoto(R.drawable.hotel_mirador_apus, "Terraza con vista"));
-
-        services.add(new HotelService(1, "Wifi", "Internet de alta velocidad en todo el hotel", 0, false, R.drawable.ic_wifi, 0));
-        services.add(new HotelService(2, "Desayuno buffet", "Productos locales de 6:30 a 10:00", 35, true, R.drawable.ic_restaurant, 96));
-        services.add(new HotelService(3, "Servicio al cuarto", "Carta disponible las 24 horas", 45, true, R.drawable.ic_restaurant, 58));
-        services.add(new HotelService(4, "Spa andino", "Masajes con piedras calientes y muña", 120, true, R.drawable.ic_spa, 21));
-        services.add(new HotelService(5, "Lavandería", "Lavado y planchado en el día", 25, true, R.drawable.ic_document, 44));
-        services.add(new HotelService(6, "Tour Valle Sagrado", "Salida 7:00, incluye almuerzo", 180, true, R.drawable.ic_mountain, 12));
-        services.add(new HotelService(7, "Transfer al aeropuerto", "Taxi privado con conductor verificado", 45, true, R.drawable.ic_taxi, 63));
-        services.add(new HotelService(8, "Piscina climatizada", "Acceso libre de 8:00 a 20:00", 0, false, R.drawable.ic_pool, 0));
-    }
-
-    public static Hotel getHotel() {
-        return HotelRepository.findById(HOTEL_ID);
-    }
-
-    // ---- Ubicación ----
-    public static synchronized String getAddress() { return address; }
-    public static synchronized double getLatitude() { return latitude; }
-    public static synchronized double getLongitude() { return longitude; }
-
+    private static int nextServiceId = 1;
+    private static boolean locationLoaded;
+    private static boolean servicesLoaded;
     private static final String PREFS_LOCATION = "admin_hotel_ubicacion";
     private static final String KEY_ADDRESS = "direccion";
     private static final String KEY_LAT = "latitud";
     private static final String KEY_LNG = "longitud";
-    private static boolean locationLoaded = false;
 
-    /** Lab 5: restaura la ubicación guardada (SharedPreferences no guarda double: se usan los bits en un long). */
+    private AdminHotelRepository() {}
+
+    /** Nombre del hotel que el superadmin asignó a este admin (respaldo); null mientras no se sepa. */
+    private static volatile String assignedHotelName;
+    /** Id estable del hotel asignado (fuente de verdad); 0 mientras no se sepa. */
+    private static volatile int assignedHotelId;
+
+    public static void setAssignedHotelName(String name) { assignedHotelName = name; }
+    public static void setAssignedHotelId(int id) { assignedHotelId = id; }
+
+    /**
+     * El hotel de ESTE administrador. Antes era siempre el primero de la lista, así que todos los admins
+     * veían el mismo hotel. Si ya se sabe cuál le asignaron pero aún no llegó de Firestore, devuelve null.
+     * Primero se busca por id (estable); el nombre solo es respaldo para cuentas de administrador que
+     * todavía no migraron a hotelAsignadoId.
+     */
+    @androidx.annotation.Nullable
+    public static Hotel getHotel() {
+        if (assignedHotelId > 0) {
+            Hotel hotel = HotelRepository.findById(assignedHotelId);
+            if (hotel != null) return hotel;
+        }
+        String name = assignedHotelName;
+        return name != null ? HotelRepository.findByName(name) : null;
+    }
+
+    /** Id del hotel de este admin, o 0 si todavía no se conoce. */
+    public static int getHotelId() {
+        Hotel hotel = getHotel();
+        return hotel != null ? hotel.getId() : 0;
+    }
+    /**
+     * La ubicación sale del hotel que el superadmin le asignó a este admin (hoteles/{id} en Firestore). Lo guardado
+     * en el celular es solo un respaldo: antes se mostraba siempre eso, y en un celular nuevo salía vacío y en (0, 0),
+     * en pleno océano.
+     */
+    public static synchronized String getAddress() {
+        Hotel hotel = getHotel();
+        if (hotel != null && !hotel.getAddress().trim().isEmpty()) return hotel.getAddress();
+        return address;
+    }
+
+    public static synchronized double getLatitude() {
+        Hotel hotel = getHotel();
+        if (hotel != null && (hotel.getLatitude() != 0 || hotel.getLongitude() != 0)) return hotel.getLatitude();
+        return latitude;
+    }
+
+    public static synchronized double getLongitude() {
+        Hotel hotel = getHotel();
+        if (hotel != null && (hotel.getLatitude() != 0 || hotel.getLongitude() != 0)) return hotel.getLongitude();
+        return longitude;
+    }
+
     public static synchronized void initLocation(Context context) {
         if (locationLoaded) return;
         locationLoaded = true;
         android.content.SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE);
-        if (!prefs.contains(KEY_ADDRESS)) return;
-        address = prefs.getString(KEY_ADDRESS, address);
-        latitude = Double.longBitsToDouble(prefs.getLong(KEY_LAT, Double.doubleToRawLongBits(latitude)));
-        longitude = Double.longBitsToDouble(prefs.getLong(KEY_LNG, Double.doubleToRawLongBits(longitude)));
+        address = prefs.getString(KEY_ADDRESS, "");
+        latitude = Double.longBitsToDouble(prefs.getLong(KEY_LAT, 0));
+        longitude = Double.longBitsToDouble(prefs.getLong(KEY_LNG, 0));
     }
 
     public static synchronized void setLocation(Context context, String newAddress, double lat, double lng) {
@@ -94,69 +104,153 @@ public class AdminHotelRepository {
                 .putLong(KEY_LAT, Double.doubleToRawLongBits(lat))
                 .putLong(KEY_LNG, Double.doubleToRawLongBits(lng))
                 .apply();
+        // También en hoteles/{id}: el cliente usa esta ubicación para el mapa y para calcular los aeropuertos
+        // del taxi. Antes solo quedaba en el celular del admin.
+        Hotel hotel = getHotel();
+        if (hotel != null) {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("hoteles")
+                    .document(String.valueOf(hotel.getId()))
+                    .update("direccion", newAddress, "latitud", lat, "longitud", lng)
+                    .addOnFailureListener(e -> android.util.Log.e("AdminHotelRepository",
+                            "No se pudo guardar la ubicación del hotel en Firestore", e));
+        }
     }
-
-    // ---- Lugares históricos cercanos ----
-    public static synchronized List<NearbyPlace> getPlaces() { return new ArrayList<>(places); }
-    public static synchronized void addPlace(NearbyPlace place) { places.add(place); }
-    public static synchronized void removePlace(NearbyPlace place) { places.remove(place); }
-
-    // ---- Fotos ----
-    public static synchronized List<HotelPhoto> getPhotos() { return new ArrayList<>(photos); }
-    public static synchronized void addPhoto(HotelPhoto photo) { photos.add(photo); }
-    public static synchronized void removePhoto(HotelPhoto photo) { photos.remove(photo); }
-
-    // ---- Servicios ----
-    private static boolean servicesLoaded = false;
 
     /**
-     * Lab 5: carga los servicios desde el caché local (una sola vez por proceso). Antes la lista
-     * arrancaba siempre con la semilla: editar un servicio creado en otra sesión no lo encontraba
-     * (findService devolvía null y se creaba un duplicado), nextServiceId se repetía y el reporte
-     * de ingresos no incluía los servicios nuevos. Si no hay caché, la semilla se guarda como inicial.
+     * Lugares cercanos y fotos de ESTE hotel, desde Firestore (colección por hotelId): antes vivían solo en
+     * memoria del admin, se perdían al cerrar la app y ningún cliente los veía. Sin hotel conocido todavía
+     * (apenas abrió la app) se usa la lista que hubiera en memoria, para no mostrar una pantalla vacía un
+     * instante; en cuanto se conoce el hotel, Firestore manda.
      */
+    public static synchronized List<NearbyPlace> getPlaces() {
+        int hotelId = getHotelId();
+        return hotelId != 0 ? NearbyPlaceRepository.getForHotel(hotelId) : new ArrayList<>(places);
+    }
+
+    public static void addPlace(NearbyPlace place) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { places.add(place); }
+            return;
+        }
+        NearbyPlaceRepository.agregar(hotelId, place.getName(), place.getDescription(), place.getDistance());
+    }
+
+    public static void removePlace(NearbyPlace place) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { places.remove(place); }
+            return;
+        }
+        NearbyPlaceRepository.eliminar(hotelId, place.getId());
+    }
+
+    public static synchronized List<HotelPhoto> getPhotos() {
+        int hotelId = getHotelId();
+        return hotelId != 0 ? HotelPhotoRepository.getForHotel(hotelId) : new ArrayList<>(photos);
+    }
+
+    public static void addPhoto(HotelPhoto photo) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { photos.add(photo); }
+            return;
+        }
+        HotelPhotoRepository.agregar(hotelId, photo.getUri(), photo.getCaption());
+    }
+
+    public static void removePhoto(HotelPhoto photo) {
+        int hotelId = getHotelId();
+        if (hotelId == 0) {
+            synchronized (AdminHotelRepository.class) { photos.remove(photo); }
+            return;
+        }
+        HotelPhotoRepository.eliminar(hotelId, photo.getId());
+    }
+
+    private static Context prefsContext;
+
     public static synchronized void initServices(Context context) {
+        prefsContext = context.getApplicationContext();
         if (servicesLoaded) return;
         servicesLoaded = true;
-
-        Context appContext = context.getApplicationContext();
-        HotelService[] cached = StorageHelper.leerJsonInterno(appContext, StorageHelper.SERVICIOS_CACHE, HotelService[].class);
+        HotelService[] cached = StorageHelper.leerJsonInterno(context.getApplicationContext(),
+                StorageHelper.SERVICIOS_CACHE, HotelService[].class);
         if (cached != null) {
-            // El ícono no viaja en el JSON: se toma de la semilla por id, o el de "regalo" para los nuevos
-            for (HotelService s : cached) {
-                HotelService seed = findService(s.getId());
-                s.setIconRes(seed != null ? seed.getIconRes() : R.drawable.ic_gift);
-            }
-            services.clear();
             services.addAll(Arrays.asList(cached));
-            // Los ids nuevos continúan después del mayor id cacheado (nunca por debajo del valor inicial)
-            for (HotelService s : services) nextServiceId = Math.max(nextServiceId, s.getId() + 1);
-        } else {
-            StorageHelper.guardarJsonInterno(appContext, StorageHelper.SERVICIOS_CACHE, services);
+            for (HotelService service : services) {
+                service.setIconRes(iconFor(service.getName()));
+                nextServiceId = Math.max(nextServiceId, service.getId() + 1);
+            }
         }
     }
 
-    public static synchronized List<HotelService> getServices() { return new ArrayList<>(services); }
+    public static int iconFor(String name) {
+        return com.example.hotelgo.model.ServiceIcon.drawableFor(null, name);
+    }
 
+    private static int iconForOld(String name) {
+        String value = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (value.contains("wifi")) return R.drawable.ic_wifi;
+        if (value.contains("taxi") || value.contains("transfer")) return R.drawable.ic_taxi;
+        if (value.contains("tour")) return R.drawable.ic_mountain;
+        if (value.contains("spa")) return R.drawable.ic_spa;
+        if (value.contains("piscina")) return R.drawable.ic_pool;
+        if (value.contains("almuerzo") || value.contains("buffet") || value.contains("desayuno")
+                || value.contains("cuarto")) return R.drawable.ic_restaurant;
+        return R.drawable.ic_gift;
+    }
+
+    /** Servicios del hotel de este admin (de Firestore). Sin hotel conocido, los que había en el celular. */
+    public static synchronized List<HotelService> getServices() {
+        int hotelId = getHotelId();
+        if (hotelId != 0) return HotelServiceRepository.getForHotel(hotelId);
+        return new ArrayList<>(services);
+    }
     public static synchronized HotelService findService(int id) {
-        for (HotelService s : services) {
-            if (s.getId() == id) return s;
-        }
+        for (HotelService service : getServices()) if (service.getId() == id) return service;
         return null;
     }
 
+    /** Crea el servicio en memoria con el siguiente id libre; no se guarda hasta llamar a {@link #saveService}. */
     public static synchronized HotelService addService(String name, String description, double price, boolean paid) {
-        HotelService service = new HotelService(nextServiceId++, name, description, price, paid, R.drawable.ic_gift, 0);
-        services.add(service);
-        return service;
+        int hotelId = getHotelId();
+        int id = hotelId != 0 ? HotelServiceRepository.nextId(hotelId) : nextServiceId++;
+        return new HotelService(id, name, description, price, paid, iconFor(name), 0);
     }
 
-    /** Reporte: ingresos por servicios adicionales (con costo), de menor a mayor. */
+    /** Guarda (crea o edita) el servicio en Firestore para que los clientes lo vean. */
+    public static void saveService(HotelService service) {
+        int hotelId = getHotelId();
+        if (hotelId != 0) HotelServiceRepository.guardar(hotelId, service);
+    }
+
+    /**
+     * Una sola vez por hotel: los servicios que el admin había creado antes de que existiera la sincronización
+     * (solo estaban en su celular) se suben a Firestore para que los clientes puedan verlos.
+     */
+    public static synchronized void migrarServiciosLocales() {
+        int hotelId = getHotelId();
+        if (hotelId == 0 || services.isEmpty() || prefsContext == null) return;
+        android.content.SharedPreferences prefs = prefsContext.getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE);
+        String clave = "servicios_migrados_" + hotelId;
+        if (prefs.getBoolean(clave, false)) return;
+        if (!HotelServiceRepository.getForHotel(hotelId).isEmpty()) {
+            prefs.edit().putBoolean(clave, true).apply(); // ya hay servicios en Firestore: no se pisan
+            return;
+        }
+        int id = 1;
+        for (HotelService local : services) {
+            HotelService copia = new HotelService(id++, local.getName(), local.getDescription(), local.getPrice(),
+                    local.isPaid(), local.getIconRes(), 0);
+            copia.getImageUris().addAll(local.getImageUris());
+            HotelServiceRepository.guardar(hotelId, copia);
+        }
+        prefs.edit().putBoolean(clave, true).apply();
+    }
     public static synchronized List<HotelService> getRevenueReport() {
         List<HotelService> report = new ArrayList<>();
-        for (HotelService s : services) {
-            if (s.isPaid()) report.add(s);
-        }
+        for (HotelService service : services) if (service.isPaid()) report.add(service);
         report.sort(Comparator.comparingDouble(HotelService::getRevenue));
         return report;
     }

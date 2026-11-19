@@ -90,6 +90,9 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         // Hotel tocado en la lista
         hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
         SuperadminHotel hotel = SuperadminHotelRepository.findById(hotelId);
+        if (hotel == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
 
         ((TextView) view.findViewById(R.id.tvHotelName)).setText(hotel.getNombre());
         String valoracion = hotel.getValoracion() > 0
@@ -103,7 +106,7 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                 String.format(Locale.US, "S/ %,.0f", hotel.getIngresoMes()));
 
         // Administrador asignado (la relación vive en el admin: hotelAsignado = nombre del hotel)
-        User admin = UserRepository.adminDeHotel(hotel.getNombre());
+        User admin = UserRepository.adminDeHotel(hotel);
         ((TextView) view.findViewById(R.id.tvHotelAdmin)).setText(
                 admin != null ? "Admin: " + admin.getNombre() : "Sin administrador asignado");
 
@@ -152,6 +155,25 @@ public class SuperadminHotelDetailsFragment extends Fragment {
         });
         ChipFilter.bindSearch(etSearch, this::mostrarReservas);
         mostrarReservas();
+    }
+
+    /** Llegan reservas nuevas o cambia un estado en Firestore: la lista se repinta sola. */
+    private final Runnable onReservasChanged = () -> {
+        View v = getView();
+        if (v != null) v.post(() -> { if (isResumed()) mostrarReservas(); });
+    };
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        SuperadminReservationRepository.addListener(onReservasChanged);
+        mostrarReservas();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        SuperadminReservationRepository.removeListener(onReservasChanged);
     }
 
     private void mostrarReservas() {

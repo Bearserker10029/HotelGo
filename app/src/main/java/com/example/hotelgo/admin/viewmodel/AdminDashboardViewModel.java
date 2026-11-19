@@ -4,16 +4,25 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.hotelgo.admin.AdminStats;
+import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.BookingRepository;
 import com.example.hotelgo.data.CheckoutChargeRepository;
 import com.example.hotelgo.data.DashboardRepository;
+import com.example.hotelgo.data.ReviewRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.ActivityItem;
+import com.example.hotelgo.model.Booking;
 import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.model.Room;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -86,20 +95,52 @@ public class AdminDashboardViewModel extends ViewModel {
                 Thread.currentThread().interrupt();
             }
 
-            DashboardStats datos = new DashboardStats("78%", "S/ 4,280", 5, 3);
+            RoomRepository.refreshOccupancy(); // por si cambió el día desde la última vez
+            List<Room> rooms = RoomRepository.getAdminRooms();
+            List<Booking> bookings = BookingRepository.getAll();
+            LocalDate today = LocalDate.now();
+
+            int occupiedToday = 0;
+            for (Room room : rooms) if ("occupied".equals(room.getEstadoEfectivo())) occupiedToday++;
+            double occupancyPct = rooms.isEmpty() ? 0 : Math.min(100, occupiedToday * 100.0 / rooms.size());
+
+            double incomeToday = 0;
+            int checkinsHoy = 0;
+            int checkoutsHoy = 0;
+            for (Booking b : bookings) {
+                boolean cuenta = BookingRepository.CONFIRMED.equals(b.getEstado())
+                        || BookingRepository.COMPLETED.equals(b.getEstado());
+                if (!cuenta) continue;
+                LocalDate in = parseIso(b.getFechaCheckinIso());
+                LocalDate out = parseIso(b.getFechaCheckoutIso());
+                if (today.equals(in)) {
+                    incomeToday += b.getTotal();
+                    checkinsHoy++;
+                }
+                if (today.equals(out)) checkoutsHoy++;
+            }
+
+            DashboardStats datos = new DashboardStats(String.format(Locale.US, "%.0f%%", occupancyPct),
+                    String.format(Locale.US, "S/ %,.2f", incomeToday), checkinsHoy, checkoutsHoy);
 
             List<ActivityItem> lista = DashboardRepository.getRecentActivity();
 
+            // Habitaciones OCUPADAS hoy por tipo (antes era el inventario total: un hotel lleno y uno vacío
+            // se veían exactamente igual en este gráfico).
             Map<String, Integer> porTipo = new LinkedHashMap<>();
             for (String tipo : RoomRepository.ADMIN_ROOM_TYPES) porTipo.put(tipo, 0);
-            for (Room room : RoomRepository.getAdminRooms()) {
+            for (Room room : rooms) {
+                if (!"occupied".equals(room.getEstadoEfectivo())) continue;
                 Integer n = porTipo.get(room.getTipo());
                 porTipo.put(room.getTipo(), n == null ? 1 : n + 1);
             }
 
+            // Ingresos reales de los últimos 6 meses (antes siempre vacío)
+            int hotelId = AdminHotelRepository.getHotelId();
+            List<AdminStats.Month> meses = AdminStats.compute(bookings, rooms.size(),
+                    hotelId != 0 ? ReviewRepository.getReviews(hotelId) : new ArrayList<>(), YearMonth.now(), 6);
             List<Float> ingresos = new ArrayList<>();
-            float[] mock = {3240f, 3680f, 4150f, 3890f, 4420f, 4280f};
-            for (float m : mock) ingresos.add(m);
+            for (AdminStats.Month mes : meses) ingresos.add((float) mes.income);
 
             stats.postValue(datos);
             actividades.postValue(lista);
@@ -108,6 +149,15 @@ public class AdminDashboardViewModel extends ViewModel {
             ingresosPorMes.postValue(ingresos);
             loading.postValue(false);
         });
+    }
+
+    private static LocalDate parseIso(String iso) {
+        if (iso == null) return null;
+        try {
+            return LocalDate.parse(iso);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     /** Lab 6: el listener de Firestore llamó; se vuelve a publicar la lista de alertas (hilo principal). */

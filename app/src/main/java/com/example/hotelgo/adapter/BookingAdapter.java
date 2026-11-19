@@ -93,6 +93,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
             case "confirmed": return "Confirmada";
             case "pending": return "Pendiente";
             case "cancelled": return "Cancelada";
+            case "completed": return "Completada";
             default: return estado;
         }
     }
@@ -102,6 +103,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
             case "confirmed": return R.color.hg_green;
             case "pending": return R.color.hg_gold_dark;
             case "cancelled": return R.color.hg_red;
+            case "completed": return R.color.hg_gray_nav;
             default: return R.color.hg_gray;
         }
     }

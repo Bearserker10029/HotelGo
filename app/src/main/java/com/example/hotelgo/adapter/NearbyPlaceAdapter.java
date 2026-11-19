@@ -40,7 +40,9 @@ public class NearbyPlaceAdapter extends RecyclerView.Adapter<NearbyPlaceAdapter.
         holder.name.setText(place.getName());
         holder.description.setText(place.getDescription());
         holder.distance.setText(place.getDistance());
-        holder.delete.setOnClickListener(v -> onDelete.onDelete(place));
+        // Sin onDelete (vista del cliente, por ejemplo) no hay nada que borrar: se oculta el botón
+        holder.delete.setVisibility(onDelete != null ? View.VISIBLE : View.GONE);
+        holder.delete.setOnClickListener(onDelete != null ? v -> onDelete.onDelete(place) : null);
     }
 
     @Override

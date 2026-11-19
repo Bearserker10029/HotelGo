@@ -41,6 +41,26 @@ public class Booking {
         this.total = total;
     }
 
+    // Momento en que se registró el check-in (ms); 0 = todavía no llegó
+    private long checkinEn;
+    public long getCheckinEn() { return checkinEn; }
+    public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
+
+    // Habitación reservada (Room.getId()): el calendario de ocupación la usa para saber qué cuarto está ocupado
+    private int roomId;
+    public int getRoomId() { return roomId; }
+    public void setRoomId(int roomId) { this.roomId = roomId; }
+
+    /** Todas las habitaciones de la reserva (la primera es roomId). */
+    private java.util.List<Integer> roomIds = new java.util.ArrayList<>();
+    public java.util.List<Integer> getRoomIds() {
+        if (roomIds.isEmpty()) return java.util.Collections.singletonList(roomId);
+        return roomIds;
+    }
+    public void setRoomIds(java.util.List<Integer> ids) {
+        roomIds = ids != null ? new java.util.ArrayList<>(ids) : new java.util.ArrayList<>();
+    }
+
     public int getId() { return id; }
     public String getHuesped() { return huesped; }
     public String getHabitacion() { return habitacion; }

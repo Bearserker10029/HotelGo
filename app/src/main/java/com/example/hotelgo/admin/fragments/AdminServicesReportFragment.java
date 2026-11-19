@@ -16,12 +16,15 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.ServiceReportAdapter;
 import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.ServiceConsumptionRepository;
 import com.example.hotelgo.model.HotelService;
 
 import java.util.List;
 
-/** Pestaña "Reportes": ingresos generados por los servicios adicionales, de menor a mayor. */
+/** Pestaña "Reportes": ingresos generados por los servicios adicionales, de menor a mayor (desde los consumos reales). */
 public class AdminServicesReportFragment extends Fragment {
+
+    private final Runnable alCambiar = this::render;
 
     @Nullable
     @Override
@@ -34,8 +37,25 @@ public class AdminServicesReportFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         // FIX: es una pestaña del ViewPager de Servicios/Reportes: no se dibuja barra superior propia
+        render();
+    }
 
-        List<HotelService> report = AdminHotelRepository.getRevenueReport();
+    @Override
+    public void onStart() {
+        super.onStart();
+        ServiceConsumptionRepository.addListener(alCambiar);
+    }
+
+    @Override
+    public void onStop() {
+        ServiceConsumptionRepository.removeListener(alCambiar);
+        super.onStop();
+    }
+
+    private void render() {
+        if (!isAdded() || getView() == null) return;
+        View view = getView();
+        List<HotelService> report = ServiceConsumptionRepository.getRevenueReport(AdminHotelRepository.getHotelId());
         double total = 0;
         int uses = 0;
         for (HotelService s : report) {

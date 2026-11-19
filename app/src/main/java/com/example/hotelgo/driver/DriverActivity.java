@@ -20,6 +20,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.example.hotelgo.ApplicationThreads;
 import com.example.hotelgo.R;
+import com.example.hotelgo.push.PushRegistrar;
 import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.dto.ViajeDto;
@@ -55,11 +56,13 @@ public class DriverActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.example.hotelgo.auth.SessionGuard.verificar(this, com.example.hotelgo.firestore.CuentaFirestore.ROL_TAXISTA);
         setContentView(R.layout.activity_driver);
         EdgeToEdgeUtils.apply(this);
 
         // Lab 5: canal de notificaciones del taxista
         DriverNotifications.createChannel(this);
+        PushRegistrar.registrar(this); // asocia este celular a la cuenta para recibir las solicitudes de viaje
 
         // Al rotar no se vuelve a pedir (ni a mostrar el diálogo de Ajustes)
         if (savedInstanceState == null) {

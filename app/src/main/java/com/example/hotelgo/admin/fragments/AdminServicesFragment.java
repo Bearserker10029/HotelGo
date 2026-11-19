@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelServiceAdapter;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.HotelServiceRepository;
 import com.example.hotelgo.model.HotelService;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -23,6 +24,15 @@ import java.util.List;
 
 /** Pestaña "Servicios": lo que ofrece el hotel (wifi, desayuno, spa…) y si tienen costo. */
 public class AdminServicesFragment extends Fragment {
+
+    private RecyclerView rv;
+    private Runnable alMostrar;
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (alMostrar != null) HotelServiceRepository.removeListener(alMostrar);
+    }
 
     @Nullable
     @Override
@@ -37,13 +47,20 @@ public class AdminServicesFragment extends Fragment {
         // FIX: es una pestaña del ViewPager de Servicios/Reportes: no se dibuja barra superior propia
 
         NavController nav = NavHostFragment.findNavController(this);
-        RecyclerView rv = view.findViewById(R.id.rvServices);
+        rv = view.findViewById(R.id.rvServices);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rv.setAdapter(new HotelServiceAdapter(loadServices(), service -> {
-            Bundle args = new Bundle();
-            args.putInt(AdminServiceFormFragment.ARG_SERVICE_ID, service.getId());
-            nav.navigate(R.id.adminServiceFormFragment, args);
-        }));
+        alMostrar = () -> {
+            if (!isAdded() || getView() == null) return;
+            rv.setAdapter(new HotelServiceAdapter(loadServices(), service -> {
+                Bundle args = new Bundle();
+                args.putInt(AdminServiceFormFragment.ARG_SERVICE_ID, service.getId());
+                nav.navigate(R.id.adminServiceFormFragment, args);
+            }));
+        };
+        alMostrar.run();
+        // Los servicios llegan de Firestore: la lista se vuelve a dibujar cuando cambian
+        HotelServiceRepository.addListener(alMostrar);
+        AdminHotelRepository.migrarServiciosLocales();
 
         // FAB "+ Nuevo servicio"
         FloatingActionButton fabAddService = view.findViewById(R.id.fabAddService);

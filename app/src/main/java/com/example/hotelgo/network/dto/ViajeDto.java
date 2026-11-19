@@ -22,6 +22,13 @@ public class ViajeDto {
     public String fechaSolicitud;
     public String fechaAsignacion;
     public String fechaFinalizacion;
+    /** Extensiones opcionales: el backend puede omitirlas sin afectar la compatibilidad. */
+    public String fechaHoraProgramada;
+    public String pasajeroFotoUrl;
+    public Integer cantidadPasajeros;
+    public Integer cantidadNinos;
+    public Integer cantidadMascotas;
+    public Double monto;
 
     public static class Ubicacion {
         public Double latitud;

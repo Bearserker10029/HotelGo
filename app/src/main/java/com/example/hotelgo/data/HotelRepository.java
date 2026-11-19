@@ -1,75 +1,142 @@
 package com.example.hotelgo.data;
 
-import com.example.hotelgo.R;
+import android.content.Context;
+
+import com.example.hotelgo.firestore.HotelDto;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.storage.StorageHelper;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-public class HotelRepository {
-    private static List<Hotel> hotels = new ArrayList<>();
+/** Hoteles reales de Firestore con caché local; no contiene registros de demostración. */
+public final class HotelRepository {
+    private static final String FILE = "hoteles_cliente.json";
+    private static final List<Hotel> hotels = new ArrayList<>();
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private static Context appContext;
 
-    // Los ids 1-4 no cambian: los usan las reservas del cliente y la vista del admin
-    static {
-        hotels.add(new Hotel(1, "Kuntur Wasi Boutique", "Cusco", 4.8f, 124, "Calle Palacio 123, Cusco",
-                "Un refugio acogedor en el corazón de Cusco, a tres cuadras de la Plaza de Armas.",
-                R.drawable.hotel_kuntur_wasi, -13.5147, -71.9754));
-        hotels.add(new Hotel(2, "Tierra Viva Cusco", "Cusco", 4.5f, 98, "Calle Saphy 456, Cusco",
-                "Elegancia y confort cerca de la Plaza de Armas.",
-                R.drawable.hotel_tierra_viva, -13.5160, -71.9780));
-        hotels.add(new Hotel(3, "Casa Andina Premium", "Cusco", 4.7f, 210, "Av. Sol 789, Cusco",
-                "Vistas espectaculares y servicio de primera en una casona restaurada.",
-                R.drawable.hotel_casa_andina, -13.5180, -71.9760));
-        hotels.add(new Hotel(4, "Palacio del Inka", "Cusco", 4.9f, 340, "Plazoleta Santo Domingo, Cusco",
-                "Historia y lujo en un palacio colonial frente al Qorikancha.",
-                R.drawable.hotel_palacio_inka, -13.5190, -71.9770));
-        hotels.add(new Hotel(5, "Mirador de los Apus", "Cusco", 4.6f, 87, "Calle Atoqsaycuchi 616, San Blas, Cusco",
-                "Terrazas con vista a los apus y al barrio de San Blas.",
-                R.drawable.hotel_mirador_apus, -13.5153, -71.9722));
-        hotels.add(new Hotel(6, "Máncora Beach Resort", "Máncora", 4.7f, 156, "Antigua Panamericana Norte km 1164, Máncora",
-                "Bungalows frente al mar, piscina infinita y surf todo el año.",
-                R.drawable.hotel_mancora_beach, -4.1078, -81.0475));
-        hotels.add(new Hotel(7, "Casa Andina Select Miraflores", "Lima", 4.4f, 402, "Av. Petit Thouars 5444, Miraflores, Lima",
-                "Hotel urbano a pasos del Parque Kennedy y del malecón.",
-                R.drawable.hotel_casa_andina, -12.1164, -77.0317));
-        hotels.add(new Hotel(8, "Hotel B Barranco", "Lima", 4.9f, 231, "Jr. San Martín 301, Barranco, Lima",
-                "Casona de arte restaurada en el barrio bohemio de Barranco.",
-                R.drawable.hotel_tierra_viva, -12.1491, -77.0217));
-        hotels.add(new Hotel(9, "Libertador Lago Titicaca", "Puno", 4.6f, 178, "Isla Esteves s/n, Puno",
-                "Sobre una isla del lago navegable más alto del mundo.",
-                R.drawable.hotel_palacio_inka, -15.8263, -69.9996));
-        hotels.add(new Hotel(10, "Hacienda Paracas", "Paracas", 4.5f, 144, "Urb. Santo Domingo Lote 25, Paracas",
-                "Frente a la bahía, con salidas a las Islas Ballestas.",
-                R.drawable.hotel_mancora_beach, -13.8331, -76.2502));
-        hotels.add(new Hotel(11, "Casa Arequipa", "Arequipa", 4.3f, 65, "Av. Lima 409, Vallecito, Arequipa",
-                "Mansión de sillar con jardines a diez minutos de la Plaza de Armas.",
-                R.drawable.hotel_tierra_viva, -16.4040, -71.5410));
-        hotels.add(new Hotel(12, "Inkaterra Machu Picchu", "Aguas Calientes", 4.9f, 512, "Av. Imperio de los Incas s/n, Aguas Calientes",
-                "Cabañas en medio del bosque nuboso, al pie de Machu Picchu.",
-                R.drawable.hotel_mirador_apus, -13.1547, -72.5254));
-        hotels.add(new Hotel(13, "Colca Lodge", "Arequipa", 4.6f, 120, "Fundo Puye, Caylloma, Arequipa",
-                "Aguas termales a orillas del río Colca, cerca del mirador del cóndor.",
-                R.drawable.hotel_kuntur_wasi, -15.6402, -71.6533));
-        hotels.add(new Hotel(14, "Tambopata Eco Lodge", "Puerto Maldonado", 4.4f, 89, "Río Tambopata km 23, Madre de Dios",
-                "Lodge en plena selva amazónica con caminatas guiadas.",
-                R.drawable.hotel_casa_andina, -12.8285, -69.2856));
-    }
+    private HotelRepository() {}
 
-    /** Destacados del Home: los mejor valorados. */
-    public static List<Hotel> getFeatured() {
-        List<Hotel> featured = new ArrayList<>(hotels);
-        featured.sort((a, b) -> Float.compare(b.getRating(), a.getRating()));
-        return featured.subList(0, 6);
-    }
-
-    public static List<Hotel> getSearchResults() {
-        return hotels;
-    }
-
-    public static Hotel findById(int id) {
-        for (Hotel h : hotels) {
-            if (h.getId() == id) return h;
+    public static synchronized void init(Context context) {
+        if (appContext != null) return;
+        appContext = context.getApplicationContext();
+        Hotel[] cached = StorageHelper.leerJsonInterno(appContext, FILE, Hotel[].class);
+        if (cached != null) {
+            for (Hotel hotel : cached) {
+                hotels.add(hotel);
+            }
         }
-        return hotels.get(0);
+        FirebaseFirestore.getInstance().collection("hoteles").addSnapshotListener((snapshot, error) -> {
+            if (error != null || snapshot == null) return;
+            List<Hotel> remote = new ArrayList<>();
+            for (HotelDto dto : snapshot.toObjects(HotelDto.class)) remote.add(fromDto(dto));
+            synchronized (HotelRepository.class) {
+                hotels.clear();
+                hotels.addAll(remote);
+            }
+            StorageHelper.guardarJsonInterno(appContext, FILE, remote);
+            notifyChanged();
+        });
+    }
+
+    /** Solo para pruebas unitarias: carga hoteles sin Firestore. */
+    @androidx.annotation.VisibleForTesting
+    static synchronized void replaceAllForTest(List<Hotel> list) {
+        hotels.clear();
+        hotels.addAll(list);
+    }
+
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+    private static void notifyChanged() { for (Runnable listener : listeners) listener.run(); }
+
+    private static Hotel fromDto(HotelDto dto) {
+        Hotel hotel = new Hotel(dto.getId(), dto.getNombre(), dto.getCiudad(), (float) dto.getValoracion(),
+                dto.getResenas(), dto.getDireccion(), dto.getDescripcion(),
+                dto.getLatitud(), dto.getLongitud());
+        hotel.setImageUrl(dto.getImagenUrl());
+        hotel.setPetsAllowed(dto.isAdmiteMascotas());
+        hotel.setChildrenAllowed(dto.isAdmiteNinos());
+        hotel.setAccessible(dto.isAptoDiscapacidad());
+        hotel.setTaxiPetsAllowed(dto.isTaxiAdmiteMascotas());
+        hotel.setTaxiChildrenAllowed(dto.isTaxiAdmiteNinos());
+        hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
+        hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
+        hotel.setPhone(dto.getTelefono());
+        hotel.setSeasons(dto.getTemporadas());
+        hotel.setEstado(dto.getEstado());
+        return hotel;
+    }
+
+    public static synchronized List<Hotel> getFeatured() {
+        List<Hotel> featured = new ArrayList<>();
+        for (Hotel h : hotels) if (h.isVisibleParaCliente()) featured.add(h);
+        featured.sort((a, b) -> Float.compare(b.getRating(), a.getRating()));
+        return new ArrayList<>(featured.subList(0, Math.min(6, featured.size())));
+    }
+
+    /** Solo hoteles activos: uno pendiente o suspendido por el superadmin no se puede buscar ni reservar. */
+    public static synchronized List<Hotel> getSearchResults() {
+        List<Hotel> visibles = new ArrayList<>();
+        for (Hotel h : hotels) if (h.isVisibleParaCliente()) visibles.add(h);
+        return visibles;
+    }
+
+    public static synchronized Hotel findById(int id) {
+        for (Hotel h : hotels) if (h.getId() == id) return h;
+        return null;
+    }
+
+    public static synchronized Hotel first() { return hotels.isEmpty() ? null : hotels.get(0); }
+
+    /** El superadmin asigna el hotel al admin por nombre (usuarios/{id}.hotelAsignado). */
+    @androidx.annotation.Nullable
+    public static synchronized Hotel findByName(String name) {
+        if (name == null) return null;
+        String wanted = name.trim();
+        for (Hotel h : hotels) if (h.getName() != null && h.getName().trim().equalsIgnoreCase(wanted)) return h;
+        return null;
+    }
+
+    /** El admin cambia la descripción del hotel: se guarda en hoteles/{id}.descripcion y la ven los clientes. */
+    public static void saveDescription(Hotel h, String description) {
+        saveInfo(h, description, h != null ? h.getPhone() : "");
+    }
+
+    /** Descripción y teléfono de contacto: hoteles/{id}.descripcion y .telefono (los ve el cliente). */
+    public static void saveInfo(Hotel h, String description, String phone) {
+        if (h == null) return;
+        h.setDescription(description);
+        h.setPhone(phone);
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("descripcion", description, "telefono", phone)
+                .addOnFailureListener(e -> android.util.Log.e("HotelRepository",
+                        "No se pudo guardar la descripción del hotel " + h.getId(), e));
+    }
+
+    /** Guarda las temporadas con tarifa especial del hotel (update solo de ese campo). */
+    public static void saveSeasons(Hotel h) {
+        if (h == null) return;
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("temporadas", h.getSeasons());
+        if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, getSearchResults());
+        notifyChanged();
+    }
+
+    /** Guarda las políticas editadas por el hotel en el mismo documento. */
+    public static void savePolicies(Hotel h) {
+        if (h == null) return;
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("admiteMascotas", h.isPetsAllowed(),
+                        "admiteNinos", h.isChildrenAllowed(),
+                        "aptoDiscapacidad", h.isAccessible(),
+                        "taxiAdmiteMascotas", h.isTaxiPetsAllowed(),
+                        "taxiAdmiteNinos", h.isTaxiChildrenAllowed(),
+                        "taxiAptoDiscapacidad", h.isTaxiAccessible(),
+                        "taxiMontoMinimo", h.getTaxiMinAmount());
+        if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, getSearchResults());
     }
 }

@@ -39,13 +39,11 @@ public class HotelPhotoAdapter extends RecyclerView.Adapter<HotelPhotoAdapter.Ph
     @Override
     public void onBindViewHolder(@NonNull PhotoViewHolder holder, int position) {
         HotelPhoto photo = photos.get(position);
-        if (photo.isLocal()) {
-            holder.image.setImageURI(Uri.parse(photo.getUri()));
-        } else {
-            holder.image.setImageResource(photo.getResId());
-        }
+        holder.image.setImageURI(Uri.parse(photo.getUri()));
         holder.caption.setText(photo.getCaption());
-        holder.delete.setOnClickListener(v -> onDelete.onDelete(photo));
+        // Sin onDelete (vista del cliente, por ejemplo) no hay nada que borrar: se oculta el botón
+        holder.delete.setVisibility(onDelete != null ? View.VISIBLE : View.GONE);
+        holder.delete.setOnClickListener(onDelete != null ? v -> onDelete.onDelete(photo) : null);
     }
 
     @Override

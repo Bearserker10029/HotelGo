@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Reporte de ubicación del taxista en primer plano durante todo el viaje (Sección 9) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <application
         android:name=".ApplicationThreads"
@@ -43,7 +46,7 @@
 
         <activity
             android:name=".client.ClientActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.HotelGo.Client"
@@ -65,18 +68,34 @@
 
         <activity
             android:name=".driver.DriverActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/app_name"
             android:theme="@style/Theme.HotelGo.Client"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".admin.AdminActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.HotelGo.Client"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Notificaciones push (FCM): avisos de viajes para huespedes y taxistas -->
+        <service
+            android:name=".push.HotelGoMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Reporte de ubicación del taxista mientras el viaje está activo: sigue corriendo aunque la app
+             quede en segundo plano, con la notificación visible que exige un foreground service de ubicación -->
+        <service
+            android:name=".driver.TaxiLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>

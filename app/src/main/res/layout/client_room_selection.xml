@@ -82,6 +82,17 @@
             android:paddingTop="18dp"
             android:paddingBottom="20dp">
 
+            <TextView
+                android:id="@+id/tvRoomsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="24dp"
+                android:paddingBottom="24dp"
+                android:textColor="@color/hg_gray_nav"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvRooms"
                 android:layout_width="match_parent"
@@ -89,4 +100,35 @@
                 android:nestedScrollingEnabled="false" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- Barra inferior: habitaciones elegidas y continuar -->
+    <LinearLayout
+        android:id="@+id/barSelection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvSelectionInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/hg_gray"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnContinueRooms"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_btn_gold"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:textColor="@color/hg_ink"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

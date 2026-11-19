@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.model.Room;
 
 import java.util.List;
@@ -39,7 +40,7 @@ public class RoomPreviewAdapter extends RecyclerView.Adapter<RoomPreviewAdapter.
     @Override
     public void onBindViewHolder(@NonNull PreviewViewHolder holder, int position) {
         Room room = rooms.get(position);
-        holder.photo.setImageResource(room.getImageRes());
+        ImageLoader.show(holder.photo, room.getImageUrl());
         holder.name.setText(room.getName());
         holder.price.setText(String.format(Locale.US, "S/ %,.2f", room.getPricePerNight()));
         

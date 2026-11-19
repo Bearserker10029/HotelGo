@@ -9,6 +9,7 @@ public class Room {
     private int adultos;
     private int ninos;
     private int area;
+    private int hotelId;
 
     // Client fields
     private int id;
@@ -16,7 +17,7 @@ public class Room {
     private double pricePerNight;
     private int guests;
     private String beds;
-    private int imageRes;
+    private String imageUrl;  // foto por URL https; si falta o no carga se muestra el degradado
 
     // Constructor sin args para la deserialización con Gson (caché local Lab 5)
     private Room() {
@@ -38,24 +39,48 @@ public class Room {
         this.area = area;
     }
 
-    // Client constructor
-    public Room(int id, String name, double pricePerNight, int guests, String beds, int imageRes) {
-        this.id = id;
-        this.name = name;
-        this.pricePerNight = pricePerNight;
-        this.guests = guests;
-        this.beds = beds;
-        this.imageRes = imageRes;
-    }
-
     public String getNumero() { return numero; }
     public String getTipo() { return tipo; }
     public String getPrecio() { return precio; }
     public String getEstado() { return estado; }
+
+    // No se guarda: sale de las reservas (colección "ocupacion") cada vez que cambian
+    private transient boolean occupiedToday;   // reserva CONFIRMADA en curso hoy
+    private transient boolean reservedToday;   // reserva PENDIENTE de confirmar para hoy
+    public void setOccupiedToday(boolean occupiedToday) { this.occupiedToday = occupiedToday; }
+    public void setReservedToday(boolean reservedToday) { this.reservedToday = reservedToday; }
+
+    /**
+     * Lo que ve el admin: "maintenance" si el hotel la puso en mantenimiento; "occupied" si hoy tiene una
+     * reserva (pendiente o confirmada) en curso; si no, "available". El estado guardado solo importa para el
+     * mantenimiento: antes una habitación reservada seguía saliendo como disponible.
+     */
+    public String getEstadoEfectivo() {
+        if ("maintenance".equals(estado)) return "maintenance";
+        if (occupiedToday) return "occupied";
+        return reservedToday ? "reserved" : "available";
+    }
+
+    /** Filtro del admin: "Ocupadas" incluye las reservadas pendientes de confirmar (no se pueden alquilar). */
+    public boolean coincideConFiltro(String filtro) {
+        String efectivo = getEstadoEfectivo();
+        if (filtro == null || filtro.equals("all")) return true;
+        if (filtro.equals("occupied")) return efectivo.equals("occupied") || efectivo.equals("reserved");
+        return efectivo.equals(filtro);
+    }
     public void setEstado(String estado) { this.estado = estado; }
     public int getAdultos() { return adultos; }
     public int getNinos() { return ninos; }
     public int getArea() { return area; }
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
+    public void setClientData(int id, String name, double price, int guests, String beds) {
+        this.id = id;
+        this.name = name;
+        this.pricePerNight = price;
+        this.guests = guests;
+        this.beds = beds;
+    }
 
     /** Ej. "2 adultos y 1 niño". */
     public String getCapacidad() {
@@ -69,5 +94,6 @@ public class Room {
     public double getPricePerNight() { return pricePerNight; }
     public int getGuests() { return guests; }
     public String getBeds() { return beds; }
-    public int getImageRes() { return imageRes; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 }

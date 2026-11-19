@@ -1,5 +1,6 @@
 package com.example.hotelgo.network;
 
+import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Airport;
 import com.example.hotelgo.model.Hotel;
 import com.example.hotelgo.model.TaxiService;
@@ -45,7 +46,7 @@ public final class ViajeMapper {
         String hotelDireccion = dto.hotelDireccion != null ? dto.hotelDireccion : "";
         double origLat = dto.origenLatitud != null ? dto.origenLatitud : -13.5147;
         double origLng = dto.origenLongitud != null ? dto.origenLongitud : -71.9754;
-        Hotel hotel = new Hotel(0, hotelNombre, "", 0f, 0, hotelDireccion, "", 0, origLat, origLng);
+        Hotel hotel = new Hotel(0, hotelNombre, "", 0f, 0, hotelDireccion, "", origLat, origLng);
 
         String aeroNombre = dto.aeropuerto != null && !dto.aeropuerto.isEmpty() ? dto.aeropuerto : "Aeropuerto";
         String distanciaTexto = "Traslado al aeropuerto";
@@ -55,7 +56,8 @@ public final class ViajeMapper {
             int min = (int) Math.max(5, Math.round(km / VELOCIDAD_KMH * 60));
             distanciaTexto = String.format(Locale.US, "%.0f km • %d min", Math.max(1.0, km), min);
         }
-        Airport airport = new Airport(0, aeroNombre, "CUZ", distanciaTexto);
+        // Antes era siempre "CUZ": el mapa dibujaba el destino en Cusco aunque el viaje fuera a otro aeropuerto
+        Airport airport = new Airport(0, aeroNombre, TaxiRepository.airportCodeForName(aeroNombre), distanciaTexto);
 
         TaxiService servicio = new TaxiService(codigo, hotel, airport);
         servicio.setGuestName(dto.pasajero != null && !dto.pasajero.isEmpty() ? dto.pasajero : "Huésped");
@@ -68,6 +70,12 @@ public final class ViajeMapper {
         if (dto.id != null) servicio.setServerId(dto.id);
         if (dto.codigoQr != null) servicio.setQrCode(dto.codigoQr);
         servicio.setStatus(estadoDeApp(dto.estado));
+        servicio.setScheduledAt(dto.fechaHoraProgramada);
+        servicio.setGuestPhotoUrl(dto.pasajeroFotoUrl);
+        if (dto.cantidadPasajeros != null) servicio.setPassengerCount(dto.cantidadPasajeros);
+        if (dto.cantidadNinos != null) servicio.setChildrenCount(dto.cantidadNinos);
+        if (dto.cantidadMascotas != null) servicio.setPetsCount(dto.cantidadMascotas);
+        if (dto.monto != null) servicio.setAmount(dto.monto);
 
         TaxistaDto c = dto.conductor;
         if (c == null) {

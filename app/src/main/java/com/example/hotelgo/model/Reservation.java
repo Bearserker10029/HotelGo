@@ -2,13 +2,14 @@ package com.example.hotelgo.model;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Reservation {
     public static final String PENDING = "Pending";
     public static final String CONFIRMED = "Confirmed";
     public static final String COMPLETED = "Completed";
     public static final String CANCELLED = "Cancelled";
-
     private static final String[] DAYS = {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"};
     private static final String[] MONTHS = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
 
@@ -20,6 +21,12 @@ public class Reservation {
     private LocalDate checkIn;
     private LocalDate checkOut;
     private String code;
+    private double total;
+    /** Momento (ms) en que el hotel registró el check-in al escanear el QR del cliente; 0 si aún no. */
+    private long checkinEn;
+    private final List<String> additionalServices = new ArrayList<>();
+    /** Habitaciones de la reserva (una o varias del mismo hotel). Vacío = solo {@code roomId}. */
+    private final List<Integer> roomIds = new ArrayList<>();
 
     public Reservation(int id, int hotelId, int roomId, String guests, String status,
                        LocalDate checkIn, LocalDate checkOut, String code) {
@@ -33,59 +40,56 @@ public class Reservation {
         this.code = code;
     }
 
-    /** Reserva activa: desde la confirmación hasta el checkout (habilita chat y checkout). */
-    public boolean isActive() {
-        return PENDING.equals(status) || CONFIRMED.equals(status);
-    }
-
-    /** El checkout solo es posible una vez iniciada la estadía. */
+    public boolean isActive() { return PENDING.equals(status) || CONFIRMED.equals(status); }
+    public long getCheckinEn() { return checkinEn; }
+    public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
+    public boolean isCheckedIn() { return checkinEn > 0; }
+    /**
+     * Checkout solo con la reserva confirmada (ni pendiente, ni cancelada, ni ya completada), la fecha de
+     * entrada alcanzada y recepción ya registró el check-in (QR). Antes no exigía el check-in: un cliente
+     * podía hacer checkout sin haberse hospedado nunca.
+     */
     public boolean canCheckout() {
-        return CONFIRMED.equals(status) && !LocalDate.now().isBefore(checkIn);
+        return CONFIRMED.equals(status) && !LocalDate.now().isBefore(checkIn) && isCheckedIn();
     }
-
     public boolean overlaps(LocalDate otherCheckIn, LocalDate otherCheckOut) {
         return otherCheckIn.isBefore(checkOut) && otherCheckOut.isAfter(checkIn);
     }
-
-    public int getNights() {
-        return (int) ChronoUnit.DAYS.between(checkIn, checkOut);
-    }
-
+    public int getNights() { return (int) ChronoUnit.DAYS.between(checkIn, checkOut); }
     public String getStatusLabel() {
-        switch (status) {
-            case PENDING: return "Pendiente";
-            case COMPLETED: return "Completada";
-            case CANCELLED: return "Cancelada";
-            default: return "Confirmada";
-        }
+        if (PENDING.equals(status)) return "Pendiente";
+        if (COMPLETED.equals(status)) return "Completada";
+        if (CANCELLED.equals(status)) return "Cancelada";
+        return "Confirmada";
     }
-
-    /** Ej. "23 – 26 Sep 2026" o "30 Sep – 2 Oct 2026". */
-    public String getDateRange() {
-        return formatRange(checkIn, checkOut);
-    }
-
+    public String getDateRange() { return formatRange(checkIn, checkOut); }
     public static String formatRange(LocalDate from, LocalDate to) {
         String start = from.getMonth() == to.getMonth() && from.getYear() == to.getYear()
                 ? String.valueOf(from.getDayOfMonth())
                 : from.getDayOfMonth() + " " + MONTHS[from.getMonthValue() - 1];
         return start + " – " + to.getDayOfMonth() + " " + MONTHS[to.getMonthValue() - 1] + " " + to.getYear();
     }
-
-    /** Ej. "23 Sep". */
     public static String formatShort(LocalDate date) {
         return date.getDayOfMonth() + " " + MONTHS[date.getMonthValue() - 1];
     }
-
-    /** Ej. "Mié, 23 Sep 2026". */
     public static String formatLong(LocalDate date) {
         return DAYS[date.getDayOfWeek().getValue() - 1] + ", " + date.getDayOfMonth() + " "
                 + MONTHS[date.getMonthValue() - 1] + " " + date.getYear();
     }
-
     public int getId() { return id; }
     public int getHotelId() { return hotelId; }
     public int getRoomId() { return roomId; }
+    /** Todas las habitaciones de la reserva; la primera es {@link #getRoomId()}. */
+    public List<Integer> getRoomIds() {
+        if (roomIds.isEmpty()) return new ArrayList<>(java.util.Collections.singletonList(roomId));
+        return new ArrayList<>(roomIds);
+    }
+    public void setRoomIds(List<Integer> ids) {
+        roomIds.clear();
+        if (ids == null || ids.isEmpty()) return;
+        roomIds.addAll(ids);
+        roomId = ids.get(0);
+    }
     public String getGuests() { return guests; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
@@ -94,4 +98,17 @@ public class Reservation {
     public String getCheckIn() { return formatLong(checkIn); }
     public String getCheckOut() { return formatLong(checkOut); }
     public String getCode() { return code; }
+    public double getTotal() { return total; }
+    public void setTotal(double total) { this.total = total; }
+    public List<String> getAdditionalServices() { return new ArrayList<>(additionalServices); }
+    public void setAdditionalServices(List<String> services) {
+        additionalServices.clear();
+        if (services != null) additionalServices.addAll(services);
+    }
+    public boolean hasTaxi() {
+        for (String service : additionalServices) {
+            if (service != null && service.toLowerCase(java.util.Locale.ROOT).contains("taxi")) return true;
+        }
+        return false;
+    }
 }

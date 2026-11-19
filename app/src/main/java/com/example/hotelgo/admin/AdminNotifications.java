@@ -127,6 +127,35 @@ public final class AdminNotifications {
         }
     }
 
+    private static final int RESERVATION_ID_BASE = 5000;
+
+    /** Aviso: un cliente hizo una reserva nueva y falta confirmarla. */
+    public static void notifyNewReservation(Context context, String clientName, String reservationCode) {
+        if (!hasPermission(context)) return;
+        createChannels(context);
+
+        int notificationId = RESERVATION_ID_BASE + Math.floorMod(reservationCode.hashCode(), 1000);
+        Intent intent = new Intent(context, AdminActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        String text = clientName + " hizo la reserva " + reservationCode + ". Confírmala desde Reservas.";
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT)
+                .setSmallIcon(R.drawable.ic_chat_bubble)
+                .setContentTitle("Nueva reserva por confirmar")
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true);
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "Permiso revocado al publicar la notificación", e);
+        }
+    }
+
     /** Aviso general: mensaje nuevo de un cliente con reserva activa (chat). */
     public static void notifyNewChatMessage(Context context, String clientName, String reservationCode) {
         if (!hasPermission(context)) {

@@ -26,6 +26,9 @@ import com.example.hotelgo.storage.StorageHelper;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Host del wizard de habitación con 3 pasos: Datos básicos, Precios y Fotos.
  * El deslizamiento del pager está deshabilitado; solo se avanza con el botón
@@ -58,7 +61,10 @@ public class AdminRoomFormFragment extends Fragment {
         Bundle args = getArguments();
         if (!viewModel.isEdicion() && args != null) {
             String roomId = args.getString("roomId");
-            if (roomId != null && !roomId.isEmpty()) viewModel.cargar(roomId);
+            if (roomId != null && !roomId.isEmpty()) {
+                viewModel.cargar(roomId);
+                if (viewModel.isEdicion()) precargarFotosLocales();
+            }
         }
 
         AdminUi.bindTopBar(view, viewModel.isEdicion() ? "Editar habitación" : "Nueva habitación",
@@ -144,8 +150,20 @@ public class AdminRoomFormFragment extends Fragment {
         }
 
         String label = "Hab. " + viewModel.getNumero();
+        String estado = "available";
+        String imagenUrlActual = null;
+        if (viewModel.isEdicion()) { // conserva el estado (p. ej. mantenimiento) y la foto de la habitación que se edita
+            for (Room existente : RoomRepository.getAdminRooms()) {
+                if (label.equalsIgnoreCase(existente.getNumero())) {
+                    if (existente.getEstado() != null) estado = existente.getEstado();
+                    imagenUrlActual = existente.getImageUrl();
+                }
+            }
+        }
         Room room = new Room(label, viewModel.getTipo(), "S/ " + viewModel.getPrecioBase(),
-                "available", viewModel.getAdultos(), viewModel.getNinos(), viewModel.getArea());
+                estado, viewModel.getAdultos(), viewModel.getNinos(), viewModel.getArea());
+        // HabitacionFirestore.guardar hace set() del documento entero: sin esto, cada edición borraba la foto
+        room.setImageUrl(imagenUrlActual);
         if (viewModel.isEdicion()) {
             RoomRepository.updateAdminRoom(room);
         } else {
@@ -156,9 +174,30 @@ public class AdminRoomFormFragment extends Fragment {
                 StorageHelper.HABITACIONES_CACHE, RoomRepository.getAdminRooms());
         // Lab 6: también en Firestore (set con el número como id: editar reescribe el mismo documento)
         HabitacionFirestore.guardar(room);
+        guardarFotosLocales(room.getHotelId(), label);
         Toast.makeText(requireContext(), label + (viewModel.isEdicion() ? " actualizada" : " registrada"),
                 Toast.LENGTH_SHORT).show();
         Navigation.findNavController(requireView()).navigateUp();
+    }
+
+    /**
+     * Las fotos que el admin elige en el paso 3 (AdminRoomFormPhotosFragment) no se suben a ningún lado todavía
+     * (sin proveedor de almacenamiento no hay URL descargable que guardar en Firestore), pero sí se conectan
+     * con el guardado real de la habitación: quedan en este celular para que sigan ahí si el admin vuelve a
+     * editarla, en vez de perderse en cuanto se cierra el formulario.
+     */
+    private void guardarFotosLocales(int hotelId, String numero) {
+        List<String> uris = new ArrayList<>();
+        for (android.net.Uri uri : viewModel.getFotos()) uris.add(uri.toString());
+        RoomRepository.setLocalPhotoUris(requireContext(), hotelId, numero, uris);
+    }
+
+    private void precargarFotosLocales() {
+        int hotelId = com.example.hotelgo.data.AdminHotelRepository.getHotelId();
+        List<String> guardadas = RoomRepository.getLocalPhotoUris(requireContext(), hotelId, viewModel.getRoomId());
+        List<android.net.Uri> uris = new ArrayList<>();
+        for (String s : guardadas) uris.add(android.net.Uri.parse(s));
+        viewModel.agregarFotos(uris);
     }
 
     private void volverAtras() {

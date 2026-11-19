@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,7 +17,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.UserAdapter;
 import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.data.TaxistaAdminRepository;
+import com.example.hotelgo.firestore.CuentaDto;
+import com.example.hotelgo.firestore.CuentaFirestore;
 import com.example.hotelgo.firestore.UsuarioFirestore;
+import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.model.User;
 import com.example.hotelgo.superadmin.ChipFilter;
 
@@ -56,6 +61,35 @@ public class SuperadminUsersFragment extends Fragment {
         // CRUD - Crear: formulario vacío
         view.findViewById(R.id.fabAddAdmin).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_users_to_adminForm));
+
+        // Clientes reales: cuentas de Firestore con rol cliente
+        CuentaFirestore.listarPorRol(CuentaFirestore.ROL_CLIENTE, new CuentaFirestore.OnCuentas() {
+            @Override
+            public void onResultado(List<CuentaDto> cuentas) {
+                UserRepository.syncClientes(cuentas);
+                if (isAdded() && getView() != null) mostrarUsuarios();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (isAdded()) Toast.makeText(requireContext(),
+                        "No se pudieron cargar los clientes. Revisa las reglas de Firestore y tu conexión.",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        // Taxistas reales: SOLO por la API REST de la web (si no responde, el resto sigue funcionando)
+        TaxistaAdminRepository.listar(new TaxistaAdminRepository.OnLista() {
+            @Override
+            public void onResultado(List<TaxistaDto> taxistas) {
+                UserRepository.syncTaxistas(taxistas);
+                if (isAdded() && getView() != null) mostrarUsuarios();
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                if (isAdded()) Toast.makeText(requireContext(), mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
 
         // CRUD - Leer: get() de los administradores en Firestore (trae también los creados en otro celular)
         UsuarioFirestore.obtenerAdmins(admins -> {

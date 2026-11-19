@@ -28,6 +28,7 @@ import com.example.hotelgo.admin.AdminNotifications;
 import com.example.hotelgo.chatbot.HotelBot;
 import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.ChatRepository;
+import com.example.hotelgo.data.QuickRepliesRepository;
 import com.example.hotelgo.data.ReservationRepository;
 import com.example.hotelgo.firestore.ChatDto;
 import com.example.hotelgo.firestore.ChatFirestore;
@@ -50,7 +51,6 @@ public class ChatFragment extends Fragment {
     public static final String ARG_TITLE = "title";
     public static final String ARG_PHONE = "phone";
 
-    private static final String HOTEL_PHONE = "084123456";
     /** Pausa antes de que el asistente "escriba": se siente como una conversación y no como un eco. */
     private static final long BOT_DELAY_MS = 700;
 
@@ -65,9 +65,12 @@ public class ChatFragment extends Fragment {
     private TextView tvBannerText;
     private TextView tvBannerAction;
     private TextView tvSubtitle;
+    private EditText etMessage;
+    private View btnSend;
 
     private ListenerRegistration mensajesListener;
     private ListenerRegistration estadoListener;
+    private final Runnable alCambiarDisponibilidad = this::actualizarDisponibilidad;
 
     @Nullable
     @Override
@@ -76,15 +79,32 @@ public class ChatFragment extends Fragment {
         return inflater.inflate(R.layout.client_chat, container, false);
     }
 
+    /** Cliente: teléfono del hotel de la reserva. Hotel: teléfono del huésped de esa reserva. */
+    @Nullable
+    private String resolvePhone() {
+        if (isHotel) {
+            com.example.hotelgo.model.Booking booking = com.example.hotelgo.data.BookingRepository.findByCode(code);
+            return booking != null ? booking.getTelefono() : null;
+        }
+        com.example.hotelgo.model.Reservation reservation = com.example.hotelgo.data.ReservationRepository.findByCode(code);
+        if (reservation == null) return null;
+        com.example.hotelgo.model.Hotel hotel = com.example.hotelgo.data.HotelRepository.findById(reservation.getHotelId());
+        return hotel != null ? hotel.getPhone() : null;
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments() != null ? getArguments() : new Bundle();
-        code = args.getString(ARG_RESERVATION_CODE, ReservationRepository.findById(1).getCode());
+        code = args.getString(ARG_RESERVATION_CODE, "");
+        if (code.isEmpty()) {
+            Toast.makeText(requireContext(), "Conversación no disponible", Toast.LENGTH_SHORT).show();
+            Navigation.findNavController(view).navigateUp(); return;
+        }
         viewer = args.getString(ARG_VIEWER, ChatMessage.FROM_CLIENT);
         isHotel = ChatMessage.FROM_HOTEL.equals(viewer);
-        String phone = args.getString(ARG_PHONE, HOTEL_PHONE);
+        String phone = args.getString(ARG_PHONE, "");
 
         ((TextView) view.findViewById(R.id.tvChatTitle)).setText(args.getString(ARG_TITLE, "Kuntur Wasi Boutique"));
         tvSubtitle = view.findViewById(R.id.tvChatSubtitle);
@@ -98,11 +118,21 @@ public class ChatFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        view.findViewById(R.id.btnCall).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))));
+        view.findViewById(R.id.btnCall).setOnClickListener(v -> {
+            String numero = phone;
+            if (numero == null || numero.trim().isEmpty()) numero = resolvePhone(); // el teléfono real, no uno fijo
+            if (numero == null || numero.trim().isEmpty()) {
+                Toast.makeText(requireContext(), isHotel
+                        ? "Este huésped no registró un teléfono"
+                        : "El hotel aún no registró un teléfono", Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + numero.trim())));
+        });
 
-        view.findViewById(R.id.btnAttach).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show());
+        // Sin un proveedor de almacenamiento (ver el plan de proyecto) no hay dónde subir un adjunto todavía:
+        // se quita el botón en vez de dejar un "Próximamente" en el flujo de entrega.
+        view.findViewById(R.id.btnAttach).setVisibility(View.GONE);
 
         rvMessages = view.findViewById(R.id.rvMessages);
         LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
@@ -117,9 +147,12 @@ public class ChatFragment extends Fragment {
             Toast.makeText(requireContext(), "El asistente virtual vuelve a atender este chat", Toast.LENGTH_SHORT).show();
         });
 
-        EditText etMessage = view.findViewById(R.id.etMessage);
+        etMessage = view.findViewById(R.id.etMessage);
+        btnSend = view.findViewById(R.id.btnSend);
+        if (isHotel) bindQuickReplies(view, etMessage);
 
-        view.findViewById(R.id.btnSend).setOnClickListener(v -> {
+        btnSend.setOnClickListener(v -> {
+            if (!chatAbierto()) return; // por si el estado cambió mientras el teclado estaba abierto
             String text = etMessage.getText().toString().trim();
             if (TextUtils.isEmpty(text)) {
                 return;
@@ -127,11 +160,108 @@ public class ChatFragment extends Fragment {
             etMessage.setText("");
             send(text);
         });
+        actualizarDisponibilidad();
+    }
+
+    /**
+     * El chat solo está disponible mientras la reserva está confirmada (ni pendiente -el hotel aún no la
+     * confirmó-, ni cancelada, ni completada -la estadía ya terminó-). Las reglas de Firestore exigen lo
+     * mismo; esto evita además que el huésped o el admin escriban pensando que el mensaje se guardó cuando
+     * en realidad Firestore lo habría rechazado.
+     */
+    private boolean chatAbierto() {
+        if (isHotel) {
+            com.example.hotelgo.model.Booking b = com.example.hotelgo.data.BookingRepository.findByCode(code);
+            return b != null && com.example.hotelgo.data.BookingRepository.CONFIRMED.equals(b.getEstado());
+        }
+        Reservation r = ReservationRepository.findByCode(code);
+        return r != null && Reservation.CONFIRMED.equals(r.getStatus());
+    }
+
+    private void actualizarDisponibilidad() {
+        if (etMessage == null || btnSend == null || !isAdded()) return;
+        boolean abierto = chatAbierto();
+        etMessage.setEnabled(abierto);
+        btnSend.setEnabled(abierto);
+        etMessage.setHint(abierto ? "Escribe un mensaje…" : "Esta conversación ya no está disponible");
+        if (tvSubtitle != null && !abierto) {
+            tvSubtitle.setText("Reserva " + code + " • conversación cerrada");
+        }
+    }
+
+    /**
+     * Plantillas del hotel: tocar una la copia en el campo de texto (se puede editar antes de enviar). El chip "+"
+     * guarda como plantilla lo escrito, y una pulsación larga quita las propias.
+     */
+    private void bindQuickReplies(View view, EditText etMessage) {
+        View scroll = view.findViewById(R.id.scrollQuickReplies);
+        android.widget.LinearLayout row = view.findViewById(R.id.llQuickReplies);
+        scroll.setVisibility(View.VISIBLE);
+        Context context = requireContext();
+        float density = getResources().getDisplayMetrics().density;
+        row.removeAllViews();
+
+        for (String template : QuickRepliesRepository.getAll(context)) {
+            TextView chip = chip(context, template.length() > 28 ? template.substring(0, 27) + "…" : template, density);
+            chip.setOnClickListener(v -> {
+                etMessage.setText(template);
+                etMessage.setSelection(template.length());
+                etMessage.requestFocus();
+            });
+            if (QuickRepliesRepository.getCustom(context).contains(template)) {
+                chip.setOnLongClickListener(v -> {
+                    new androidx.appcompat.app.AlertDialog.Builder(context)
+                            .setTitle("Quitar plantilla")
+                            .setMessage(template)
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Quitar", (d, w) -> {
+                                QuickRepliesRepository.remove(context, template);
+                                bindQuickReplies(view, etMessage);
+                            }).show();
+                    return true;
+                });
+            }
+            row.addView(chip);
+        }
+
+        TextView add = chip(context, "+ Guardar como plantilla", density);
+        add.setOnClickListener(v -> {
+            String text = etMessage.getText().toString().trim();
+            if (text.length() < 5) {
+                Toast.makeText(context, "Escribe primero el mensaje que quieres guardar", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            QuickRepliesRepository.add(context, text);
+            Toast.makeText(context, "Plantilla guardada", Toast.LENGTH_SHORT).show();
+            bindQuickReplies(view, etMessage);
+        });
+        row.addView(add);
+    }
+
+    private static TextView chip(Context context, String text, float density) {
+        TextView chip = new TextView(context);
+        chip.setText(text);
+        chip.setTextSize(12);
+        chip.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.hg_gold_dark));
+        chip.setBackgroundResource(R.drawable.bg_chip_cream);
+        int h = Math.round(12 * density);
+        int v = Math.round(7 * density);
+        chip.setPadding(h, v, h, v);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Math.round(8 * density);
+        chip.setLayoutParams(lp);
+        return chip;
     }
 
     @Override
     public void onStart() {
         super.onStart();
+        if (isHotel) {
+            com.example.hotelgo.data.BookingRepository.addListener(alCambiarDisponibilidad);
+        } else {
+            ReservationRepository.addListener(alCambiarDisponibilidad);
+        }
         // Los listeners viven solo mientras el chat está a la vista (se quitan en onStop)
         mensajesListener = ChatFirestore.escucharMensajes(code, mensaje -> {
             if (adapter != null && ChatRepository.receive(code, mensaje)) {
@@ -152,6 +282,11 @@ public class ChatFragment extends Fragment {
         if (estadoListener != null) estadoListener.remove();
         mensajesListener = null;
         estadoListener = null;
+        if (isHotel) {
+            com.example.hotelgo.data.BookingRepository.removeListener(alCambiarDisponibilidad);
+        } else {
+            ReservationRepository.removeListener(alCambiarDisponibilidad);
+        }
     }
 
     @Override
@@ -163,6 +298,8 @@ public class ChatFragment extends Fragment {
         tvBannerText = null;
         tvBannerAction = null;
         tvSubtitle = null;
+        etMessage = null;
+        btnSend = null;
     }
 
     /** Quién atiende ahora: lo muestra el subtítulo y el aviso bajo la barra superior. */

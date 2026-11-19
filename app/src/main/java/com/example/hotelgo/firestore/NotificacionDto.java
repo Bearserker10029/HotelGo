@@ -6,6 +6,7 @@ package com.example.hotelgo.firestore;
  */
 public class NotificacionDto {
 
+    private String uid; // dueño de la notificación (uid de Firebase Authentication)
     private String tipo;
     private String titulo;
     private String mensaje;
@@ -15,6 +16,9 @@ public class NotificacionDto {
 
     public NotificacionDto() {
     }
+
+    public String getUid() { return uid; }
+    public void setUid(String uid) { this.uid = uid; }
 
     public String getTipo() { return tipo; }
     public void setTipo(String tipo) { this.tipo = tipo; }

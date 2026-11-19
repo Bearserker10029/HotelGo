@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.NearbyPlaceAdapter;
 import com.example.hotelgo.data.AdminHotelRepository;
+import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.map.HotelMap;
 import com.example.hotelgo.map.MapConfig;
 import com.example.hotelgo.model.NearbyPlace;
@@ -39,6 +40,12 @@ public class AdminLocationFragment extends Fragment {
     private EditText etLongitude;
     private RecyclerView rvPlaces;
     private HotelMap hotelMap;
+    /** Se ve el barrio y las calles de alrededor (15 era tan cerca que no se reconocía nada). */
+    private static final double ZOOM_HOTEL = 12.5;
+    /** true cuando el admin ya escribió o tocó el mapa: la ubicación que llega de Firestore no pisa su edición. */
+    private boolean tocado;
+    private final Runnable alLlegarHotel = this::cargarDesdeHotel;
+    private Runnable alCambiarLugares;
 
     @Nullable
     @Override
@@ -56,9 +63,9 @@ public class AdminLocationFragment extends Fragment {
         etAddress = view.findViewById(R.id.etAddress);
         etLatitude = view.findViewById(R.id.etLatitude);
         etLongitude = view.findViewById(R.id.etLongitude);
-        etAddress.setText(AdminHotelRepository.getAddress());
-        etLatitude.setText(String.format(Locale.US, "%.4f", AdminHotelRepository.getLatitude()));
-        etLongitude.setText(String.format(Locale.US, "%.4f", AdminHotelRepository.getLongitude()));
+        cargarCampos();
+        // El hotel llega de Firestore después de abrir la pantalla: se vuelve a llenar cuando llegue
+        HotelRepository.addListener(alLlegarHotel);
 
         setupMap(view, savedInstanceState);
         view.findViewById(R.id.btnSaveLocation).setOnClickListener(v -> saveLocation());
@@ -66,6 +73,9 @@ public class AdminLocationFragment extends Fragment {
         rvPlaces = view.findViewById(R.id.rvPlaces);
         rvPlaces.setLayoutManager(new LinearLayoutManager(requireContext()));
         showPlaces();
+        // Los lugares llegan de Firestore: la lista se vuelve a dibujar cuando cambian
+        alCambiarLugares = this::showPlaces;
+        com.example.hotelgo.data.NearbyPlaceRepository.addListener(alCambiarLugares);
 
         view.findViewById(R.id.btnAddPlace).setOnClickListener(v -> showAddPlaceDialog());
     }
@@ -81,6 +91,7 @@ public class AdminLocationFragment extends Fragment {
             hotelMap = map;
             drawHotelMarker(true);
             map.setOnTap((lat, lng) -> {
+                tocado = true;
                 etLatitude.setText(String.format(Locale.US, "%.6f", lat));
                 etLongitude.setText(String.format(Locale.US, "%.6f", lng));
                 etLatitude.setError(null);
@@ -91,7 +102,10 @@ public class AdminLocationFragment extends Fragment {
         TextWatcher redraw = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override public void afterTextChanged(Editable s) { drawHotelMarker(false); }
+            @Override public void afterTextChanged(Editable s) {
+                if (etLatitude.hasFocus() || etLongitude.hasFocus()) tocado = true;
+                drawHotelMarker(false);
+            }
         };
         etLatitude.addTextChangedListener(redraw);
         etLongitude.addTextChangedListener(redraw);
@@ -100,24 +114,53 @@ public class AdminLocationFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        HotelRepository.removeListener(alLlegarHotel);
+        if (alCambiarLugares != null) {
+            com.example.hotelgo.data.NearbyPlaceRepository.removeListener(alCambiarLugares);
+        }
         hotelMap = null;
+    }
+
+    /** Llena dirección y coordenadas con la ubicación del hotel; sin ubicación los campos quedan vacíos. */
+    private void cargarCampos() {
+        double lat = AdminHotelRepository.getLatitude();
+        double lng = AdminHotelRepository.getLongitude();
+        etAddress.setText(AdminHotelRepository.getAddress());
+        boolean sinUbicacion = lat == 0 && lng == 0;
+        etLatitude.setText(sinUbicacion ? "" : String.format(Locale.US, "%.6f", lat));
+        etLongitude.setText(sinUbicacion ? "" : String.format(Locale.US, "%.6f", lng));
+    }
+
+    private void cargarDesdeHotel() {
+        if (!isAdded() || getView() == null || tocado) return;
+        cargarCampos();
+        drawHotelMarker(true);
     }
 
     /** Pone el marcador en las coordenadas escritas; si no son válidas no toca el mapa. */
     private void drawHotelMarker(boolean centerCamera) {
         if (hotelMap == null) return;
         try {
-            double lat = Double.parseDouble(etLatitude.getText().toString().trim());
-            double lng = Double.parseDouble(etLongitude.getText().toString().trim());
+            String textoLat = etLatitude.getText().toString().trim();
+            String textoLng = etLongitude.getText().toString().trim();
+            if (textoLat.isEmpty() && textoLng.isEmpty()) {
+                // Sin ubicación todavía: se muestra el Perú en vez del océano en (0, 0)
+                hotelMap.hidePoint("hotel");
+                if (centerCamera) hotelMap.moveTo(-9.19, -75.0, 4.5);
+                return;
+            }
+            double lat = Double.parseDouble(textoLat);
+            double lng = Double.parseDouble(textoLng);
             if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
             hotelMap.setPoint("hotel", ContextCompat.getColor(requireContext(), R.color.hg_gold_dark), 11f, lat, lng);
-            if (centerCamera) hotelMap.moveTo(lat, lng, 15);
+            if (centerCamera) hotelMap.moveTo(lat, lng, ZOOM_HOTEL);
         } catch (NumberFormatException ignored) {
             // mientras se escribe el valor puede estar incompleto ("-", "")
         }
     }
 
     private void showPlaces() {
+        if (!isAdded() || getView() == null) return;
         rvPlaces.setAdapter(new NearbyPlaceAdapter(AdminHotelRepository.getPlaces(), place ->
                 new AlertDialog.Builder(requireContext())
                         .setTitle("Eliminar lugar")

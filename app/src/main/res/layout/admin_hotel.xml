@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -28,8 +28,7 @@
                 android:background="@drawable/bg_photo_top_rounded"
                 android:clipToOutline="true"
                 android:contentDescription="Foto del hotel"
-                android:scaleType="centerCrop"
-                android:src="@drawable/hotel_kuntur_wasi" />
+                android:scaleType="centerCrop" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -41,7 +40,7 @@
                     android:id="@+id/tvAdminHotelName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Kuntur Wasi Boutique"
+                    tools:text="Kuntur Wasi Boutique"
                     android:textColor="@color/hg_ink"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -51,7 +50,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="Calle Palacio 123, Cusco"
+                    tools:text="Calle Palacio 123, Cusco"
                     android:textColor="@color/hg_orange"
                     android:textSize="13sp" />
 
@@ -65,7 +64,7 @@
                     android:paddingEnd="10dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:text="★ 4.8 • 124 reseñas"
+                    tools:text="★ 4.8 • 124 reseñas"
                     android:textColor="@color/hg_gold_dark"
                     android:textSize="12sp"
                     android:textStyle="bold" />

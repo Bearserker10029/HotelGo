@@ -32,7 +32,11 @@ public class SuperadminLogsFragment extends Fragment {
             SuperadminLogRepository.CATEGORY_ERRORS
     };
 
+    // Rol de cada chip del segundo renglón: Todos, Superadmin, Admin hotel, Cliente, Taxista
+    private static final String[] ROLES = {null, "superadmin", "admin", "cliente", "taxista"};
+
     private int chipSeleccionado = 0;
+    private int rolSeleccionado = 0;
     private RecyclerView rvLogs;
     private EditText etSearch;
 
@@ -55,6 +59,10 @@ public class SuperadminLogsFragment extends Fragment {
             chipSeleccionado = index;
             mostrarLogs();
         });
+        ChipFilter.bindChips(view.findViewById(R.id.layoutRoleChips), rolSeleccionado, index -> {
+            rolSeleccionado = index;
+            mostrarLogs();
+        });
         ChipFilter.bindSearch(etSearch, this::mostrarLogs);
         mostrarLogs();
 
@@ -67,7 +75,7 @@ public class SuperadminLogsFragment extends Fragment {
 
     private void mostrarLogs() {
         List<SuperadminLog> logs =
-                SuperadminLogRepository.filter(etSearch.getText().toString(), CATEGORIAS[chipSeleccionado]);
+                SuperadminLogRepository.filter(etSearch.getText().toString(), CATEGORIAS[chipSeleccionado], ROLES[rolSeleccionado]);
         rvLogs.setAdapter(new SuperadminLogAdapter(logs, requireContext(), log ->
                 Navigation.findNavController(requireView()).navigate(R.id.action_logs_to_logDetails,
                         SuperadminLogDetailsFragment.args(log.getId()))));

@@ -62,7 +62,10 @@ public class SuperadminEditHotelFragment extends Fragment {
 
         int hotelId = getArguments() != null ? getArguments().getInt(ARG_HOTEL_ID, 1) : 1;
         hotel = SuperadminHotelRepository.findById(hotelId);
-        adminActual = UserRepository.adminDeHotel(hotel.getNombre());
+        if (hotel == null) {
+            Navigation.findNavController(view).navigateUp(); return;
+        }
+        adminActual = UserRepository.adminDeHotel(hotel);
 
         etHotelName = view.findViewById(R.id.etHotelName);
         tvSelectedAdmin = view.findViewById(R.id.tvSelectedAdmin);
@@ -79,7 +82,7 @@ public class SuperadminEditHotelFragment extends Fragment {
 
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         view.findViewById(R.id.btnSelectAdmin).setOnClickListener(v ->
-                AdminPicker.mostrar(this, UserRepository.adminsLibres(hotel.getNombre()), admin -> {
+                AdminPicker.mostrar(this, UserRepository.adminsLibres(hotel), admin -> {
                     adminSeleccionado = admin;
                     mostrarAdmin();
                 }));
@@ -136,8 +139,8 @@ public class SuperadminEditHotelFragment extends Fragment {
         if (cambioAdmin && adminActual != null) {
             UserRepository.assignHotel(requireContext(), adminActual, null);
         }
-        // 3. Admin nuevo (o el mismo, con el nombre nuevo del hotel)
-        UserRepository.assignHotel(requireContext(), adminSeleccionado, nuevoNombre);
+        // 3. Admin nuevo (o el mismo, con el nombre ya actualizado en el objeto "hotel")
+        UserRepository.assignHotel(requireContext(), adminSeleccionado, hotel);
 
         // 4. Registro de la acción (add() en logs)
         List<String> cambios = new ArrayList<>();

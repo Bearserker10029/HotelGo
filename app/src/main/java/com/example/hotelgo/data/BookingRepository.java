@@ -1,85 +1,151 @@
 package com.example.hotelgo.data;
 
+import androidx.annotation.Nullable;
+
+import com.example.hotelgo.firestore.ReservaDto;
+import com.example.hotelgo.firestore.ReservaFirestore;
 import com.example.hotelgo.model.Booking;
 import com.example.hotelgo.model.Reservation;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Reservas del hotel vistas por el administrador (Kuntur Wasi Boutique).
- * La #1 es la misma estadía que ve el cliente de la app (mismo código), así el chat
- * y el checkout quedan conectados entre ambos roles.
- *
- * Cada reserva guarda dos versiones de sus fechas:
- *  - formatShort(...)  → texto corto para mostrar en la UI ("15 oct")
- *  - LocalDate.toString() → ISO "yyyy-MM-dd" para filtrar por rango de fechas
+ * Reservas del hotel del administrador. Son las mismas que crean los clientes: se leen en tiempo real de
+ * la colección "reservas" de Firestore filtrando por hotelId, así el código HG que ve el admin es el mismo
+ * que ve el cliente. Confirmar o cancelar escribe en Firestore y el cliente se entera en su celular.
  */
-public class BookingRepository {
-
+public final class BookingRepository {
     public static final String PENDING = "pending";
     public static final String CONFIRMED = "confirmed";
     public static final String CANCELLED = "cancelled";
+    public static final String COMPLETED = "completed";
+
+    private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es", "PE"));
 
     private static final List<Booking> bookings = new ArrayList<>();
+    /** id del Booking → documento original (para escribir el cambio de estado). */
+    private static final Map<Integer, ReservaDto> documents = new HashMap<>();
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private static ListenerRegistration registration;
+    private static int listeningHotelId;
 
-    static {
-        Reservation appClient = ReservationRepository.findById(1);
-        LocalDate t = LocalDate.now();
+    private BookingRepository() {}
 
-        bookings.add(new Booking(1, "Harold Cueva", "Doble Superior",
-                Reservation.formatShort(appClient.getCheckInDate()),
-                Reservation.formatShort(appClient.getCheckOutDate()),
-                appClient.getCheckInDate().toString(),
-                appClient.getCheckOutDate().toString(),
-                CONFIRMED, appClient.getCode(), appClient.getGuests(), "972845190", 885.00));
-        bookings.add(booking(2, "María Gutiérrez", "Suite Imperial", t.plusDays(3), t.plusDays(6), PENDING, "2 Adultos", 1593.00));
-        bookings.add(booking(3, "Luis Paredes", "Simple", t.minusDays(9), t.minusDays(6), CANCELLED, "1 Adulto", 424.80));
-        bookings.add(booking(4, "Ana Torres", "Deluxe Vista", t.plusDays(12), t.plusDays(15), CONFIRMED, "2 Adultos", 1345.20));
-        bookings.add(booking(5, "Carlos Flores", "Doble Superior", t.plusDays(21), t.plusDays(24), PENDING, "2 Adultos, 1 Niño", 885.00));
-        bookings.add(booking(6, "Jorge Mendoza", "Suite Imperial", t, t.plusDays(3), CONFIRMED, "2 Adultos", 1593.00));
-        bookings.add(booking(7, "Patricia Ramos", "Simple", t.minusDays(2), t.minusDays(1), CANCELLED, "1 Adulto", 141.60));
-        bookings.add(booking(8, "Sofía Ramírez", "Suite Imperial", t.plusDays(1), t.plusDays(4), CONFIRMED, "2 Adultos", 1593.00));
-        bookings.add(booking(9, "Diego Flores", "Deluxe Vista", t.minusDays(2), t, CONFIRMED, "1 Adulto", 896.80));
-        bookings.add(booking(10, "Valeria Quispe", "Doble Superior", t.plusDays(5), t.plusDays(8), PENDING, "2 Adultos, 2 Niños", 885.00));
-        bookings.add(booking(11, "Kenji Tanaka", "Simple", t.minusDays(15), t.minusDays(12), CANCELLED, "1 Adulto", 424.80));
-        bookings.add(booking(12, "Emma Schneider", "Suite Imperial", t.plusDays(30), t.plusDays(34), PENDING, "2 Adultos", 2124.00));
+    /** Empieza a escuchar las reservas del hotel. Idempotente para el mismo hotel. */
+    public static synchronized void listen(int hotelId) {
+        if (hotelId == 0 || (registration != null && listeningHotelId == hotelId)) return;
+        stop();
+        listeningHotelId = hotelId;
+        registration = ReservaFirestore.escucharDelHotel(hotelId, BookingRepository::apply);
     }
 
-    private static Booking booking(int id, String guest, String room, LocalDate in, LocalDate out,
-                                   String status, String guests, double total) {
-        return new Booking(id, guest, room,
-                Reservation.formatShort(in),   // fecha de display
-                Reservation.formatShort(out),
-                in.toString(),                 // ISO "yyyy-MM-dd" para el filtro por rango
-                out.toString(),
-                status,
-                String.format(java.util.Locale.US, "HG-%05d", 40000 + id * 7), guests,
-                String.format(java.util.Locale.US, "9%08d", 10000000 + id * 1111111), total);
+    public static synchronized void stop() {
+        if (registration != null) registration.remove();
+        registration = null;
+        listeningHotelId = 0;
     }
 
-    public static synchronized List<Booking> getAll() {
-        return new ArrayList<>(bookings);
-    }
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
 
-    public static synchronized Booking findById(int id) {
-        for (Booking b : bookings) {
-            if (b.getId() == id) return b;
+    static void apply(List<ReservaDto> remote) {
+        synchronized (BookingRepository.class) {
+            bookings.clear();
+            documents.clear();
+            for (ReservaDto dto : remote) {
+                Booking b = toBooking(dto);
+                if (b == null) continue;
+                bookings.add(b);
+                documents.put(b.getId(), dto);
+            }
+            // Las más próximas primero
+            bookings.sort((a, c) -> String.valueOf(a.getFechaCheckinIso()).compareTo(String.valueOf(c.getFechaCheckinIso())));
         }
-        return bookings.get(0);
+        for (Runnable listener : listeners) listener.run();
     }
 
-    /** Reservas activas (confirmadas): son las que tienen chat habilitado con el hotel. */
+    /** El id local sale del código: es estable aunque la lista se vuelva a armar con cada cambio. */
+    static int idFor(String code) {
+        int hash = code.hashCode();
+        return hash == Integer.MIN_VALUE ? 0 : Math.abs(hash);
+    }
+
+    @Nullable
+    static Booking toBooking(ReservaDto dto) {
+        if (dto.getCodigo() == null || dto.getCheckIn() == null || dto.getCheckOut() == null) return null;
+        LocalDate in = LocalDate.parse(dto.getCheckIn());
+        LocalDate out = LocalDate.parse(dto.getCheckOut());
+        String huesped = dto.getHuesped() != null && !dto.getHuesped().trim().isEmpty() ? dto.getHuesped() : "Huésped";
+        String habitacion = dto.getHabitacion() != null && !dto.getHabitacion().isEmpty()
+                ? dto.getHabitacion() : "Habitación " + dto.getHabitacionId();
+        Booking booking = new Booking(idFor(dto.getCodigo()), huesped, habitacion, in.format(DISPLAY), out.format(DISPLAY),
+                dto.getCheckIn(), dto.getCheckOut(), toAdminStatus(dto.getEstado()), dto.getCodigo(),
+                dto.getHuespedes(), dto.getTelefono() != null ? dto.getTelefono() : "", dto.getTotal());
+        booking.setRoomId(dto.getHabitacionId());
+        booking.setRoomIds(dto.idsDeHabitaciones());
+        booking.setCheckinEn(dto.getCheckinEn());
+        return booking;
+    }
+
+    /** Estado del cliente (Reservation.*) → estado que usan las pantallas del admin. */
+    static String toAdminStatus(String estado) {
+        if (Reservation.PENDING.equals(estado)) return PENDING;
+        if (Reservation.CANCELLED.equals(estado)) return CANCELLED;
+        if (Reservation.COMPLETED.equals(estado)) return COMPLETED;
+        return CONFIRMED;
+    }
+
+    static String toReservationStatus(String adminStatus) {
+        switch (adminStatus) {
+            case PENDING: return Reservation.PENDING;
+            case CANCELLED: return Reservation.CANCELLED;
+            case COMPLETED: return Reservation.COMPLETED;
+            default: return Reservation.CONFIRMED;
+        }
+    }
+
+    public static synchronized List<Booking> getAll() { return new ArrayList<>(bookings); }
+    @Nullable public static synchronized Booking findById(int id) {
+        for (Booking b : bookings) if (b.getId() == id) return b;
+        return null;
+    }
+    @Nullable public static synchronized Booking findByCode(String code) {
+        for (Booking b : bookings) if (b.getCodigo().equals(code)) return b;
+        return null;
+    }
+    /** Reservas activas (confirmadas): son las que pueden chatear con el hotel. */
     public static synchronized List<Booking> getActive() {
         List<Booking> result = new ArrayList<>();
-        for (Booking b : bookings) {
-            if (CONFIRMED.equals(b.getEstado())) result.add(b);
-        }
+        for (Booking b : bookings) if (CONFIRMED.equals(b.getEstado())) result.add(b);
         return result;
     }
 
-    public static synchronized void setStatus(int id, String status) {
-        findById(id).setEstado(status);
+    /** Registra el check-in del huésped: se ve al instante aquí y se guarda en Firestore. */
+    public static void registerCheckin(Booking booking) {
+        if (booking == null || booking.getCheckinEn() > 0) return;
+        synchronized (BookingRepository.class) {
+            booking.setCheckinEn(System.currentTimeMillis());
+        }
+        ReservaFirestore.registrarCheckin(booking.getCodigo());
+    }
+
+    /** Confirmar o cancelar desde el hotel: se ve al instante aquí y se guarda en Firestore para el cliente. */
+    public static void setStatus(int id, String status) {
+        ReservaDto dto;
+        synchronized (BookingRepository.class) {
+            Booking booking = findById(id);
+            if (booking == null) return;
+            booking.setEstado(status);
+            dto = documents.get(id);
+        }
+        if (dto != null) ReservaFirestore.cambiarEstadoDesdeHotel(dto, toReservationStatus(status));
     }
 }

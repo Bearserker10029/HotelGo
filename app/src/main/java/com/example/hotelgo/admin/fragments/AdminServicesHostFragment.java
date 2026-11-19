@@ -31,6 +31,11 @@ public class AdminServicesHostFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        com.example.hotelgo.admin.AdminUi.bindTopBar(view, "Servicios", null);
+        View back = view.findViewById(R.id.btnBack);
+        back.setVisibility(View.VISIBLE);
+        back.setOnClickListener(v -> androidx.navigation.fragment.NavHostFragment.findNavController(this).navigateUp());
+
         ViewPager2 pager = view.findViewById(R.id.pagerServices);
         pager.setAdapter(new ServicesPagerAdapter(this));
 

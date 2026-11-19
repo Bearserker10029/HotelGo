@@ -22,6 +22,8 @@ import com.example.hotelgo.data.local.DriverPreferences;
 import com.example.hotelgo.driver.DriverActivity;
 import com.example.hotelgo.driver.DriverNotifications;
 import com.example.hotelgo.driver.NewTripWorker;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
 import com.example.hotelgo.model.TaxiService;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.ViajeMapper;
@@ -113,7 +115,11 @@ public class HomeFragment extends Fragment {
         if (!isAdded()) return;
         ((ApplicationThreads) requireActivity().getApplication()).executorService.execute(() -> {
             try {
-                Response<List<ViajeDto>> myTripsRes = ApiClient.taxiApi().listarViajes(null, null).execute();
+                // taxistaId del propio taxista: sin este filtro se traían los viajes de CUALQUIER taxista y
+                // el primero que apareciera ASIGNADO/EN_CAMINO/EN_TRASLADO se mostraba como "mi viaje en curso".
+                long taxistaId = DriverPreferences.getTaxistaId(requireContext());
+                Response<List<ViajeDto>> myTripsRes = ApiClient.taxiApi()
+                        .listarViajes(null, taxistaId > 0 ? taxistaId : null).execute();
                 if (myTripsRes.isSuccessful() && myTripsRes.body() != null) {
                     for (ViajeDto dto : myTripsRes.body()) {
                         if ("ASIGNADO".equals(dto.estado)
@@ -197,6 +203,8 @@ public class HomeFragment extends Fragment {
                         if (!isAdded()) return;
                         if (response.isSuccessful() && body != null) {
                             DriverPreferences.saveActiveTrip(requireContext(), body);
+                            LogFirestore.evento(CuentaFirestore.ROL_TAXISTA, "Aceptó un viaje",
+                                    "Viaje " + viajeId + " asignado al taxista.", "Taxi");
                             DriverNotifications.cancelNewTrip(requireContext());
                             Toast.makeText(requireContext(), "Viaje asignado", Toast.LENGTH_SHORT).show();
                             openActiveTripTab();

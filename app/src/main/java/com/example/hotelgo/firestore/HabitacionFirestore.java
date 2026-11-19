@@ -20,6 +20,10 @@ public final class HabitacionFirestore {
     }
 
     public static void guardar(Room room) {
+        if (room.getHotelId() == 0) {
+            Log.w(TAG, "No se guarda " + room.getNumero() + ": aún no se conoce el hotel del admin");
+            return;
+        }
         HabitacionDto dto = new HabitacionDto();
         dto.setNumero(room.getNumero());
         dto.setTipo(room.getTipo());
@@ -28,10 +32,15 @@ public final class HabitacionFirestore {
         dto.setAdultos(room.getAdultos());
         dto.setNinos(room.getNinos());
         dto.setArea(room.getArea());
+        dto.setHotelId(room.getHotelId());
+        // Se conserva la foto: set() reemplaza el documento entero y sin esto se borraba la URL
+        dto.setImagenUrl(room.getImageUrl());
         dto.setActualizadoEn(System.currentTimeMillis());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
-                .document(room.getNumero()) // "Hab. 305": un id puede tener espacios y puntos, pero no "/"
+                // id = número, igual que la Lambda sembrar-firestore (CA-101, KW-201...). Por eso el número debe ser
+                // único en toda la colección: RoomRepository.existsAdminRoom lo valida contra todos los hoteles
+                .document(room.getNumero().replace("/", "-"))
                 .set(dto)
                 .addOnSuccessListener(unused -> Log.d(TAG, room.getNumero() + " guardada en Firestore"))
                 .addOnFailureListener(e -> Log.e(TAG, "No se pudo guardar " + room.getNumero(), e));

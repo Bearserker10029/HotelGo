@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Filtros de hoteles (Inicio y Buscar): Estrellas y Ciudad. Los maneja HotelSearchBinder -->
+<!-- Filtros de hoteles (Inicio y Buscar): Fechas, Estrellas y Ciudad. Los maneja HotelSearchBinder.
+     Las fechas van primero: con ellas solo se muestran los hoteles con habitaciones libres -->
 <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -11,9 +12,40 @@
         android:orientation="horizontal">
 
         <LinearLayout
+            android:id="@+id/chipDates"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_chip_cream"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp">
+
+            <ImageView
+                android:id="@+id/imgChipDates"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="Fechas"
+                android:src="@drawable/ic_calendar"
+                android:tint="@color/hg_gold_dark" />
+
+            <TextView
+                android:id="@+id/tvChipDates"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fechas"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/chipRating"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
+            android:layout_marginStart="10dp"
             android:background="@drawable/bg_chip_cream"
             android:clickable="true"
             android:focusable="true"
@@ -57,6 +89,66 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Ciudad"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Expandir"
+                android:src="@drawable/ic_chevron_down"
+                android:tint="@color/hg_gold_dark" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/chipSort"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_chip_cream"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp">
+
+            <TextView
+                android:id="@+id/tvChipSort"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ordenar"
+                android:textColor="@color/hg_gold_dark"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Expandir"
+                android:src="@drawable/ic_chevron_down"
+                android:tint="@color/hg_gold_dark" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/chipServices"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_chip_cream"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp">
+
+            <TextView
+                android:id="@+id/tvChipServices"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Servicios"
                 android:textColor="@color/hg_gold_dark"
                 android:textSize="13sp" />
 

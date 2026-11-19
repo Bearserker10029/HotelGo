@@ -12,4 +12,9 @@ public class SolicitarViajeRequest {
     public Double destinoLatitud;
     public Double destinoLongitud;
     public String notas;
+    public String fechaHoraProgramada;
+    public String pasajeroFotoUrl;
+    public Integer cantidadPasajeros;
+    public Integer cantidadNinos;
+    public Integer cantidadMascotas;
 }

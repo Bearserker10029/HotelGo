@@ -1,56 +1,83 @@
 package com.example.hotelgo.data;
 
+import com.example.hotelgo.firestore.ReservaDto;
+import com.example.hotelgo.firestore.ReservaFirestore;
+import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.SuperadminReservation;
 import com.example.hotelgo.superadmin.ChipFilter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import com.google.firebase.firestore.ListenerRegistration;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Reservas de todos los hoteles para el superadmin (reporte por hotel). Son las mismas de la colección
+ * "reservas" que crean los clientes y gestiona cada hotel: mismo código HG en los tres roles.
+ */
 public class SuperadminReservationRepository {
 
-    private static final List<SuperadminReservation> reservations = Arrays.asList(
-            // Kuntur Wasi Boutique (1)
-            new SuperadminReservation(1, "María García", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-4850", "15 Sep - 18 Sep 2026", "Suite Deluxe"),
-            new SuperadminReservation(1, "John Smith", "Pendiente", SuperadminReservation.STATUS_PENDING,
-                    "#RES-4848", "16 Sep - 20 Sep 2026", "Doble Superior"),
-            new SuperadminReservation(1, "Ana Torres", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
-                    "#RES-4845", "14 Sep - 15 Sep 2026", "Individual"),
-            // Casa Andina Select (2)
-            new SuperadminReservation(2, "Luis Paredes", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-5102", "20 Sep - 23 Sep 2026", "Doble Estándar"),
-            new SuperadminReservation(2, "Camila Rojas", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-5097", "18 Sep - 19 Sep 2026", "Suite Junior"),
-            // Tierra Viva Piura (4)
-            new SuperadminReservation(4, "Pedro Vargas", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
-                    "#RES-3310", "02 Sep - 05 Sep 2026", "Matrimonial"),
-            // Máncora Beach House (5)
-            new SuperadminReservation(5, "Sofía Díaz", "Pendiente", SuperadminReservation.STATUS_PENDING,
-                    "#RES-6021", "25 Sep - 28 Sep 2026", "Bungalow Vista al Mar"),
-            new SuperadminReservation(5, "Diego Ramos", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-6015", "21 Sep - 24 Sep 2026", "Bungalow Familiar"),
-            // Casa Andina Select (2), más reservas
-            new SuperadminReservation(2, "Julia Medina", "Pendiente", SuperadminReservation.STATUS_PENDING,
-                    "#RES-5110", "28 Sep - 30 Sep 2026", "Doble Estándar"),
-            // Libertador Lago Titicaca (7)
-            new SuperadminReservation(7, "Andrés Salazar", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-7204", "19 Sep - 22 Sep 2026", "Suite Lago"),
-            new SuperadminReservation(7, "Elena Bravo", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-7199", "17 Sep - 20 Sep 2026", "Doble Superior"),
-            new SuperadminReservation(7, "Tomás Aguilar", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
-                    "#RES-7188", "10 Sep - 12 Sep 2026", "Simple"),
-            // Paracas Bay Resort (8)
-            new SuperadminReservation(8, "Renata Cruz", "Pendiente", SuperadminReservation.STATUS_PENDING,
-                    "#RES-8033", "30 Sep - 03 Oct 2026", "Bungalow Playa"),
-            new SuperadminReservation(8, "Hugo Palomino", "Confirmada", SuperadminReservation.STATUS_CONFIRMED,
-                    "#RES-8027", "22 Sep - 25 Sep 2026", "Suite Bahía"),
-            // Inkaterra Selva (9)
-            new SuperadminReservation(9, "Mónica Ledesma", "Cancelada", SuperadminReservation.STATUS_CANCELLED,
-                    "#RES-9011", "05 Sep - 08 Sep 2026", "Cabaña Selva")
-    );
+    private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM", new Locale("es", "PE"));
+    private static final List<SuperadminReservation> reservations = new ArrayList<>();
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private static ListenerRegistration registration;
 
-    public static List<SuperadminReservation> getReservations() {
-        return reservations;
+    /** Empieza a escuchar todas las reservas (idempotente). */
+    public static synchronized void listen() {
+        if (registration != null) return;
+        registration = ReservaFirestore.escucharTodas(SuperadminReservationRepository::apply);
+    }
+
+    public static synchronized void stop() {
+        if (registration != null) registration.remove();
+        registration = null;
+    }
+
+    public static void addListener(Runnable listener) { listeners.add(listener); }
+    public static void removeListener(Runnable listener) { listeners.remove(listener); }
+
+    static void apply(List<ReservaDto> remote) {
+        synchronized (SuperadminReservationRepository.class) {
+            reservations.clear();
+            for (ReservaDto dto : remote) {
+                SuperadminReservation r = toReservation(dto);
+                if (r != null) reservations.add(r);
+            }
+        }
+        for (Runnable listener : listeners) listener.run();
+    }
+
+    static SuperadminReservation toReservation(ReservaDto dto) {
+        if (dto.getCodigo() == null || dto.getCheckIn() == null || dto.getCheckOut() == null) return null;
+        String fechas = LocalDate.parse(dto.getCheckIn()).format(DISPLAY) + " - "
+                + LocalDate.parse(dto.getCheckOut()).format(DISPLAY);
+        String huesped = dto.getHuesped() != null && !dto.getHuesped().trim().isEmpty() ? dto.getHuesped() : "Huésped";
+        String habitacion = dto.getHabitacion() != null && !dto.getHabitacion().isEmpty()
+                ? dto.getHabitacion() : "Habitación " + dto.getHabitacionId();
+        String code;
+        String label;
+        if (Reservation.CANCELLED.equals(dto.getEstado())) {
+            code = SuperadminReservation.STATUS_CANCELLED;
+            label = "Cancelada";
+        } else if (Reservation.PENDING.equals(dto.getEstado())) {
+            code = SuperadminReservation.STATUS_PENDING;
+            label = "Pendiente";
+        } else if (Reservation.COMPLETED.equals(dto.getEstado())) {
+            // Con checkout hecho sigue siendo una reserva concretada: cuenta como confirmada en los filtros
+            code = SuperadminReservation.STATUS_CONFIRMED;
+            label = "Completada";
+        } else {
+            code = SuperadminReservation.STATUS_CONFIRMED;
+            label = "Confirmada";
+        }
+        return new SuperadminReservation(dto.getHotelId(), huesped, label, code, dto.getCodigo(), fechas, habitacion);
+    }
+
+    public static synchronized List<SuperadminReservation> getReservations() {
+        return new ArrayList<>(reservations);
     }
 
     /**
@@ -70,7 +97,7 @@ public class SuperadminReservationRepository {
     }
 
     /** Reservas de un hotel en particular (detalle del hotel). */
-    public static List<SuperadminReservation> getByHotel(int hotelId) {
+    public static synchronized List<SuperadminReservation> getByHotel(int hotelId) {
         List<SuperadminReservation> result = new ArrayList<>();
         for (SuperadminReservation r : reservations) {
             if (r.getHotelId() == hotelId) result.add(r);

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph_client"
     app:startDestination="@id/loginFragment">
 
@@ -293,6 +294,14 @@
             android:name="role"
             android:defaultValue="cliente"
             app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/supportInfoFragment"
+        android:name="com.example.hotelgo.common.SupportInfoFragment"
+        android:label="Información"
+        tools:layout="@layout/common_support_info">
+        <argument android:name="section" app:argType="string" />
     </fragment>
 
 </navigation>

@@ -1,25 +1,23 @@
 package com.example.hotelgo.model;
 
-/** Foto del hotel o sus instalaciones: un recurso de ejemplo o una imagen elegida por el admin. */
+/** Foto del hotel o sus instalaciones, persistida en Firestore (colección "fotos_hotel") por hotelId. */
 public class HotelPhoto {
-    private final int resId;
+    private final int id;
     private final String uri;
     private final String caption;
 
-    public HotelPhoto(int resId, String caption) {
-        this.resId = resId;
-        this.uri = null;
-        this.caption = caption;
+    /** Nueva, todavía sin id de Firestore (se le asigna uno al guardarla). */
+    public HotelPhoto(String uri, String caption) {
+        this(0, uri, caption);
     }
 
-    public HotelPhoto(String uri, String caption) {
-        this.resId = 0;
+    public HotelPhoto(int id, String uri, String caption) {
+        this.id = id;
         this.uri = uri;
         this.caption = caption;
     }
 
-    public boolean isLocal() { return uri != null; }
-    public int getResId() { return resId; }
+    public int getId() { return id; }
     public String getUri() { return uri; }
     public String getCaption() { return caption; }
 }

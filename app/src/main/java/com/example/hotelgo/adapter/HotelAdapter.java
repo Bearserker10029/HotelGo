@@ -10,6 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.util.ImageLoader;
+import com.example.hotelgo.client.fragments.HotelDetailFragment;
+import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Hotel;
 
 import java.util.ArrayList;
@@ -32,6 +35,13 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         this.listener = listener;
     }
 
+    private OnHotelClickListener longClick;
+
+    /** Acción opcional al mantener presionado un hotel (p. ej. quitarlo de favoritos). */
+    public void setOnHotelLongClick(OnHotelClickListener listener) {
+        this.longClick = listener;
+    }
+
     /** Reemplaza la lista mostrada (buscador y filtros). */
     public void setItems(List<Hotel> nuevos) {
         hotels.clear();
@@ -51,13 +61,16 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         Hotel hotel = hotels.get(position);
         holder.name.setText(hotel.getName());
         holder.rating.setText(String.format(Locale.US, "%.1f", hotel.getRating()));
-        holder.image.setImageResource(hotel.getImageRes());
-        
-        if (holder.address != null) {
-            holder.address.setText(hotel.getAddress());
+        ImageLoader.show(holder.image, hotel.getImageUrl(), ImageLoader.MAX_PX_GRANDE);
+        if (holder.address != null) holder.address.setText(hotel.getAddress());
+        if (holder.priceRange != null) {
+            holder.priceRange.setText(HotelDetailFragment.priceRange(RoomRepository.getRooms(hotel.getId())));
         }
-        
         holder.itemView.setOnClickListener(v -> listener.onHotelClick(hotel));
+        holder.itemView.setOnLongClickListener(longClick == null ? null : v -> {
+            longClick.onHotelClick(hotel);
+            return true;
+        });
     }
 
     @Override
@@ -70,6 +83,7 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
         TextView name;
         TextView rating;
         TextView address;
+        TextView priceRange;
 
         HotelViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -77,6 +91,7 @@ public class HotelAdapter extends RecyclerView.Adapter<HotelAdapter.HotelViewHol
             name = itemView.findViewById(R.id.tvHotelName);
             rating = itemView.findViewById(R.id.tvRating);
             address = itemView.findViewById(R.id.tvHotelAddress);
+            priceRange = itemView.findViewById(R.id.tvHotelPriceRange);
         }
     }
 }
