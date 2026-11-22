@@ -184,6 +184,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/layoutAuthSeparador"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -251,8 +252,7 @@
                 android:text="¿No tienes cuenta? Crear cuenta"
                 android:textColor="@color/hg_gold_dark"
                 android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:textStyle="bold" />        </LinearLayout>
     </ScrollView>
 
     <!-- Primer ingreso: ¿cómo usará HotelGo? -->

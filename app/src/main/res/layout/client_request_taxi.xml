@@ -236,10 +236,11 @@
                         android:textSize="11sp" />
 
                     <TextView
+                        android:id="@+id/tvPickupTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Ahora, en recepción"
+                        android:text="En recepción, a la hora que elijas"
                         android:textColor="@color/hg_ink"
                         android:textSize="15sp"
                         android:textStyle="bold" />

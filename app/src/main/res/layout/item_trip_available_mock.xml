@@ -15,16 +15,21 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Ancho limitado hasta el precio: un nombre largo ya no se encima con "Según hotel" -->
     <TextView
         android:id="@+id/tvPassengerName"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         tools:text="Rodrigo Huamán"
         android:textColor="@color/hg_ink"
         android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintStart_toEndOf="@id/ivAvatar"
+        app:layout_constraintEnd_toStartOf="@id/tvPrice"
         app:layout_constraintTop_toTopOf="@id/ivAvatar" />
 
     <TextView

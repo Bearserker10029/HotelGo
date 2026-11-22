@@ -27,6 +27,8 @@ import com.example.hotelgo.firestore.UsuarioFirestore;
 import com.example.hotelgo.model.UserProfile;
 import com.example.hotelgo.network.ApiClient;
 import com.example.hotelgo.network.dto.FirebaseLoginResponse;
+import com.example.hotelgo.network.dto.LoginRequest;
+import com.example.hotelgo.network.dto.LoginResponse;
 import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.superadmin.SuperadminActivity;
 import com.firebase.ui.auth.AuthUI;
@@ -60,6 +62,9 @@ import retrofit2.Response;
 public class LoginActivity extends AppCompatActivity {
 
     private static final String TAG = "msg-test";
+
+    /** Máximo que se espera a la web de taxistas al iniciar sesión antes de seguir por Firebase. */
+    private static final long TOPE_WEB_TAXISTAS_SEGUNDOS = 8;
 
     /**
      * TEMPORAL: true desactiva Firebase Auth y muestra una pantalla para entrar directo a cada rol.
@@ -200,31 +205,108 @@ public class LoginActivity extends AppCompatActivity {
             mostrarErrorAuth("Escribe tu contraseña.");
         } else if (modoRegistro && PasswordPolicy.validar(clave, correo) != null) {
             mostrarErrorAuth("Contraseña: " + PasswordPolicy.validar(clave, correo));
+        } else if (modoRegistro) {
+            mostrarErrorAuth(null);
+            mostrarEspera("Creando tu cuenta…");
+            FirebaseAuth auth = FirebaseAuth.getInstance();
+            auth.createUserWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
+                if (!task.isSuccessful() || auth.getCurrentUser() == null) {
+                    falloAuth(task.getException());
+                    return;
+                }
+                FirebaseUser nuevo = auth.getCurrentUser();
+                nuevo.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                                .setDisplayName(nombre).build())
+                        .addOnCompleteListener(t -> verificarCorreo(nuevo));
+            });
         } else {
             mostrarErrorAuth(null);
-            mostrarEspera(modoRegistro ? "Creando tu cuenta…" : "Iniciando sesión…");
-            FirebaseAuth auth = FirebaseAuth.getInstance();
-            if (modoRegistro) {
-                auth.createUserWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
-                    if (!task.isSuccessful() || auth.getCurrentUser() == null) {
-                        falloAuth(task.getException());
-                        return;
-                    }
-                    FirebaseUser nuevo = auth.getCurrentUser();
-                    nuevo.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder()
-                                    .setDisplayName(nombre).build())
-                            .addOnCompleteListener(t -> verificarCorreo(nuevo));
-                });
-            } else {
-                auth.signInWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
-                    if (!task.isSuccessful() || auth.getCurrentUser() == null) {
-                        falloAuth(task.getException());
-                    } else {
-                        verificarCorreo(auth.getCurrentUser());
-                    }
-                });
-            }
+            mostrarEspera("Iniciando sesión…");
+            iniciarSesion(correo, clave);
         }
+    }
+
+    /**
+     * Un solo inicio de sesión para todos. Primero se pregunta a la web de taxistas (POST /api/auth/login): si el
+     * correo y la contraseña son de un conductor, el servidor devuelve un Custom Token de Firebase y se entra como
+     * conductor. En cualquier otro caso (no es conductor, no hay conexión con la web, etc.) se entra por Firebase
+     * con correo y contraseña, como huésped, administrador o superadministrador.
+     */
+    private void iniciarSesion(String correo, String clave) {
+        authExecutor.execute(() -> {
+            LoginResponse conductor = null;
+            int code = 0;
+            try {
+                retrofit2.Call<LoginResponse> llamada =
+                        ApiClient.taxiApi().loginConContrasena(new LoginRequest(correo, clave));
+                // Tope corto para TODA la llamada: si la web de taxistas está caída o no responde, el inicio de
+                // sesión sigue por Firebase en pocos segundos (huéspedes y administradores no dependen de ella)
+                llamada.timeout().timeout(TOPE_WEB_TAXISTAS_SEGUNDOS, java.util.concurrent.TimeUnit.SECONDS);
+                Response<LoginResponse> response = llamada.execute();
+                code = response.code();
+                conductor = response.body();
+            } catch (IOException e) {
+                Log.w(TAG, "Sin respuesta de la web de taxistas, se prueba con Firebase: " + e.getMessage());
+            }
+            final int codigo = code;
+            final LoginResponse cuerpo = conductor;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                resolverInicioDeSesion(correo, clave, codigo, cuerpo);
+            });
+        });
+    }
+
+    private void resolverInicioDeSesion(String correo, String clave, int code, LoginResponse body) {
+        if (code == 403) {
+            // El servidor solo lo revela a quien conoce la contraseña
+            falloConductor("Tu cuenta de conductor está deshabilitada. Comunícate con la administración.");
+        } else if (code >= 200 && code < 300 && body != null && "TAXISTA".equalsIgnoreCase(body.rol)) {
+            if ("PENDIENTE".equalsIgnoreCase(body.estado)) {
+                falloConductor("Tu cuenta está pendiente de aprobación por el Superadministrador.");
+            } else if ("DESHABILITADO".equalsIgnoreCase(body.estado) || !body.habilitado) {
+                falloConductor("Tu cuenta de conductor está deshabilitada. Comunícate con la administración.");
+            } else if (body.firebaseToken == null || body.firebaseToken.isEmpty()) {
+                // El servidor no firma Custom Tokens (sin clave de Firebase Admin): el registro web ya creó la
+                // cuenta de Firebase del conductor con esta misma contraseña, así que entra por Firebase normal
+                iniciarConFirebase(correo, clave);
+            } else {
+                canjearCustomToken(body);
+            }
+        } else {
+            // No es conductor (401, otro rol, sin conexión...): inicio de sesión normal con Firebase
+            iniciarConFirebase(correo, clave);
+        }
+    }
+
+    private void iniciarConFirebase(String correo, String clave) {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        auth.signInWithEmailAndPassword(correo, clave).addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || auth.getCurrentUser() == null) {
+                falloAuth(task.getException());
+            } else {
+                verificarCorreo(auth.getCurrentUser());
+            }
+        });
+    }
+
+    private void canjearCustomToken(LoginResponse body) {
+        mostrarEspera("Abriendo tu sesión…");
+        FirebaseAuth.getInstance().signInWithCustomToken(body.firebaseToken).addOnCompleteListener(task -> {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            if (!task.isSuccessful() || user == null) {
+                Log.e(TAG, "signInWithCustomToken falló", task.getException());
+                falloConductor("No se pudo abrir tu sesión de Firebase. Inténtalo de nuevo.");
+            } else {
+                Log.d(TAG, "Sesión de Firebase por Custom Token, uid: " + user.getUid());
+                validarTaxista(user, true);
+            }
+        });
+    }
+
+    private void falloConductor(String mensaje) {
+        lanzarLogin();
+        mostrarErrorAuth(mensaje);
     }
 
     private void recuperarClave() {
@@ -365,6 +447,10 @@ public class LoginActivity extends AppCompatActivity {
      */
     private void ascenderSiCorresponde(FirebaseUser user, CuentaDto cuenta) {
         String correo = user.getEmail() != null ? user.getEmail().toLowerCase() : "";
+        if (correo.isEmpty()) {
+            abrirRol(cuenta.getRol()); // sesión por Custom Token (conductor): no tiene correo que ascender
+            return;
+        }
         if (SUPERADMINS.contains(correo)) {
             ascender(user, CuentaFirestore.ROL_SUPERADMIN, 0, cuenta);
             return;
@@ -400,6 +486,11 @@ public class LoginActivity extends AppCompatActivity {
     private void primerIngreso(FirebaseUser user) {
         String correo = user.getEmail() != null ? user.getEmail().toLowerCase() : "";
 
+        if (correo.isEmpty()) {
+            // Sesión por Custom Token (solo la usan los conductores) cuya cuenta de Firestore aún no existe
+            validarTaxista(user, true);
+            return;
+        }
         if (SUPERADMINS.contains(correo)) {
             registrar(user, CuentaFirestore.ROL_SUPERADMIN, 0);
             return;
@@ -409,7 +500,7 @@ public class LoginActivity extends AppCompatActivity {
             @Override
             public void onResultado(UsuarioDto admin) {
                 if (admin == null) {
-                    elegirRol(user);
+                    elegirRolOTaxista(user);
                 } else if (!admin.isActivo()) {
                     rechazar("Tu cuenta de administrador está suspendida. Comunícate con el superadministrador.");
                 } else {
@@ -422,6 +513,35 @@ public class LoginActivity extends AppCompatActivity {
             public void onError(Exception e) {
                 errorDeRed(e);
             }
+        });
+    }
+
+    /**
+     * Primer ingreso de una cuenta sin rol: si la web de taxistas ya la reconoce como conductor registrado
+     * (POST /api/auth/firebase responde 200), entra directo como conductor sin preguntar. Si no es conductor
+     * (404) o la web no responde, se le pregunta como siempre: huésped o taxista.
+     */
+    private void elegirRolOTaxista(FirebaseUser user) {
+        mostrarEspera("Verificando tu cuenta…");
+        authExecutor.execute(() -> {
+            int code;
+            try {
+                retrofit2.Call<FirebaseLoginResponse> consulta = ApiClient.taxiApi().loginFirebase();
+                consulta.timeout().timeout(TOPE_WEB_TAXISTAS_SEGUNDOS, java.util.concurrent.TimeUnit.SECONDS);
+                code = consulta.execute().code();
+            } catch (IOException e) {
+                Log.w(TAG, "No se pudo consultar si la cuenta es de un conductor: " + e.getMessage());
+                code = -1;
+            }
+            final boolean esConductor = code >= 200 && code < 300;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (esConductor) {
+                    validarTaxista(user, true);
+                } else {
+                    elegirRol(user);
+                }
+            });
         });
     }
 
@@ -490,8 +610,13 @@ public class LoginActivity extends AppCompatActivity {
 
                     if (crearCuentaEnFirestore && user != null) {
                         CuentaDto cuenta = new CuentaDto();
-                        cuenta.setCorreo(user.getEmail() != null ? user.getEmail().toLowerCase() : "");
-                        cuenta.setNombre(user.getDisplayName());
+                        // Con Custom Token el usuario de Firebase no tiene correo ni nombre: salen de la respuesta
+                        String correoCuenta = user.getEmail() != null ? user.getEmail() : body.correo;
+                        cuenta.setCorreo(correoCuenta != null ? correoCuenta.toLowerCase() : "");
+                        String nombreCuenta = user.getDisplayName() != null ? user.getDisplayName()
+                                : ((body.nombres != null ? body.nombres : "") + " "
+                                + (body.apellidos != null ? body.apellidos : "")).trim();
+                        cuenta.setNombre(nombreCuenta);
                         cuenta.setRol(CuentaFirestore.ROL_TAXISTA);
                         cuenta.setUsuarioId(body.taxistaId != null ? body.taxistaId.intValue() : 0);
                         CuentaFirestore.crear(user.getUid(), cuenta, () -> {},

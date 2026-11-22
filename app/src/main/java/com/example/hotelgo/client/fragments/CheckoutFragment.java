@@ -106,9 +106,23 @@ public class CheckoutFragment extends Fragment {
         List<PaymentMethod> cards = PaymentRepository.getMethods();
         final double nightlyTotal = RoomRepository.nightlyTotal(reservation.getHotelId(), reservation.getRoomIds());
         final String roomLabel = RoomRepository.labelFor(reservation.getHotelId(), reservation.getRoomIds());
-        if (hotel == null || room == null || cards.isEmpty()) {
-            Toast.makeText(requireContext(), "Faltan datos de la reserva o del método de pago", Toast.LENGTH_LONG).show();
+        if (hotel == null || room == null) {
+            Toast.makeText(requireContext(), "Faltan datos de la reserva", Toast.LENGTH_LONG).show();
             Navigation.findNavController(view).navigateUp(); return;
+        }
+        if (cards.isEmpty()) {
+            // Sin tarjeta no hay con qué cobrar el checkout: se explica y se deja agregar una aquí mismo,
+            // en vez de devolver al usuario con un aviso que desaparece
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Necesitas una tarjeta")
+                    .setMessage("El hotel cobra el checkout a tu tarjeta. Agrega una para continuar.")
+                    .setCancelable(false)
+                    .setPositiveButton("Agregar tarjeta", (d, w) ->
+                            com.example.hotelgo.client.AddCardDialog.show(requireContext(),
+                                    method -> onViewCreated(view, savedInstanceState)))
+                    .setNegativeButton("Cancelar", (d, w) -> Navigation.findNavController(view).navigateUp())
+                    .show();
+            return;
         }
 
         ImageView photo = view.findViewById(R.id.imgCheckoutHotel);

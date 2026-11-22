@@ -311,6 +311,18 @@ public final class ReservationRepository {
                         local.setCheckinEn(dto.getCheckinEn());
                         changed = true;
                     }
+                    // Fechas: antes solo se sincronizaban el estado y el check-in, así que un cambio de fechas hecho
+                    // en Firestore no llegaba nunca a la reserva ya guardada en este celular
+                    try {
+                        LocalDate nuevoIn = LocalDate.parse(dto.getCheckIn());
+                        LocalDate nuevoOut = LocalDate.parse(dto.getCheckOut());
+                        if (!nuevoIn.equals(local.getCheckInDate()) || !nuevoOut.equals(local.getCheckOutDate())) {
+                            local.setDates(nuevoIn, nuevoOut);
+                            changed = true;
+                        }
+                    } catch (java.time.format.DateTimeParseException ignored) {
+                        // fecha ilegible en Firestore: se conservan las locales
+                    }
                 }
             }
             // "remote" es el conjunto COMPLETO de reservas del cliente autenticado (ReservaFirestore.escucharDelCliente

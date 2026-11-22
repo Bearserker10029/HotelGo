@@ -95,6 +95,11 @@ public class Reservation {
     public void setStatus(String status) { this.status = status; }
     public LocalDate getCheckInDate() { return checkIn; }
     public LocalDate getCheckOutDate() { return checkOut; }
+    /** El hotel (Firestore, fuente de verdad) puede cambiar las fechas de una reserva ya creada. */
+    public void setDates(LocalDate checkIn, LocalDate checkOut) {
+        this.checkIn = checkIn;
+        this.checkOut = checkOut;
+    }
     public String getCheckIn() { return formatLong(checkIn); }
     public String getCheckOut() { return formatLong(checkOut); }
     public String getCode() { return code; }

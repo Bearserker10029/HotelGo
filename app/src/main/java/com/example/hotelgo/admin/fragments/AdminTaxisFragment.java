@@ -75,17 +75,15 @@ public class AdminTaxisFragment extends Fragment {
             mostrar(new ArrayList<>(), "Aún no tienes un hotel asignado.");
             return;
         }
-        String hotelName = hotel.getName();
         executor.execute(() -> {
             List<TaxiService> servicios = new ArrayList<>();
             String error = null;
             try {
                 Response<List<ViajeDto>> r = ApiClient.taxiApi().listarViajes(null, null).execute();
                 if (r.isSuccessful() && r.body() != null) {
+                    // La API reconoce al administrador (ID token + Firestore) y ya devuelve solo los de su hotel
                     for (ViajeDto dto : r.body()) {
-                        if (dto.hotelNombre != null && dto.hotelNombre.trim().equalsIgnoreCase(hotelName.trim())) {
-                            servicios.add(ViajeMapper.desdeDto(dto));
-                        }
+                        servicios.add(ViajeMapper.desdeDto(dto));
                     }
                 } else {
                     error = "El servicio de taxis respondió con error (HTTP " + r.code() + "). Inténtalo más tarde.";
