@@ -12,10 +12,18 @@
         tools:layout="@layout/admin_dashboard_host" >
         <action
             android:id="@+id/action_adminDashboardFragment_to_adminProfileFragment"
-            app:destination="@id/adminProfileFragment" />
+            app:destination="@id/adminProfileFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_adminDashboardFragment_to_adminCheckoutChargeFragment"
-            app:destination="@id/adminCheckoutChargeFragment" />
+            app:destination="@id/adminCheckoutChargeFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -25,7 +33,11 @@
         tools:layout="@layout/admin_profile" >
         <action
             android:id="@+id/action_adminProfileFragment_to_adminHotelFragment"
-            app:destination="@id/adminHotelFragment" />
+            app:destination="@id/adminHotelFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -35,11 +47,19 @@
         tools:layout="@layout/admin_bookings" >
         <action
             android:id="@+id/action_adminBookingsFragment_to_adminReservationDetailFragment"
-            app:destination="@id/adminReservationDetailFragment" />
+            app:destination="@id/adminReservationDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <!-- NUEVO: el FAB de "checkout pendiente" va directo a la pantalla de cobro -->
         <action
             android:id="@+id/action_adminBookingsFragment_to_adminCheckoutChargeFragment"
-            app:destination="@id/adminCheckoutChargeFragment" />
+            app:destination="@id/adminCheckoutChargeFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -52,7 +72,11 @@
             app:argType="integer" />
         <action
             android:id="@+id/action_adminReservationDetailFragment_to_adminChatFragment"
-            app:destination="@id/adminChatFragment" />
+            app:destination="@id/adminChatFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -62,7 +86,11 @@
         tools:layout="@layout/admin_reception_host" >
         <action
             android:id="@+id/action_adminCheckinFragment_to_adminCheckoutChargeFragment"
-            app:destination="@id/adminCheckoutChargeFragment" />
+            app:destination="@id/adminCheckoutChargeFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -78,10 +106,18 @@
         tools:layout="@layout/admin_rooms" >
         <action
             android:id="@+id/action_adminRoomsFragment_to_adminRoomFormFragment"
-            app:destination="@id/adminRoomFormFragment" />
+            app:destination="@id/adminRoomFormFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_adminRoomsFragment_to_adminRoomDetailFragment"
-            app:destination="@id/adminRoomDetailFragment" />
+            app:destination="@id/adminRoomDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -113,16 +149,32 @@
         tools:layout="@layout/admin_hotel_host" >
         <action
             android:id="@+id/action_adminHotelFragment_to_adminServicesFragment"
-            app:destination="@id/adminServicesHostFragment" />
+            app:destination="@id/adminServicesHostFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_adminHotelFragment_to_adminServicesReportFragment"
-            app:destination="@id/adminServicesHostFragment" />
+            app:destination="@id/adminServicesHostFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_adminHotelFragment_to_adminTaxisFragment"
-            app:destination="@id/adminTaxisFragment" />
+            app:destination="@id/adminTaxisFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_adminHotelFragment_to_adminConversationsFragment"
-            app:destination="@id/adminConversationsFragment" />
+            app:destination="@id/adminConversationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -150,7 +202,11 @@
         tools:layout="@layout/admin_list_screen" >
         <action
             android:id="@+id/action_adminConversationsFragment_to_adminChatFragment"
-            app:destination="@id/adminChatFragment" />
+            app:destination="@id/adminChatFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <!-- Mismo chat que usa el cliente, visto desde el hotel -->

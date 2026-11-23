@@ -39,6 +39,17 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/btnDeletePayment"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Eliminar tarjeta"
+        android:padding="10dp"
+        android:src="@drawable/ic_close"
+        android:visibility="gone"
+        app:tint="@color/hg_red" />
+
     <RadioButton
         android:id="@+id/rbPayment"
         android:layout_width="wrap_content"

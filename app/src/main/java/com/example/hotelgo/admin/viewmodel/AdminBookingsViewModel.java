@@ -119,16 +119,17 @@ public class AdminBookingsViewModel extends AndroidViewModel {
         if (base == null) return;
 
         String est = estado.getValue() == null ? "all" : estado.getValue();
-        String q = query.getValue() == null ? "" : query.getValue().toLowerCase(Locale.ROOT);
+        String q = query.getValue() == null ? "" : query.getValue().trim().toLowerCase(Locale.ROOT);
         String ini = fechaInicio.getValue();
         String fin = fechaFin.getValue();
 
         List<Booking> resultado = new ArrayList<>();
         for (Booking b : base) {
-            boolean pasaEstado = est.equals("all") || b.getEstado().equals(est);
+            boolean pasaEstado = est.equals("all") || est.equals(b.getEstado());
             boolean pasaQuery = q.isEmpty()
-                    || b.getHuesped().toLowerCase(Locale.ROOT).contains(q)
-                    || b.getHabitacion().toLowerCase(Locale.ROOT).contains(q);
+                    || contiene(b.getHuesped(), q)
+                    || contiene(b.getHabitacion(), q)
+                    || contiene(b.getCodigo(), q);
 
             // Solapamiento con el rango [ini, fin]; si la reserva no tiene ISO, no pasa el filtro
             boolean pasaFecha = ini == null || fin == null;
@@ -143,6 +144,10 @@ public class AdminBookingsViewModel extends AndroidViewModel {
             if (pasaEstado && pasaQuery && pasaFecha) resultado.add(b);
         }
         visibles.setValue(resultado);
+    }
+
+    private static boolean contiene(String valor, String query) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(query);
     }
 
     /**

@@ -14,7 +14,11 @@
 
         <action
             android:id="@+id/action_logs_to_logDetails"
-            app:destination="@id/superadminLogDetailsFragment" />
+            app:destination="@id/superadminLogDetailsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -25,11 +29,19 @@
 
         <action
             android:id="@+id/action_hotels_to_addHotel"
-            app:destination="@id/superadminAddHotelFragment" />
+            app:destination="@id/superadminAddHotelFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
 
         <action
             android:id="@+id/action_hotels_to_hotelDetails"
-            app:destination="@id/superadminHotelDetailsFragment" />
+            app:destination="@id/superadminHotelDetailsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -40,11 +52,19 @@
 
         <action
             android:id="@+id/action_users_to_userDetails"
-            app:destination="@id/superadminUserDetailsFragment" />
+            app:destination="@id/superadminUserDetailsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
 
         <action
             android:id="@+id/action_users_to_adminForm"
-            app:destination="@id/superadminAdminFormFragment" />
+            app:destination="@id/superadminAdminFormFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -61,7 +81,11 @@
 
         <action
             android:id="@+id/action_hotelDetails_to_editHotel"
-            app:destination="@id/superadminEditHotelFragment" />
+            app:destination="@id/superadminEditHotelFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -78,7 +102,11 @@
 
         <action
             android:id="@+id/action_userDetails_to_adminForm"
-            app:destination="@id/superadminAdminFormFragment" />
+            app:destination="@id/superadminAdminFormFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment

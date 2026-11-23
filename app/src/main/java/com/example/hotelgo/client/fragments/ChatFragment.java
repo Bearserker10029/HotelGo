@@ -181,9 +181,26 @@ public class ChatFragment extends Fragment {
     private void actualizarDisponibilidad() {
         if (etMessage == null || btnSend == null || !isAdded()) return;
         boolean abierto = chatAbierto();
+        boolean soloLectura = !isHotel && !abierto;
         etMessage.setEnabled(abierto);
         btnSend.setEnabled(abierto);
         etMessage.setHint(abierto ? "Escribe un mensaje…" : "Esta conversación ya no está disponible");
+
+        if (soloLectura) {
+            etMessage.setVisibility(View.GONE);
+            btnSend.setVisibility(View.GONE);
+            if (getView() != null) {
+                getView().findViewById(R.id.scrollQuickReplies).setVisibility(View.GONE);
+                getView().findViewById(R.id.btnAttach).setVisibility(View.GONE);
+            }
+            banner.setVisibility(View.VISIBLE);
+            tvBannerText.setText("La reserva finalizó. Esta conversación es de solo lectura.");
+            tvBannerAction.setVisibility(View.GONE);
+        } else {
+            etMessage.setVisibility(View.VISIBLE);
+            btnSend.setVisibility(View.VISIBLE);
+            if (!isHotel && banner != null) banner.setVisibility(View.GONE);
+        }
         if (tvSubtitle != null && !abierto) {
             tvSubtitle.setText("Reserva " + code + " • conversación cerrada");
         }
@@ -305,6 +322,13 @@ public class ChatFragment extends Fragment {
     /** Quién atiende ahora: lo muestra el subtítulo y el aviso bajo la barra superior. */
     private void showStatus(ChatDto chat) {
         if (banner == null) return;
+        if (!isHotel && !chatAbierto()) {
+            banner.setVisibility(View.VISIBLE);
+            tvBannerText.setText("La reserva finalizó. Esta conversación es de solo lectura.");
+            tvBannerAction.setVisibility(View.GONE);
+            tvSubtitle.setText("Reserva " + code + " • conversación cerrada");
+            return;
+        }
         boolean humano = ChatDto.ESTADO_HUMANO.equals(chat.getEstado());
         if (isHotel) {
             banner.setVisibility(humano ? View.VISIBLE : View.GONE);

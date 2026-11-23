@@ -133,4 +133,19 @@ public final class ChatFirestore {
                     }
                 });
     }
+
+    /** Escucha todas las conversaciones del cliente autenticado, incluidas las de reservas terminadas. */
+    public static ListenerRegistration escucharChatsDelCliente(String uid, OnEstado onEstado) {
+        return FirebaseFirestore.getInstance().collection(COLECCION).whereEqualTo("clienteUid", uid)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        Log.w(TAG, "Listen de chats del cliente falló", error);
+                        return;
+                    }
+                    if (snapshot == null) return;
+                    for (QueryDocumentSnapshot doc : snapshot) {
+                        onEstado.onEstado(doc.getId(), doc.toObject(ChatDto.class));
+                    }
+                });
+    }
 }

@@ -53,7 +53,7 @@ import java.util.Set;
 /**
  * Host Activity for the Cliente role: a single NavHostFragment driven by
  * nav_graph_client.xml, plus a BottomNavigationView that is only shown on
- * the four tab-root destinations (Home, Buscar, Reservas, Perfil).
+ * the four tab-root destinations (Home, Chat, Reservas, Perfil).
  */
 
 public class ClientActivity extends AppCompatActivity {
@@ -74,7 +74,7 @@ public class ClientActivity extends AppCompatActivity {
 
     static {
         TAB_ROOT_DESTINATIONS.add(R.id.homeFragment);
-        TAB_ROOT_DESTINATIONS.add(R.id.searchFragment);
+        TAB_ROOT_DESTINATIONS.add(R.id.clientChatsFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.reservationsFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.profileFragment);
     }

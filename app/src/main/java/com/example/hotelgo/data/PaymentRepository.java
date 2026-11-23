@@ -56,9 +56,11 @@ public final class PaymentRepository {
         return "Tarjeta";
     }
 
-    public static synchronized void remove(PaymentMethod method) {
-        methods.remove(method);
-        persist();
+    public static synchronized boolean remove(PaymentMethod method) {
+        if (method == null || methods.size() <= 1) return false;
+        boolean removed = methods.remove(method);
+        if (removed) persist();
+        return removed;
     }
 
     private static void persist() {

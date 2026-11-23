@@ -85,8 +85,21 @@ public class SuperadminAddHotelFragment extends Fragment {
                 return;
             }
 
+            if (hotelName.length() < 3) {
+                etHotelName.setError("El nombre debe tener al menos 3 caracteres");
+                etHotelName.requestFocus();
+                return;
+            }
+
+            if (SuperadminHotelRepository.nombreExiste(hotelName, -1)) {
+                etHotelName.setError("Ya existe un hotel con ese nombre");
+                etHotelName.requestFocus();
+                return;
+            }
+
             if (adminSeleccionado == null) {
                 Toast.makeText(requireContext(), "Debes seleccionar un administrador para el hotel", Toast.LENGTH_SHORT).show();
+                btnSelectAdmin.requestFocus();
                 return;
             }
 
@@ -112,6 +125,12 @@ public class SuperadminAddHotelFragment extends Fragment {
 
             v.setEnabled(false); // evita registrar el mismo hotel dos veces con un doble toque
             Toast.makeText(requireContext(), "Hotel registrado y asignado a " + adminSeleccionado.getNombre(), Toast.LENGTH_SHORT).show();
+
+            etHotelName.setText("");
+            tvSelectedAdmin.setText("Seleccionar administrador");
+            tvSelectedAdmin.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_gray));
+            adminSeleccionado = null;
+
             Navigation.findNavController(v).navigateUp();
         });
     }

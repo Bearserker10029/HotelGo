@@ -30,6 +30,8 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private List<Room> listaOriginal;
     private List<Room> listaFiltrada;
+    private String estadoActual = "all";
+    private String queryActual = "";
     private final Context context;
     private final OnRoomClickListener listener;
     private final boolean isClient;
@@ -61,20 +63,38 @@ public class RoomAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     public void filtrar(String estado) {
         if (isClient) return;
+        estadoActual = estado == null ? "all" : estado;
+        aplicarFiltros();
+    }
+
+    public void filtrarPorTexto(String texto) {
+        if (isClient) return;
+        queryActual = texto == null ? "" : texto;
+        aplicarFiltros();
+    }
+
+    private void aplicarFiltros() {
+        String q = queryActual.trim().toLowerCase(Locale.ROOT);
         listaFiltrada = new ArrayList<>();
         for (Room r : listaOriginal) {
-            if (estado.equals("all") || r.coincideConFiltro(estado)) {
-                listaFiltrada.add(r);
-            }
+            boolean pasaEstado = estadoActual.equals("all") || r.coincideConFiltro(estadoActual);
+            boolean pasaQuery = q.isEmpty()
+                    || contiene(r.getTipo(), q)
+                    || contiene(r.getNumero(), q)
+                    || contiene(r.getName(), q);
+            if (pasaEstado && pasaQuery) listaFiltrada.add(r);
         }
         notifyDataSetChanged();
+    }
+
+    private static boolean contiene(String valor, String query) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(query);
     }
 
     /** Reemplaza la lista mostrada (usado con ViewModel + LiveData). */
     public void setItems(List<Room> nuevos) {
         this.listaOriginal = nuevos == null ? new ArrayList<>() : nuevos;
-        this.listaFiltrada = new ArrayList<>(this.listaOriginal);
-        notifyDataSetChanged();
+        aplicarFiltros();
     }
 
     @Override

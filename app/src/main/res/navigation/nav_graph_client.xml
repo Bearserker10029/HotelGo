@@ -45,10 +45,18 @@
 
         <action
             android:id="@+id/action_homeFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
+            app:destination="@id/searchFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_homeFragment_to_hotelDetailFragment"
-            app:destination="@id/hotelDetailFragment" />
+            app:destination="@id/hotelDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -60,7 +68,11 @@
 
         <action
             android:id="@+id/action_searchFragment_to_hotelDetailFragment"
-            app:destination="@id/hotelDetailFragment" />
+            app:destination="@id/hotelDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -72,10 +84,18 @@
 
         <action
             android:id="@+id/action_hotelDetailFragment_to_roomSelectionFragment"
-            app:destination="@id/roomSelectionFragment" />
+            app:destination="@id/roomSelectionFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_hotelDetailFragment_to_hotelReviewsFragment"
-            app:destination="@id/hotelReviewsFragment" />
+            app:destination="@id/hotelReviewsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -94,7 +114,11 @@
 
         <action
             android:id="@+id/action_roomSelectionFragment_to_confirmReservationFragment"
-            app:destination="@id/confirmReservationFragment" />
+            app:destination="@id/confirmReservationFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -107,6 +131,10 @@
         <action
             android:id="@+id/action_confirmReservationFragment_to_reservationsFragment"
             app:destination="@id/reservationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/homeFragment"
             app:popUpToInclusive="false" />
     </fragment>
@@ -120,10 +148,18 @@
 
         <action
             android:id="@+id/action_reservationsFragment_to_reservationDetailFragment"
-            app:destination="@id/reservationDetailFragment" />
+            app:destination="@id/reservationDetailFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_reservationsFragment_to_notificationsFragment"
-            app:destination="@id/notificationsFragment" />
+            app:destination="@id/notificationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -135,13 +171,25 @@
 
         <action
             android:id="@+id/action_reservationDetailFragment_to_chatFragment"
-            app:destination="@id/chatFragment" />
+            app:destination="@id/chatFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_reservationDetailFragment_to_checkoutFragment"
-            app:destination="@id/checkoutFragment" />
+            app:destination="@id/checkoutFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_reservationDetailFragment_to_taxiTrackingFragment"
-            app:destination="@id/taxiTrackingFragment" />
+            app:destination="@id/taxiTrackingFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -154,13 +202,35 @@
         <action
             android:id="@+id/action_checkoutFragment_to_requestTaxiFragment"
             app:destination="@id/requestTaxiFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/reservationsFragment"
             app:popUpToInclusive="false" />
         <action
             android:id="@+id/action_checkoutFragment_to_reservationsFragment"
             app:destination="@id/reservationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/reservationsFragment"
             app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/clientChatsFragment"
+        android:name="com.example.hotelgo.client.fragments.ClientChatsFragment"
+        android:label="Chat"
+        tools:layout="@layout/client_chats">
+        <action
+            android:id="@+id/action_clientChatsFragment_to_chatFragment"
+            app:destination="@id/chatFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -180,6 +250,10 @@
         <action
             android:id="@+id/action_requestTaxiFragment_to_taxiTrackingFragment"
             app:destination="@id/taxiTrackingFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/requestTaxiFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -193,10 +267,18 @@
 
         <action
             android:id="@+id/action_taxiTrackingFragment_to_taxiQrFragment"
-            app:destination="@id/taxiQrFragment" />
+            app:destination="@id/taxiQrFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_taxiTrackingFragment_to_rateDriverFragment"
             app:destination="@id/rateDriverFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/taxiTrackingFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -211,6 +293,10 @@
         <action
             android:id="@+id/action_taxiQrFragment_to_rateDriverFragment"
             app:destination="@id/rateDriverFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/taxiTrackingFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -225,6 +311,10 @@
         <action
             android:id="@+id/action_rateDriverFragment_to_reservationsFragment"
             app:destination="@id/reservationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out"
             app:popUpTo="@id/reservationsFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -238,10 +328,18 @@
 
         <action
             android:id="@+id/action_notificationsFragment_to_chatFragment"
-            app:destination="@id/chatFragment" />
+            app:destination="@id/chatFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_notificationsFragment_to_taxiTrackingFragment"
-            app:destination="@id/taxiTrackingFragment" />
+            app:destination="@id/taxiTrackingFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -268,13 +366,25 @@
 
         <action
             android:id="@+id/action_profileFragment_to_notificationsFragment"
-            app:destination="@id/notificationsFragment" />
+            app:destination="@id/notificationsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_profileFragment_to_clientStatsFragment"
-            app:destination="@id/clientStatsFragment" />
+            app:destination="@id/clientStatsFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_profileFragment_to_storageFragment"
-            app:destination="@id/storageFragment" />
+            app:destination="@id/storageFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
         <action
             android:id="@+id/action_profileFragment_to_loginFragment"
             app:destination="@id/loginFragment"

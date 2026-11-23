@@ -81,8 +81,12 @@ public class BookingsFragment extends Fragment {
         rvBookings.setAdapter(adapter);
 
         // LiveData: lista filtrada (estado + búsqueda + rango de fechas) calculada en el ViewModel
-        viewModel.getVisibles().observe(getViewLifecycleOwner(),
-                lista -> adapter.setItems(lista));
+        viewModel.getVisibles().observe(getViewLifecycleOwner(), lista -> {
+            adapter.setItems(lista);
+            boolean vacia = lista == null || lista.isEmpty();
+            rvBookings.setVisibility(vacia ? View.GONE : View.VISIBLE);
+            view.findViewById(R.id.tvEmpty).setVisibility(vacia ? View.VISIBLE : View.GONE);
+        });
 
         view.findViewById(R.id.tabAll).setOnClickListener(v -> { selectTab(view, R.id.tabAll); viewModel.setEstado("all"); });
         view.findViewById(R.id.tabPending).setOnClickListener(v -> { selectTab(view, R.id.tabPending); viewModel.setEstado("pending"); });

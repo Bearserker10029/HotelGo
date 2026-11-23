@@ -17,11 +17,21 @@ import java.util.List;
 
 public class PaymentMethodAdapter extends RecyclerView.Adapter<PaymentMethodAdapter.PaymentViewHolder> {
 
+    public interface OnDeleteClickListener {
+        void onDeleteClick(PaymentMethod method);
+    }
+
     private final List<PaymentMethod> methods;
+    private final OnDeleteClickListener deleteListener;
     private int selectedPosition = 0;
 
     public PaymentMethodAdapter(List<PaymentMethod> methods) {
+        this(methods, null);
+    }
+
+    public PaymentMethodAdapter(List<PaymentMethod> methods, OnDeleteClickListener deleteListener) {
         this.methods = methods;
+        this.deleteListener = deleteListener;
     }
 
     @NonNull
@@ -38,6 +48,12 @@ public class PaymentMethodAdapter extends RecyclerView.Adapter<PaymentMethodAdap
         holder.name.setText(method.getName());
         holder.digits.setText(method.getLastDigits());
         holder.radio.setChecked(position == selectedPosition);
+
+        holder.delete.setVisibility(deleteListener == null ? View.GONE : View.VISIBLE);
+        holder.delete.setAlpha(methods.size() > 1 ? 1f : .35f);
+        holder.delete.setOnClickListener(v -> {
+            if (deleteListener != null) deleteListener.onDeleteClick(method);
+        });
         
         holder.itemView.setOnClickListener(v -> {
             int old = selectedPosition;
@@ -53,7 +69,7 @@ public class PaymentMethodAdapter extends RecyclerView.Adapter<PaymentMethodAdap
     }
 
     static class PaymentViewHolder extends RecyclerView.ViewHolder {
-        ImageView icon;
+        ImageView icon, delete;
         TextView name, digits;
         RadioButton radio;
 
@@ -63,6 +79,7 @@ public class PaymentMethodAdapter extends RecyclerView.Adapter<PaymentMethodAdap
             name = itemView.findViewById(R.id.tvPaymentName);
             digits = itemView.findViewById(R.id.tvPaymentDigits);
             radio = itemView.findViewById(R.id.rbPayment);
+            delete = itemView.findViewById(R.id.btnDeletePayment);
         }
     }
 }
