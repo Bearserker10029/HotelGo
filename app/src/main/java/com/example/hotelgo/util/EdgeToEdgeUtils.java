@@ -27,7 +27,9 @@ public final class EdgeToEdgeUtils {
         View content = activity.findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            // Con edge-to-edge, adjustResize ya no encoge la ventana: hay que dejar libre el alto del teclado
+            int keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, keyboard);
             return insets;
         });
     }
@@ -45,8 +47,12 @@ public final class EdgeToEdgeUtils {
 
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom + systemBars.bottom);
+            // Con el teclado abierto, la barra queda encima de él y no necesita el margen de gestos
+            int bottom = insets.isVisible(WindowInsetsCompat.Type.ime()) ? 0 : systemBars.bottom;
+            v.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom + bottom);
             return insets;
         });
+        // La vista de un fragment se crea cuando los insets ya se repartieron: se piden de nuevo
+        view.post(() -> ViewCompat.requestApplyInsets(view));
     }
 }

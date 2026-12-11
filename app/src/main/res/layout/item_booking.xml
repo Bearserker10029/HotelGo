@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
@@ -52,7 +53,7 @@
             android:layout_height="13dp"
             android:contentDescription="Fechas"
             android:src="@drawable/ic_calendar"
-            android:tint="@color/hg_gold_dark" />
+            app:tint="@color/hg_gold_dark" />
 
         <TextView
             android:id="@+id/tvBookingFechas"
@@ -89,7 +90,7 @@
                 android:layout_height="16dp"
                 android:contentDescription="Llamar"
                 android:src="@drawable/ic_phone"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -129,7 +130,7 @@
                 android:layout_marginStart="4dp"
                 android:contentDescription="Ver detalles"
                 android:src="@drawable/ic_arrow_right"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

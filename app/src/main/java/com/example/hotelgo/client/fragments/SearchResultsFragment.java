@@ -17,6 +17,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelAdapter;
 import com.example.hotelgo.client.HotelSearchBinder;
 import com.example.hotelgo.client.SearchCriteria;
+import com.example.hotelgo.data.AvailabilityRepository;
 import com.example.hotelgo.data.HotelRepository;
 
 public class SearchResultsFragment extends Fragment {
@@ -49,10 +50,13 @@ public class SearchResultsFragment extends Fragment {
         HotelSearchBinder.bind(view, (hotels, active, city) -> {
             adapter.setItems(hotels);
             // Con fechas, la lista ya son solo los hoteles con habitaciones libres esas noches
-            count.setText(hotels.size() + (SearchCriteria.hasDates()
+            // Solo se afirma "con disponibilidad" cuando ya llegó la ocupación de esas fechas
+            boolean confirmed = SearchCriteria.hasDates()
+                    && AvailabilityRepository.isReady(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut());
+            count.setText(hotels.size() + (confirmed
                     ? (hotels.size() == 1 ? " ALOJAMIENTO CON DISPONIBILIDAD" : " ALOJAMIENTOS CON DISPONIBILIDAD")
                     : (hotels.size() == 1 ? " ALOJAMIENTO ENCONTRADO" : " ALOJAMIENTOS ENCONTRADOS")));
-            empty.setText(SearchCriteria.hasDates()
+            empty.setText(!HotelRepository.isSynced() && hotels.isEmpty() ? "Cargando alojamientos…" : confirmed
                     ? "Ningún hotel tiene habitaciones libres para " + SearchCriteria.datesLabel() + " y "
                       + SearchCriteria.guestsLabel() + ". Prueba con otras fechas."
                     : "No encontramos alojamientos con esos filtros.");

@@ -49,7 +49,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="47"
+                        android:id="@+id/tvDashHotels"
+                        tools:text="47"
                         android:textColor="@color/hg_ink"
                         android:textSize="24sp"
                         android:textStyle="bold" />
@@ -78,6 +79,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        android:id="@+id/tvDashReservations"
                         tools:text="2,841"
                         android:textColor="@color/hg_ink"
                         android:textSize="24sp"
@@ -115,6 +117,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        android:id="@+id/tvDashUsers"
                         tools:text="12,350"
                         android:textColor="@color/hg_ink"
                         android:textSize="24sp"
@@ -135,7 +138,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
-                        android:text="INGRESOS PLATAFORMA"
+                        android:text="VENTAS DEL MES"
                         android:textColor="@color/hg_gold_dark"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -144,6 +147,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        android:id="@+id/tvDashSales"
                         tools:text="S/ 285,400"
                         android:textColor="@color/hg_green"
                         android:textSize="22sp"
@@ -151,152 +155,25 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Rendimiento Mensual -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
-                android:text="Rendimiento Mensual"
+                android:text="Reservas y ventas"
                 android:textColor="@color/hg_ink"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvDashPeriods"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Reservas"
-                    android:textColor="@color/hg_gray"
-                    android:textSize="12sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="130dp"
-                    android:layout_marginTop="8dp"
-                    android:gravity="bottom"
-                    android:orientation="horizontal">
-
-                    <!-- Eje Y (Valores): 0 a 500 sobre la altura util de las barras (106dp) -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:layout_marginBottom="24dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:gravity="top"
-                            android:text="500"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:gravity="center_vertical"
-                            android:text="250"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:gravity="bottom"
-                            android:text="0"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- Columnas de meses -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="16dp"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
-                        <View
-                            android:layout_width="32dp"
-                            android:layout_height="42dp"
-                            android:background="@drawable/bg_bar_gold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Ene"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
-                        <View
-                            android:layout_width="32dp"
-                            android:layout_height="68dp"
-                            android:background="@drawable/bg_bar_gold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Abr"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
-                        <View
-                            android:layout_width="32dp"
-                            android:layout_height="85dp"
-                            android:background="@drawable/bg_bar_gold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Jul"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal|bottom"
-                        android:orientation="vertical">
-                        <View
-                            android:layout_width="32dp"
-                            android:layout_height="102dp"
-                            android:background="@drawable/bg_bar_gold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Oct"
-                            android:textColor="@color/hg_gray"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
+                android:lineSpacingExtra="6dp"
+                android:padding="16dp"
+                android:textColor="@color/hg_ink"
+                android:textSize="14sp" />
 
             <!-- Alertas del Sistema -->
             <TextView

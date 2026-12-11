@@ -2,6 +2,7 @@
 <!-- Filtros de hoteles (Inicio y Buscar): Fechas, Estrellas y Ciudad. Los maneja HotelSearchBinder.
      Las fechas van primero: con ellas solo se muestran los hoteles con habitaciones libres -->
 <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:scrollbars="none">
@@ -30,7 +31,7 @@
                 android:layout_marginEnd="6dp"
                 android:contentDescription="Fechas"
                 android:src="@drawable/ic_calendar"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
 
             <TextView
                 android:id="@+id/tvChipDates"
@@ -68,7 +69,7 @@
                 android:layout_marginStart="4dp"
                 android:contentDescription="Expandir"
                 android:src="@drawable/ic_chevron_down"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
 
         <LinearLayout
@@ -98,7 +99,7 @@
                 android:layout_marginStart="4dp"
                 android:contentDescription="Expandir"
                 android:src="@drawable/ic_chevron_down"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
 
         <LinearLayout
@@ -128,7 +129,7 @@
                 android:layout_marginStart="4dp"
                 android:contentDescription="Expandir"
                 android:src="@drawable/ic_chevron_down"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
 
         <LinearLayout
@@ -158,7 +159,7 @@
                 android:layout_marginStart="4dp"
                 android:contentDescription="Expandir"
                 android:src="@drawable/ic_chevron_down"
-                android:tint="@color/hg_gold_dark" />
+                app:tint="@color/hg_gold_dark" />
         </LinearLayout>
     </LinearLayout>
 </HorizontalScrollView>

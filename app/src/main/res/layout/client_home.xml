@@ -57,10 +57,14 @@
                 android:focusable="true">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
+                    android:id="@+id/imgAvatarHome"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_avatar"
+                    android:clipToOutline="true"
                     android:contentDescription="Perfil"
+                    android:padding="11dp"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_person"
                     app:tint="@color/hg_gold_dark" />
             </FrameLayout>

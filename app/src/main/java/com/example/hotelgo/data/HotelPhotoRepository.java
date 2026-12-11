@@ -78,9 +78,13 @@ public final class HotelPhotoRepository {
         return copia;
     }
 
+    /** Último id entregado: Firestore aún no devolvió la foto anterior cuando se agrega la siguiente. */
+    private static final java.util.Map<Integer, Integer> lastIds = new java.util.HashMap<>();
+
     private static int nextId(int hotelId) {
-        int max = 0;
+        int max = lastIds.containsKey(hotelId) ? lastIds.get(hotelId) : 0;
         for (HotelPhoto f : getForHotel(hotelId)) max = Math.max(max, f.getId());
+        lastIds.put(hotelId, max + 1);
         return max + 1;
     }
 

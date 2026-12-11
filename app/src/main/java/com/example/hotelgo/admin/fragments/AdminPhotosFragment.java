@@ -47,11 +47,19 @@ public class AdminPhotosFragment extends Fragment {
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK), uris -> {
                 if (uris == null || uris.isEmpty()) return;
                 int n = AdminHotelRepository.getPhotos().size();
+                int added = 0;
                 for (Uri uri : uris) {
-                    AdminHotelRepository.addPhoto(new HotelPhoto(uri.toString(), "Foto " + (++n)));
+                    try {
+                        // Una URI de la galería solo sirve en este celular: se guarda la imagen reducida
+                        String data = com.example.hotelgo.util.ReviewPhoto.toDataUri(requireContext(), uri);
+                        AdminHotelRepository.addPhoto(new HotelPhoto(data, "Foto " + (++n)));
+                        added++;
+                    } catch (java.io.IOException e) {
+                        android.util.Log.w("AdminPhotos", "No se pudo leer una foto", e);
+                    }
                 }
-                Toast.makeText(requireContext(), uris.size() + (uris.size() == 1 ? " foto agregada" : " fotos agregadas"),
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), added == 0 ? "No se pudo leer la foto"
+                        : added + (added == 1 ? " foto agregada" : " fotos agregadas"), Toast.LENGTH_SHORT).show();
                 showPhotos();
             });
 

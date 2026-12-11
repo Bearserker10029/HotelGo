@@ -58,6 +58,7 @@ public class DriverHistoryHostFragment extends Fragment {
                 tab.setIcon(R.drawable.ic_star);
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "taxista_historial");
 
         OnBackPressedCallback backToFirstPage = new OnBackPressedCallback(false) {
             @Override

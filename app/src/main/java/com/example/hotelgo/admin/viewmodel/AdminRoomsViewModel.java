@@ -48,12 +48,6 @@ public class AdminRoomsViewModel extends ViewModel {
     /** Simula la consulta de habitaciones al servidor en segundo plano. */
     public void cargarDatos(Context appContext) {
         executor.execute(() -> {
-            try {
-                Thread.sleep(700); // latencia simulada
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-
             // Lab 5: el repositorio ya fue hidratado desde el caché local (idempotente: es un
             // respaldo por si esta pantalla se abre sin pasar por AdminActivity).
             // TODO(Lab6-Firebase) reemplazar por Firebase

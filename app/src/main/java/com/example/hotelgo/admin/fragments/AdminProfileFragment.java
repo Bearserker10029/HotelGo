@@ -11,11 +11,13 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.admin.viewmodel.AdminDashboardViewModel;
 import com.example.hotelgo.auth.Sesion;
 import com.example.hotelgo.common.SupportInfoFragment;
 import com.example.hotelgo.adapter.MenuRowAdapter;
@@ -44,18 +46,24 @@ public class AdminProfileFragment extends Fragment {
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
 
-        Runnable soon = () ->
-                Toast.makeText(requireContext(), "Próximamente", Toast.LENGTH_SHORT).show();
         Runnable editProfile = () ->
                 Navigation.findNavController(view).navigate(R.id.profileEditFragment);
+
+        // Las mismas cifras del dashboard
+        AdminDashboardViewModel dashboard =
+                new ViewModelProvider(requireActivity()).get(AdminDashboardViewModel.class);
+        dashboard.getStats().observe(getViewLifecycleOwner(), stats -> {
+            ((TextView) view.findViewById(R.id.tvProfileOccupancy)).setText(stats.ocupacion);
+            ((TextView) view.findViewById(R.id.tvProfileCheckins)).setText(String.valueOf(stats.checkinsHoy));
+        });
+        dashboard.cargarDatos();
 
         view.findViewById(R.id.btnEditPhoto).setOnClickListener(v -> editProfile.run());
         view.findViewById(R.id.btnEditProfile).setOnClickListener(v -> editProfile.run());
 
         // FIX: se eliminó "Configuración del hotel" (la gestión del hotel vive en la pestaña Mi hotel)
         bindMenu(view, R.id.rvManagementMenu, Arrays.asList(
-                new MenuRow(R.drawable.ic_person, "Mis datos personales", editProfile),
-                new MenuRow(R.drawable.ic_list, "Gestión de personal", soon)));
+                new MenuRow(R.drawable.ic_person, "Mis datos personales", editProfile)));
 
         bindMenu(view, R.id.rvSupportMenu, Arrays.asList(
                 new MenuRow(R.drawable.ic_help, "Ayuda y soporte", () -> openInfo(view, SupportInfoFragment.HELP)),

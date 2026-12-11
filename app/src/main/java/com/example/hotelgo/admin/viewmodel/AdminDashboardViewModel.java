@@ -83,18 +83,12 @@ public class AdminDashboardViewModel extends ViewModel {
         cargarDatos();
     }
 
-    /** Simula una consulta al servidor en segundo plano. */
+    /** Calcula las cifras en segundo plano. */
     public void cargarDatos() {
         if (Boolean.TRUE.equals(loading.getValue())) return;
         loading.setValue(true);
 
         executor.execute(() -> {
-            try {
-                Thread.sleep(600); // latencia simulada de red / base de datos
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-
             RoomRepository.refreshOccupancy(); // por si cambió el día desde la última vez
             List<Room> rooms = RoomRepository.getAdminRooms();
             List<Booking> bookings = BookingRepository.getAll();

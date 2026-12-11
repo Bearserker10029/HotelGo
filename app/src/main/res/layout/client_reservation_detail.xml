@@ -23,7 +23,7 @@
             android:layout_height="24dp"
             android:contentDescription="Volver"
             android:src="@drawable/ic_arrow_left"
-            android:tint="@color/hg_ink" />
+            app:tint="@color/hg_ink" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -53,7 +53,7 @@
             android:layout_height="24dp"
             android:contentDescription="Confirmada"
             android:src="@drawable/ic_check_circle"
-            android:tint="#FFFFFF" />
+            app:tint="#FFFFFF" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -251,7 +251,7 @@
                         android:layout_height="12dp"
                         android:contentDescription="Ubicación"
                         android:src="@drawable/ic_location"
-                        android:tint="@color/hg_gold_dark" />
+                        app:tint="@color/hg_gold_dark" />
 
                     <TextView
                         android:layout_width="wrap_content"

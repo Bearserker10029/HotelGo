@@ -1,5 +1,7 @@
 package com.example.hotelgo.client.fragments;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,6 +15,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.client.ClientActivity;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
@@ -53,9 +56,16 @@ public class ProfileHostFragment extends Fragment {
             @Override public void handleOnBackPressed() { pager.setCurrentItem(TAB_ACCOUNT); }
         };
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backToAccount);
+        // Última pestaña vista, igual que en Mis Reservas
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(ClientActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        int lastTab = prefs.getInt(ClientActivity.KEY_PERFIL_TAB, TAB_ACCOUNT);
+        pager.setCurrentItem(lastTab, false);
+        backToAccount.setEnabled(lastTab != TAB_ACCOUNT);
         pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override public void onPageSelected(int position) {
                 if (backToAccount != null) backToAccount.setEnabled(position != TAB_ACCOUNT);
+                prefs.edit().putInt(ClientActivity.KEY_PERFIL_TAB, position).apply();
             }
         });
     }

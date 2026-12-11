@@ -62,6 +62,7 @@ public class AdminDashboardHostFragment extends Fragment {
                     break;
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "admin_inicio");
 
         AdminHeader.bind(view, "Dashboard");
     }

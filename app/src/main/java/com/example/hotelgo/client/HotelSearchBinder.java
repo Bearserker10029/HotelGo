@@ -22,7 +22,6 @@ import com.example.hotelgo.data.HotelServiceRepository;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Hotel;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -47,11 +46,9 @@ public final class HotelSearchBinder {
 
     private final View root;
     private final Listener listener;
-    private String query = "";
     private float minRating = 0f;
-    private String city = null;
-    /** 0 = sin orden, 1 = precio menor a mayor, 2 = precio mayor a menor, 3 = mejor valorados. */
-    private int sortMode = 0;
+    /** true mientras el texto se escribe desde el código, para no devolverlo a SearchCriteria. */
+    private boolean syncingText;
     private static final String[] SORT_LABELS = {"Ordenar", "Precio ↑", "Precio ↓", "Mejor valorados"};
     /** Servicios que el hotel debe ofrecer (todos los marcados). Cada opción busca una palabra en sus servicios. */
     private static final String[] SERVICE_LABELS = {"Piscina", "Desayuno", "Wifi", "Spa", "Estacionamiento",
@@ -73,14 +70,17 @@ public final class HotelSearchBinder {
 
     private void init() {
         EditText etSearch = root.findViewById(R.id.etHotelSearch);
+        // El texto vive en SearchCriteria: si Android restaurara el antiguo, pisaría lo que aplicó el asistente
+        etSearch.setSaveEnabled(false);
+        syncText();
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                query = s == null ? "" : s.toString();
-                aplicar();
+                if (syncingText) return;
+                SearchCriteria.setLocation(s == null ? "" : s.toString());
             }
 
             @Override
@@ -119,6 +119,7 @@ public final class HotelSearchBinder {
         SearchCriteria.addListener(onDataChanged);
         AvailabilityRepository.addListener(onDataChanged);
         RoomRepository.addListener(onDataChanged);
+        HotelRepository.addListener(onDataChanged);
         HotelServiceRepository.addListener(onDataChanged);
         refreshFromData();
     }
@@ -127,6 +128,7 @@ public final class HotelSearchBinder {
         SearchCriteria.removeListener(onDataChanged);
         AvailabilityRepository.removeListener(onDataChanged);
         RoomRepository.removeListener(onDataChanged);
+        HotelRepository.removeListener(onDataChanged);
         HotelServiceRepository.removeListener(onDataChanged);
     }
 
@@ -137,7 +139,7 @@ public final class HotelSearchBinder {
         menu.getMenu().add(0, 2, 2, "Precio: mayor a menor");
         menu.getMenu().add(0, 3, 3, "Mejor valorados");
         menu.setOnMenuItemClickListener(item -> {
-            sortMode = item.getItemId();
+            SearchCriteria.setSort(item.getItemId());
             pintarChips();
             aplicar();
             return true;
@@ -179,7 +181,7 @@ public final class HotelSearchBinder {
             if (SERVICE_KEYWORDS[i] != null) {
                 boolean found = false;
                 for (com.example.hotelgo.model.HotelService s : services) {
-                    if (normalizar(s.getName()).contains(SERVICE_KEYWORDS[i])) {
+                    if (HotelSearch.normalize(s.getName()).contains(SERVICE_KEYWORDS[i])) {
                         found = true;
                         break;
                     }
@@ -196,13 +198,14 @@ public final class HotelSearchBinder {
         return true;
     }
 
-    /** Precio más bajo por noche del hotel; sin habitaciones publicadas queda al final al ordenar por precio. */
-    private static double precioDesde(Hotel h) {
-        double min = Double.MAX_VALUE;
-        for (com.example.hotelgo.model.Room r : RoomRepository.getRooms(h.getId())) {
-            min = Math.min(min, r.getPricePerNight());
-        }
-        return min;
+    private void syncText() {
+        EditText etSearch = root.findViewById(R.id.etHotelSearch);
+        String location = SearchCriteria.getLocation();
+        if (etSearch.getText().toString().equals(location)) return;
+        syncingText = true;
+        etSearch.setText(location);
+        etSearch.setSelection(location.length());
+        syncingText = false;
     }
 
     private void refreshFromData() {
@@ -210,6 +213,7 @@ public final class HotelSearchBinder {
             if (SearchCriteria.hasDates()) {
                 AvailabilityRepository.request(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut());
             }
+            syncText();
             pintarChips();
             aplicar();
         });
@@ -246,7 +250,7 @@ public final class HotelSearchBinder {
         menu.getMenu().add(0, 0, 0, "Todas");
         for (int i = 0; i < lista.size(); i++) menu.getMenu().add(0, i + 1, i + 1, lista.get(i));
         menu.setOnMenuItemClickListener(item -> {
-            city = item.getItemId() == 0 ? null : lista.get(item.getItemId() - 1);
+            SearchCriteria.setCity(item.getItemId() == 0 ? null : lista.get(item.getItemId() - 1));
             pintarChips();
             aplicar();
             return true;
@@ -261,8 +265,10 @@ public final class HotelSearchBinder {
                 root.getContext(), conFechas ? R.color.hg_orange : R.color.hg_gold_dark));
         pintar(R.id.chipRating, R.id.tvChipRating, minRating > 0f,
                 minRating > 0f ? String.format(Locale.US, "★ %.1f+", minRating) : "Estrellas");
+        String city = SearchCriteria.getCity();
+        int sort = SearchCriteria.getSort();
         pintar(R.id.chipCity, R.id.tvChipCity, city != null, city != null ? city : "Ciudad");
-        pintar(R.id.chipSort, R.id.tvChipSort, sortMode != 0, SORT_LABELS[sortMode]);
+        pintar(R.id.chipSort, R.id.tvChipSort, sort != SearchCriteria.SORT_NONE, SORT_LABELS[sort]);
         int servicios = serviciosActivos();
         pintar(R.id.chipServices, R.id.tvChipServices, servicios > 0,
                 servicios > 0 ? "Servicios (" + servicios + ")" : "Servicios");
@@ -278,50 +284,12 @@ public final class HotelSearchBinder {
     }
 
     private void aplicar() {
-        String q = normalizar(query.trim());
-        List<Hotel> resultados = new ArrayList<>();
-        for (Hotel h : HotelRepository.getSearchResults()) {
-            if (h.getRating() < minRating) continue;
-            if (city != null && !city.equals(h.getCity())) continue;
-            if (!q.isEmpty() && !(normalizar(h.getName()).contains(q)
-                    || normalizar(h.getCity()).contains(q)
-                    || normalizar(h.getAddress()).contains(q))) continue;
-            if (!tieneDisponibilidad(h)) continue;
-            if (!cumpleServicios(h)) continue;
-            resultados.add(h);
-        }
-        if (sortMode == 1) {
-            resultados.sort((a, b) -> Double.compare(precioDesde(a), precioDesde(b)));
-        } else if (sortMode == 2) {
-            // Los hoteles sin precio publicado van al final también de mayor a menor
-            resultados.sort((a, b) -> {
-                double pa = precioDesde(a), pb = precioDesde(b);
-                if (pa == Double.MAX_VALUE && pb == Double.MAX_VALUE) return 0;
-                if (pa == Double.MAX_VALUE) return 1;
-                if (pb == Double.MAX_VALUE) return -1;
-                return Double.compare(pb, pa);
-            });
-        } else if (sortMode == 3) {
-            resultados.sort((a, b) -> Float.compare(b.getRating(), a.getRating()));
-        }
-        boolean activo = !q.isEmpty() || minRating > 0f || city != null || SearchCriteria.hasDates()
-                || sortMode != 0 || serviciosActivos() > 0;
-        listener.onResultados(resultados, activo, city);
-    }
-
-    /**
-     * Con fechas elegidas, el hotel debe tener al menos una habitación libre todas esas noches para los
-     * huéspedes indicados. Mientras llega la consulta (o si no hay red) no se filtra.
-     */
-    private static boolean tieneDisponibilidad(Hotel h) {
-        if (!SearchCriteria.hasDates()) return true;
-        if (!AvailabilityRepository.isReady(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut())) return true;
-        return !AvailabilityRepository.freeRooms(h.getId(), SearchCriteria.getTotalGuests()).isEmpty();
-    }
-
-    /** Minúsculas y sin tildes: "cusco" encuentra "Cusco" y "peru" encuentra "Perú". */
-    private static String normalizar(String s) {
-        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD);
-        return n.replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        HotelSearch.Query query = HotelSearch.current();
+        query.minRating = minRating;
+        List<Hotel> resultados = HotelSearch.filter(HotelRepository.getSearchResults(), query);
+        resultados.removeIf(h -> !cumpleServicios(h));
+        boolean activo = !query.location.trim().isEmpty() || minRating > 0f || query.city != null
+                || SearchCriteria.hasDates() || query.sort != SearchCriteria.SORT_NONE || serviciosActivos() > 0;
+        listener.onResultados(resultados, activo, query.city);
     }
 }

@@ -63,6 +63,7 @@ public class ClientActivity extends AppCompatActivity {
     public static final String KEY_ULTIMO_TEXTO = "ultimo_texto";
     public static final String KEY_APERTURAS = "aperturas";
     public static final String KEY_RESERVAS_TAB = "reservas_tab";
+    public static final String KEY_PERFIL_TAB = "perfil_tab";
 
     /** Extra con el que las notificaciones del cliente piden abrir la bandeja. */
     public static final String EXTRA_OPEN_INBOX = "com.example.hotelgo.client.EXTRA_OPEN_INBOX";
@@ -77,6 +78,14 @@ public class ClientActivity extends AppCompatActivity {
         TAB_ROOT_DESTINATIONS.add(R.id.clientChatsFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.reservationsFragment);
         TAB_ROOT_DESTINATIONS.add(R.id.profileFragment);
+    }
+
+    private static final Set<Integer> AI_FAB_DESTINATIONS = new HashSet<>();
+
+    static {
+        AI_FAB_DESTINATIONS.add(R.id.homeFragment);
+        AI_FAB_DESTINATIONS.add(R.id.clientChatsFragment);
+        AI_FAB_DESTINATIONS.add(R.id.reservationsFragment);
     }
 
     private static final String STATE_PERMISSION_ASKED = "permission_asked";
@@ -94,6 +103,8 @@ public class ClientActivity extends AppCompatActivity {
         EdgeToEdgeUtils.apply(this);
         ClientNotifications.createChannels(this);
         createNotificationChannel();
+        FirebaseUser signedIn = FirebaseAuth.getInstance().getCurrentUser();
+        SearchCriteria.init(this, signedIn != null ? signedIn.getUid() : null);
         HotelRepository.init(this);
         RoomRepository.initAdminRooms(this);
         com.example.hotelgo.data.HotelServiceRepository.init(this);
@@ -119,7 +130,13 @@ public class ClientActivity extends AppCompatActivity {
         NavigationUI.setupWithNavController(bottomNav, navController);
         EdgeToEdgeUtils.applyBottomInset(bottomNav);
 
+        View fabAi = findViewById(R.id.fabAi);
+        fabAi.setOnClickListener(v -> navController.navigate(R.id.aiChatFragment, null,
+                new NavOptions.Builder().setLaunchSingleTop(true).build()));
+
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            // Solo donde no tapa formularios ni botones
+            fabAi.setVisibility(AI_FAB_DESTINATIONS.contains(destination.getId()) ? View.VISIBLE : View.GONE);
             boolean isTabRoot = TAB_ROOT_DESTINATIONS.contains(destination.getId());
             bottomNav.setVisibility(isTabRoot ? View.VISIBLE : View.GONE);
 

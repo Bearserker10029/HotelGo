@@ -147,6 +147,8 @@ public class ChatFragment extends Fragment {
             Toast.makeText(requireContext(), "El asistente virtual vuelve a atender este chat", Toast.LENGTH_SHORT).show();
         });
 
+        // El chat no tiene barra inferior: el cuadro de texto se separa de la barra de gestos
+        com.example.hotelgo.util.EdgeToEdgeUtils.applyBottomInset(view.findViewById(R.id.inputBar));
         etMessage = view.findViewById(R.id.etMessage);
         btnSend = view.findViewById(R.id.btnSend);
         if (isHotel) bindQuickReplies(view, etMessage);

@@ -93,8 +93,9 @@
                     android:layout_marginEnd="16dp"
                     android:background="@color/hg_divider" />
 
-                <!-- Modo oscuro -->
+                <!-- Modo oscuro: oculto, aún no existe -->
                 <LinearLayout
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"

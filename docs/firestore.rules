@@ -65,14 +65,16 @@ service cloud.firestore {
       allow create: if sesion() && request.auth.uid == uid
         && (request.resource.data.rol in ['cliente', 'taxista']
             || (request.resource.data.rol == 'admin'
+                && request.auth.token.email_verified == true
                 && get(/databases/$(database)/documents/usuarios/$(string(request.resource.data.usuarioId))).data.correo
                    == request.auth.token.email)
             || (request.resource.data.rol == 'superadmin'
+                && request.auth.token.email_verified == true
                 && request.auth.token.email in correosSuperadmin()));
       allow update: if
         (esSuperadmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo']))
-        || (sesion() && request.auth.uid == uid
+        || (sesion() && request.auth.uid == uid && request.auth.token.email_verified == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'usuarioId'])
           && ((request.resource.data.rol == 'admin'
                 && get(/databases/$(database)/documents/usuarios/$(string(request.resource.data.usuarioId))).data.correo
@@ -101,7 +103,13 @@ service cloud.firestore {
         && (resource == null || resource.data.clienteUid == request.auth.uid
             || esStaffDelHotel(resource.data.hotelId));
       allow create: if sesion() && request.resource.data.clienteUid == request.auth.uid;
-      allow update: if (esDueno() && request.resource.data.clienteUid == resource.data.clienteUid)
+      // El dueño no cambia de hotel, habitación ni fechas, y solo puede cancelar o completar su reserva:
+      // confirmarla es cosa del hotel.
+      allow update: if (esDueno()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+              ['clienteUid', 'codigo', 'hotelId', 'habitacionId', 'checkIn', 'checkOut', 'noches', 'checkinEn'])
+          && (request.resource.data.estado == resource.data.estado
+              || request.resource.data.estado in ['Cancelled', 'Completed']))
         || esStaffDelHotel(resource.data.hotelId);
       allow delete: if false;
     }
@@ -129,12 +137,30 @@ service cloud.firestore {
     // Chat cliente ↔ hotel: solo el cliente de ESA reserva y el staff de SU hotel; solo mientras la reserva
     // está confirmada (ni pendiente, ni cancelada, ni ya completada).
     match /chats/{codigo} {
-      allow read: if esClienteDeLaReserva(codigo) || esStaffDeLaReserva(codigo);
+      // Las listas (chats del cliente por clienteUid, del hotel por hotelId) solo se pueden validar con los
+      // campos del propio chat; el acceso a un chat concreto sigue saliendo de su reserva.
+      allow read: if (sesion() && resource != null && resource.data.get('clienteUid', '') == request.auth.uid)
+        || (resource != null && esStaffDelHotel(resource.data.get('hotelId', 0)))
+        || esClienteDeLaReserva(codigo) || esStaffDeLaReserva(codigo);
       allow write: if (esClienteDeLaReserva(codigo) || esStaffDeLaReserva(codigo)) && chatAbierto(codigo);
       match /mensajes/{id} {
         allow read: if esClienteDeLaReserva(codigo) || esStaffDeLaReserva(codigo);
         allow create: if (esClienteDeLaReserva(codigo) || esStaffDeLaReserva(codigo)) && chatAbierto(codigo);
         allow update, delete: if false; // ningún mensaje se edita ni se borra
+      }
+    }
+
+    // Conversación con el asistente IA: solo su dueño (ni el hotel ni el superadmin).
+    match /chats_ia/{uid} {
+      allow read: if sesion() && request.auth.uid == uid;
+      allow create, update: if sesion() && request.auth.uid == uid
+        && request.resource.data.clienteUid == uid;
+      allow delete: if false;
+      match /mensajes/{id} {
+        allow read: if sesion() && request.auth.uid == uid;
+        allow create: if sesion() && request.auth.uid == uid
+          && request.resource.data.emisor in ['client', 'ia'];
+        allow update, delete: if false;
       }
     }
 

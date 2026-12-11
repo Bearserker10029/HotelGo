@@ -183,7 +183,7 @@ public final class HotelMap {
         LineLayer layer = new LineLayer(id + "-layer", id).withProperties(
                 PropertyFactory.lineColor(color),
                 PropertyFactory.lineWidth(widthDp),
-                PropertyFactory.lineCap("round"));
+                PropertyFactory.lineCap(org.maplibre.android.style.layers.Property.LINE_CAP_ROUND));
         if (dashed) layer.setProperties(PropertyFactory.lineDasharray(new Float[]{2f, 2f}));
         style.addLayer(layer);
     }

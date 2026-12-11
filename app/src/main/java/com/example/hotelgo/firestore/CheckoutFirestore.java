@@ -89,7 +89,8 @@ public final class CheckoutFirestore {
                     LogFirestore.evento(CuentaFirestore.ROL_ADMIN, "Registró el cobro de " + checkout.getReservationCode(),
                             "Cobro de la reserva " + checkout.getReservationCode() + " con "
                                     + checkout.getExtraCharges().size() + " cargo(s) adicional(es).", "Checkout");
-                    ConsumoServicioFirestore.marcarCobrados(checkout.getReservationCode());
+                    ConsumoServicioFirestore.marcarCobrados(checkout.getReservationCode(),
+                            com.example.hotelgo.data.AdminHotelRepository.getHotelId());
                     callback.onListo();
                 })
                 .addOnFailureListener(e -> {

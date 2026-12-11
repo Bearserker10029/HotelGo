@@ -163,6 +163,7 @@
         android:background="@color/hg_divider" />
 
     <LinearLayout
+        android:id="@+id/inputBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#FFFFFF"
@@ -219,7 +220,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Enviar"
                 android:src="@drawable/ic_send"
-                android:tint="#FFFFFF" />
+                app:tint="#FFFFFF" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>

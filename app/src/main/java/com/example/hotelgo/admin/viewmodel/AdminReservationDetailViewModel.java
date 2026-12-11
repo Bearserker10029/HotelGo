@@ -42,12 +42,6 @@ public class AdminReservationDetailViewModel extends ViewModel {
         loading.setValue(true);
 
         executor.execute(() -> {
-            try {
-                Thread.sleep(400); // latencia simulada de red / base de datos
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-
             Booking b = BookingRepository.findById(bookingId);
             booking.postValue(b);
             cargos.postValue(buscarCargos(b));

@@ -49,6 +49,7 @@ public class AdminServicesHostFragment extends Fragment {
                 tab.setIcon(R.drawable.ic_analytics_24);
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "admin_servicios");
     }
 
     private static class ServicesPagerAdapter extends FragmentStateAdapter {

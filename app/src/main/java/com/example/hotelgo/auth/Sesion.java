@@ -41,5 +41,6 @@ public final class Sesion {
         com.example.hotelgo.data.PaymentRepository.reset();
         com.example.hotelgo.data.NotificationRepository.reset();
         com.example.hotelgo.data.AddressRepository.reset();
+        com.example.hotelgo.data.CheckoutChargeRepository.reset();
     }
 }

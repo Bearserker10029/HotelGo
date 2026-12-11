@@ -62,6 +62,7 @@ public class DriverProfileHostFragment extends Fragment {
                     break;
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "taxista_perfil");
 
         OnBackPressedCallback backToFirstPage = new OnBackPressedCallback(false) {
             @Override

@@ -47,7 +47,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="Buscar"
                     android:src="@drawable/ic_location"
-                    android:tint="@color/hg_gray" />
+                    app:tint="@color/hg_gray" />
 
                 <EditText
                     android:id="@+id/etSearch"

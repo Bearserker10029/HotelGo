@@ -57,6 +57,7 @@ public class AdminHotelHostFragment extends Fragment {
                     break;
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "admin_hotel");
     }
 
     private static class HotelPagerAdapter extends FragmentStateAdapter {

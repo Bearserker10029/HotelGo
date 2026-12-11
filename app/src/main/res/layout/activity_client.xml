@@ -19,6 +19,21 @@
         app:layout_constraintTop_toTopOf="parent"
         app:navGraph="@navigation/nav_graph_client" />
 
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabAi"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:contentDescription="Abrir asistente IA"
+        android:text="IA"
+        android:textColor="@color/hg_ink"
+        android:visibility="gone"
+        app:backgroundTint="@color/hg_gold"
+        app:icon="@drawable/ic_ai"
+        app:iconTint="@color/hg_ink"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavClient"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavClient"
         android:layout_width="0dp"

@@ -21,14 +21,19 @@ import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
-/** Pestaña "Ingresos": LineChart con los ingresos mock de los últimos 6 meses. */
+/** Pestaña "Ingresos": LineChart con los ingresos de los últimos 6 meses. */
 public class AdminDashboardRevenueFragment extends Fragment {
 
-    private static final List<String> MESES =
-            Arrays.asList("Ene", "Feb", "Mar", "Abr", "May", "Jun");
+    /** Etiquetas de los últimos {@code n} meses, terminando en el actual. */
+    private static List<String> ultimosMeses(int n) {
+        List<String> meses = new ArrayList<>();
+        java.time.format.DateTimeFormatter formato =
+                java.time.format.DateTimeFormatter.ofPattern("MMM", new java.util.Locale("es", "PE"));
+        for (int i = n - 1; i >= 0; i--) meses.add(java.time.YearMonth.now().minusMonths(i).format(formato));
+        return meses;
+    }
 
     private AdminDashboardViewModel viewModel;
     private LineChart chart;
@@ -74,7 +79,7 @@ public class AdminDashboardRevenueFragment extends Fragment {
         dataSet.setFillColor(fill);
 
         XAxis xAxis = chart.getXAxis();
-        xAxis.setValueFormatter(new IndexAxisValueFormatter(MESES));
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(ultimosMeses(ingresos.size())));
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f);
         xAxis.setDrawGridLines(false);

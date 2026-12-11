@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -14,13 +15,60 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminLogAdapter;
+import com.example.hotelgo.data.SuperadminHotelRepository;
 import com.example.hotelgo.data.SuperadminLogRepository;
+import com.example.hotelgo.data.SuperadminReservationRepository;
+import com.example.hotelgo.data.UserRepository;
+import com.example.hotelgo.model.SuperadminHotel;
 import com.example.hotelgo.model.SuperadminLog;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 
 /** Página "Resumen" del host Sistema; el encabezado con el avatar vive en el host. */
 public class SuperadminDashboardFragment extends Fragment {
+
+    private final Runnable onData = this::renderTotals;
+
+    /** Cifras reales de los repositorios: se actualizan cuando llegan reservas u hoteles de Firestore. */
+    private void renderTotals() {
+        View view = getView();
+        if (view == null) return;
+        int active = 0;
+        for (SuperadminHotel h : SuperadminHotelRepository.getHotels()) {
+            if ("Activo".equalsIgnoreCase(h.getEstado())) active++;
+        }
+        LocalDate today = LocalDate.now(ZoneId.of("America/Lima"));
+        SuperadminReservationRepository.Totals day = SuperadminReservationRepository.totals(0, today.toString());
+        SuperadminReservationRepository.Totals month =
+                SuperadminReservationRepository.totals(0, today.toString().substring(0, 7));
+        SuperadminReservationRepository.Totals year =
+                SuperadminReservationRepository.totals(0, today.toString().substring(0, 4));
+        text(view, R.id.tvDashHotels, String.valueOf(active));
+        text(view, R.id.tvDashReservations, String.valueOf(month.count));
+        text(view, R.id.tvDashUsers, String.valueOf(UserRepository.getUsers().size()));
+        text(view, R.id.tvDashSales, String.format(Locale.US, "S/ %,.0f", month.sales));
+        text(view, R.id.tvDashPeriods, line("Hoy", day) + "\n" + line("Este mes", month) + "\n"
+                + line("Este año", year));
+    }
+
+    private static String line(String label, SuperadminReservationRepository.Totals t) {
+        return String.format(Locale.US, "%s: %d %s • S/ %,.2f", label, t.count,
+                t.count == 1 ? "reserva" : "reservas", t.sales);
+    }
+
+    private static void text(View root, int id, String value) {
+        ((TextView) root.findViewById(id)).setText(value);
+    }
+
+    @Override
+    public void onDestroyView() {
+        SuperadminReservationRepository.removeListener(onData);
+        SuperadminHotelRepository.removeListener(onData);
+        super.onDestroyView();
+    }
 
     @Nullable
     @Override
@@ -32,6 +80,9 @@ public class SuperadminDashboardFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        SuperadminReservationRepository.addListener(onData);
+        SuperadminHotelRepository.addListener(onData);
+        renderTotals();
 
         //Obtenemos todos los logs del repositorio
         List<SuperadminLog> todosLosLogs = SuperadminLogRepository.getLogs();

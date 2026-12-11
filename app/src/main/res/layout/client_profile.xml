@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -34,11 +35,13 @@
                         android:id="@+id/imgProfileAvatar"
                         android:layout_width="88dp"
                         android:layout_height="88dp"
-                        android:background="@drawable/bg_avatar_photo"
+                        android:background="@drawable/bg_avatar"
                         android:clipToOutline="true"
                         android:contentDescription="Foto de perfil"
+                        android:padding="22dp"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/avatar_client_harold" />
+                        android:src="@drawable/ic_person"
+                        app:tint="@color/hg_gold_dark" />
 
                     <FrameLayout
                         android:id="@+id/btnEditPhoto"
@@ -53,7 +56,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Cambiar foto"
                             android:src="@drawable/ic_camera"
-                            android:tint="#FFFFFF" />
+                            app:tint="#FFFFFF" />
                     </FrameLayout>
                 </FrameLayout>
 
@@ -72,7 +75,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:id="@+id/tvProfileEmail"
-                    android:text="usuario3@example.com"
+                    tools:text="usuario3@example.com"
                     android:textColor="@color/hg_gray"
                     android:textSize="13sp" />
 
@@ -180,7 +183,7 @@
                     android:layout_height="18dp"
                     android:contentDescription="Cerrar sesión"
                     android:src="@drawable/ic_logout"
-                    android:tint="@color/hg_red" />
+                    app:tint="@color/hg_red" />
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -39,7 +39,13 @@ public class HotelPhotoAdapter extends RecyclerView.Adapter<HotelPhotoAdapter.Ph
     @Override
     public void onBindViewHolder(@NonNull PhotoViewHolder holder, int position) {
         HotelPhoto photo = photos.get(position);
-        holder.image.setImageURI(Uri.parse(photo.getUri()));
+        String source = photo.getUri();
+        if (source.startsWith("data:") || source.startsWith("https://")) {
+            com.example.hotelgo.util.ImageLoader.show(holder.image, source,
+                    com.example.hotelgo.util.ImageLoader.MAX_PX_GRANDE);
+        } else {
+            holder.image.setImageURI(Uri.parse(source)); // fotos antiguas guardadas como URI local
+        }
         holder.caption.setText(photo.getCaption());
         // Sin onDelete (vista del cliente, por ejemplo) no hay nada que borrar: se oculta el botón
         holder.delete.setVisibility(onDelete != null ? View.VISIBLE : View.GONE);

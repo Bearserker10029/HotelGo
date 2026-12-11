@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
@@ -22,7 +23,7 @@
             android:layout_gravity="center"
             android:contentDescription="Hotel"
             android:src="@drawable/ic_hotel"
-            android:tint="@color/hg_gold_dark" />
+            app:tint="@color/hg_gold_dark" />
     </FrameLayout>
 
     <LinearLayout
@@ -55,6 +56,6 @@
         android:contentDescription="Seleccionar"
         android:rotation="270"
         android:src="@drawable/ic_chevron_down"
-        android:tint="@color/hg_gray" />
+        app:tint="@color/hg_gray" />
 
 </LinearLayout>

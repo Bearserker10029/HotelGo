@@ -17,6 +17,10 @@ public final class HotelRepository {
     private static final List<Hotel> hotels = new ArrayList<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static Context appContext;
+    private static boolean synced;
+
+    /** false mientras no haya llegado el catálogo (ni de la caché ni de Firestore). */
+    public static synchronized boolean isSynced() { return synced || !hotels.isEmpty(); }
 
     private HotelRepository() {}
 
@@ -36,6 +40,7 @@ public final class HotelRepository {
             synchronized (HotelRepository.class) {
                 hotels.clear();
                 hotels.addAll(remote);
+                synced = true;
             }
             StorageHelper.guardarJsonInterno(appContext, FILE, remote);
             notifyChanged();

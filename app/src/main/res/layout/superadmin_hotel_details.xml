@@ -30,7 +30,7 @@
             android:layout_height="24dp"
             android:contentDescription="Volver"
             android:src="@drawable/ic_arrow_left"
-            android:tint="@color/hg_ink" />
+            app:tint="@color/hg_ink" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -117,7 +117,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="Buscar"
                     android:src="@drawable/ic_search"
-                    android:tint="@color/hg_gray" />
+                    app:tint="@color/hg_gray" />
 
                 <EditText
                     android:id="@+id/etSearch"

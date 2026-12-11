@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hg_bg"
@@ -23,7 +24,7 @@
             android:layout_height="24dp"
             android:contentDescription="Volver"
             android:src="@drawable/ic_arrow_left"
-            android:tint="@color/hg_ink" />
+            app:tint="@color/hg_ink" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -68,7 +69,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="Avatar"
                         android:src="@drawable/ic_person"
-                        android:tint="@color/hg_gold_dark" />
+                        app:tint="@color/hg_gold_dark" />
                 </FrameLayout>
 
                 <TextView

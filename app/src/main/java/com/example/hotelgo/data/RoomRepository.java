@@ -19,6 +19,10 @@ public final class RoomRepository {
     private static final List<Room> adminRooms = new ArrayList<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static boolean loaded;
+    private static boolean synced;
+
+    /** false mientras no hayan llegado habitaciones (ni de la caché ni de Firestore). */
+    public static synchronized boolean isSynced() { return synced || !adminRooms.isEmpty(); }
     private static Context appContext;
 
     private RoomRepository() {}
@@ -38,6 +42,7 @@ public final class RoomRepository {
             synchronized (RoomRepository.class) {
                 adminRooms.clear();
                 adminRooms.addAll(remote);
+                synced = true;
                 refreshOccupancy();
             }
             StorageHelper.guardarJsonInterno(appContext, StorageHelper.HABITACIONES_CACHE, remote);

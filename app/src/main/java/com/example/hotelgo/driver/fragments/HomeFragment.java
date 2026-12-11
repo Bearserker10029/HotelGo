@@ -64,8 +64,8 @@ public class HomeFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnNotification).setOnClickListener(v ->
-                Toast.makeText(requireContext(), "No tienes notificaciones nuevas", Toast.LENGTH_SHORT).show());
+        // No hay bandeja de notificaciones del taxista: los avisos llegan como notificación del sistema
+        view.findViewById(R.id.btnNotification).setVisibility(View.GONE);
 
         setupOnlineSwitch(view);
 

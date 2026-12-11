@@ -34,12 +34,6 @@ public class AdminCheckinViewModel extends ViewModel {
     /** Simula la consulta del registro diario en segundo plano. */
     public void cargarDatos() {
         executor.execute(() -> {
-            try {
-                Thread.sleep(500); // latencia simulada
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-
             List<CheckinGuest> listaLlegadas = CheckinRepository.getArrivals();
 
             // Las salidas salen de los checkouts pendientes de cobro

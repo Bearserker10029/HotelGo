@@ -55,6 +55,8 @@ public class HomeFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvGreeting)).setText("Hola, "
                 + ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT).getFirstName() + " 👋");
 
+        com.example.hotelgo.profile.ProfileAvatar.apply(view.findViewById(R.id.imgAvatarHome),
+                ProfileRepository.ROLE_CLIENT);
         view.findViewById(R.id.btnAvatarHome).setOnClickListener(v -> goToTab(R.id.profileFragment));
 
         // Buscar ya no es una pestaña: se accede mediante su action desde Inicio.

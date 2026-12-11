@@ -24,6 +24,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 public class SearchPreferencesFragment extends Fragment {
+    /** Mantiene los controles al día cuando los criterios cambian desde otra pantalla (p. ej. el asistente IA). */
+    private final Runnable syncControls = this::syncFromCriteria;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -40,6 +43,7 @@ public class SearchPreferencesFragment extends Fragment {
         setupSeek(view, R.id.seekAdults, R.id.tvAdults, SearchCriteria.getAdults() - 1, "Adultos");
         setupSeek(view, R.id.seekChildren, R.id.tvChildren, SearchCriteria.getChildren(), "Niños");
         setupSeek(view, R.id.seekPets, R.id.tvPets, SearchCriteria.getPets(), "Mascotas");
+        SearchCriteria.addListener(syncControls);
         view.findViewById(R.id.btnApplyCriteria).setOnClickListener(v -> {
             apply(view);
             if (getParentFragment() instanceof SearchFragment) ((SearchFragment) getParentFragment()).showResults();
@@ -56,10 +60,28 @@ public class SearchPreferencesFragment extends Fragment {
         };
         update.run();
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) { update.run(); apply(root); }
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                update.run();
+                // Un cambio hecho desde el código no debe volver a escribir los criterios a medio actualizar
+                if (fromUser) apply(root);
+            }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
             @Override public void onStopTrackingTouch(SeekBar bar) {}
         });
+    }
+
+    private void syncFromCriteria() {
+        View view = getView();
+        if (view == null) return;
+        ((SeekBar) view.findViewById(R.id.seekAdults)).setProgress(SearchCriteria.getAdults() - 1);
+        ((SeekBar) view.findViewById(R.id.seekChildren)).setProgress(SearchCriteria.getChildren());
+        ((SeekBar) view.findViewById(R.id.seekPets)).setProgress(SearchCriteria.getPets());
+        ((TextView) view.findViewById(R.id.btnStayDates)).setText(SearchCriteria.datesLabel());
+    }
+
+    @Override public void onDestroyView() {
+        SearchCriteria.removeListener(syncControls);
+        super.onDestroyView();
     }
 
     private void apply(View root) {

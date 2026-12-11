@@ -44,6 +44,14 @@ public class CheckoutChargeRepository {
         }
     }
 
+    /** Al cerrar sesión: el siguiente administrador no debe ver los cobros de otro hotel. */
+    public static synchronized void reset() {
+        checkouts.clear();
+        nextId = 100;
+        persist();
+        appContext = null;
+    }
+
     public static synchronized List<PendingCheckout> getAll() {
         return new ArrayList<>(checkouts);
     }

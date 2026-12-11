@@ -52,10 +52,14 @@ public class ProfileFragment extends Fragment {
                 new MenuRow(R.drawable.ic_document, "Términos y condiciones", () -> openInfo(view, SupportInfoFragment.TERMS)),
                 new MenuRow(R.drawable.ic_info, "Acerca de HotelGo", () -> openInfo(view, SupportInfoFragment.ABOUT))));
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> Sesion.cerrar(requireActivity()));
+        // Antes del primer dibujo: si se espera a onResume, se ven un instante los datos de ejemplo
+        bindProfile(view);
     }
     @Override public void onResume() {
         super.onResume();
-        View root = requireView();
+        bindProfile(requireView());
+    }
+    private void bindProfile(View root) {
         UserProfile profile = ProfileRepository.get(requireContext(), ProfileRepository.ROLE_CLIENT);
         ((TextView) root.findViewById(R.id.tvProfileName)).setText(profile.getFullName());
         ((TextView) root.findViewById(R.id.tvProfileEmail)).setText(profile.getEmail());

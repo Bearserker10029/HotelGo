@@ -100,10 +100,7 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                 : "Sin valoraciones";
         ((TextView) view.findViewById(R.id.tvHotelSubtitle)).setText(
                 hotel.getCiudad() + " • " + hotel.getHabitaciones() + " hab. • " + valoracion);
-        ((TextView) view.findViewById(R.id.tvStatReservas)).setText(String.valueOf(hotel.getReservasMes()));
-        ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(hotel.getOcupacion() + "%");
-        ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(
-                String.format(Locale.US, "S/ %,.0f", hotel.getIngresoMes()));
+        renderStats(view, hotel.getHabitaciones());
 
         // Administrador asignado (la relación vive en el admin: hotelAsignado = nombre del hotel)
         User admin = UserRepository.adminDeHotel(hotel);
@@ -124,10 +121,7 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                     : "Sin valoraciones";
             ((TextView) view.findViewById(R.id.tvHotelSubtitle)).setText(
                     remoto.getCiudad() + " • " + remoto.getHabitaciones() + " hab. • " + val);
-            ((TextView) view.findViewById(R.id.tvStatReservas)).setText(String.valueOf(remoto.getReservasMes()));
-            ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(remoto.getOcupacion() + "%");
-            ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(
-                    String.format(Locale.US, "S/ %,.0f", remoto.getIngresoMes()));
+            renderStats(view, remoto.getHabitaciones());
         });
 
         // Volver a la lista de hoteles
@@ -202,10 +196,35 @@ public class SuperadminHotelDetailsFragment extends Fragment {
                 + "Hotel: " + hotel.getNombre() + "\n"
                 + "Ciudad: " + hotel.getCiudad() + "\n"
                 + "Habitaciones: " + hotel.getHabitaciones() + "\n"
-                + "Reservas del mes: " + hotel.getReservasMes() + "\n"
-                + "Ocupación: " + hotel.getOcupacion() + "%\n"
-                + "Ingreso mensual: S/ " + hotel.getIngresoMes() + "\n"
+                + periodos(hotel.getId())
                 + "Generado el: " + formato.format(new Date()) + "\n";
+    }
+
+    private static java.time.LocalDate hoy() {
+        return java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+    }
+
+    /** Reservas, ocupación de hoy y ventas del mes calculadas con las reservas reales del hotel. */
+    private void renderStats(View view, int habitaciones) {
+        com.example.hotelgo.data.SuperadminReservationRepository.Totals mes =
+                com.example.hotelgo.data.SuperadminReservationRepository.totals(hotelId, hoy().toString().substring(0, 7));
+        int estadias = com.example.hotelgo.data.SuperadminReservationRepository.staysOn(hotelId, hoy());
+        int ocupacion = habitaciones > 0 ? Math.min(100, estadias * 100 / habitaciones) : 0;
+        ((TextView) view.findViewById(R.id.tvStatReservas)).setText(String.valueOf(mes.count));
+        ((TextView) view.findViewById(R.id.tvStatOcupacion)).setText(ocupacion + "%");
+        ((TextView) view.findViewById(R.id.tvStatIngreso)).setText(String.format(Locale.US, "S/ %,.0f", mes.sales));
+    }
+
+    private static String periodos(int id) {
+        String dia = hoy().toString();
+        StringBuilder texto = new StringBuilder();
+        String[][] periodos = {{"Hoy", dia}, {"Este mes", dia.substring(0, 7)}, {"Este año", dia.substring(0, 4)}};
+        for (String[] periodo : periodos) {
+            com.example.hotelgo.data.SuperadminReservationRepository.Totals t =
+                    com.example.hotelgo.data.SuperadminReservationRepository.totals(id, periodo[1]);
+            texto.append(String.format(Locale.US, "%s: %d reservas, ventas S/ %.2f\n", periodo[0], t.count, t.sales));
+        }
+        return texto.toString();
     }
 
     private void escribirReporteEnDocumento(Uri uri) {

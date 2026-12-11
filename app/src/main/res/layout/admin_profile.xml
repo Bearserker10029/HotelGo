@@ -70,7 +70,7 @@
                         android:contentDescription="Foto de perfil"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_person"
-                        android:tint="@color/hg_gold_dark"
+                        app:tint="@color/hg_gold_dark"
                         android:padding="20dp"/>
 
                     <FrameLayout
@@ -86,7 +86,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Cambiar foto"
                             android:src="@drawable/ic_camera"
-                            android:tint="#FFFFFF" />
+                            app:tint="#FFFFFF" />
                     </FrameLayout>
                 </FrameLayout>
 
@@ -105,7 +105,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:id="@+id/tvProfileEmail"
-                    android:text="admin@kunturwasi.com.pe"
+                    tools:text="admin@kunturwasi.com.pe"
                     android:textColor="@color/hg_gray"
                     android:textSize="13sp" />
 
@@ -113,7 +113,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:text="Rol: Administrador General"
+                    android:text="Rol: Administrador de hotel"
                     android:textColor="@color/hg_gray"
                     android:textSize="13sp" />
 
@@ -152,7 +152,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="85%"
+                        android:id="@+id/tvProfileOccupancy"
+                        tools:text="85%"
                         android:textColor="@color/hg_gold_dark"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -161,7 +162,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Ocupación"
+                        android:text="Ocupación hoy"
                         android:textColor="@color/hg_gray"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -181,7 +182,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="12"
+                        android:id="@+id/tvProfileCheckins"
+                        tools:text="12"
                         android:textColor="@color/hg_gold_dark"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -190,36 +192,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Check-ins"
-                        android:textColor="@color/hg_gray"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="34dp"
-                    android:background="@color/hg_divider" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="2 años"
-                        android:textColor="@color/hg_gold_dark"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Antigüedad"
+                        android:text="Check-ins hoy"
                         android:textColor="@color/hg_gray"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -289,7 +262,7 @@
                     android:layout_height="18dp"
                     android:contentDescription="Cerrar sesión"
                     android:src="@drawable/ic_logout"
-                    android:tint="@color/hg_red" />
+                    app:tint="@color/hg_red" />
 
                 <TextView
                     android:layout_width="wrap_content"

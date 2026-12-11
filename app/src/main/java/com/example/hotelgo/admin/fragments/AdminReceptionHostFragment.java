@@ -48,6 +48,7 @@ public class AdminReceptionHostFragment extends Fragment {
             tab.setText(position == 0 ? "Check-in" : "Check-out");
             tab.setIcon(position == 0 ? R.drawable.ic_check_circle : R.drawable.ic_logout);
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "admin_recepcion");
 
         AdminCheckinViewModel viewModel = new ViewModelProvider(requireActivity())
                 .get(AdminCheckinViewModel.class);

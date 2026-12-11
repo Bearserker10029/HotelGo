@@ -58,8 +58,9 @@ public final class ConsumoServicioFirestore {
     }
 
     /** Marca COBRADO todos los consumos pendientes de esa reserva (al registrar el cobro del checkout). */
-    public static void marcarCobrados(String reservationCode) {
+    public static void marcarCobrados(String reservationCode, int hotelId) {
         FirebaseFirestore.getInstance().collection(COLECCION)
+                .whereEqualTo("hotelId", hotelId) // las reglas solo dejan leer los consumos del propio hotel
                 .whereEqualTo("reservationCode", reservationCode)
                 .whereEqualTo("estadoCobro", ConsumoServicioDto.PENDIENTE)
                 .get()

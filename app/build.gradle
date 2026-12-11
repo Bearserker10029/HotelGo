@@ -81,6 +81,11 @@ dependencies {
     implementation libs.firebase.auth
     implementation libs.firebase.messaging
     implementation libs.firebase.ui.auth
+    // Asistente IA: Firebase AI Logic (Gemini Developer API) protegido con App Check
+    implementation libs.firebase.ai
+    implementation libs.guava
+    debugImplementation libs.firebase.appcheck.debug
+    releaseImplementation libs.firebase.appcheck.playintegrity
     testImplementation libs.junit
     testImplementation libs.okhttp.mockwebserver
     testImplementation libs.mockito.core

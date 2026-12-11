@@ -241,6 +241,12 @@
         xmlns:tools="http://schemas.android.com/tools" />
 
     <fragment
+        android:id="@+id/aiChatFragment"
+        android:name="com.example.hotelgo.client.fragments.AiChatFragment"
+        android:label="IA"
+        tools:layout="@layout/client_chat" />
+
+    <fragment
         android:id="@+id/requestTaxiFragment"
         android:name="com.example.hotelgo.client.fragments.RequestTaxiFragment"
         android:label="Solicitar Taxi"

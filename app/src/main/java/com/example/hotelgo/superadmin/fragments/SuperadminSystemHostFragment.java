@@ -50,6 +50,7 @@ public class SuperadminSystemHostFragment extends Fragment {
                 tab.setIcon(R.drawable.ic_history_24);
             }
         }).attach();
+        com.example.hotelgo.util.TabMemory.attach(pager, "superadmin_sistema");
 
         // Avatar del encabezado: abre el perfil del Superadmin
         view.findViewById(R.id.btnSuperadminAvatar).setOnClickListener(v ->

@@ -23,7 +23,45 @@ public class SuperadminReservationRepository {
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("dd MMM", new Locale("es", "PE"));
     private static final List<SuperadminReservation> reservations = new ArrayList<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private static final List<ReservaDto> raw = new ArrayList<>();
     private static ListenerRegistration registration;
+
+    /** Reservas concretadas (confirmadas o completadas) y su venta. */
+    public static final class Totals {
+        public int count;
+        public double sales;
+    }
+
+    /**
+     * @param hotelId 0 = todos los hoteles
+     * @param period  prefijo de la fecha de check-in: "2026-12-11" (día), "2026-12" (mes) o "2026" (año)
+     */
+    public static synchronized Totals totals(int hotelId, String period) {
+        Totals t = new Totals();
+        for (ReservaDto dto : raw) {
+            if (!concretada(dto) || (hotelId != 0 && dto.getHotelId() != hotelId)) continue;
+            if (dto.getCheckIn() == null || !dto.getCheckIn().startsWith(period)) continue;
+            t.count++;
+            t.sales += dto.getTotal();
+        }
+        return t;
+    }
+
+    /** Estadías de ese hotel que incluyen la noche indicada. */
+    public static synchronized int staysOn(int hotelId, LocalDate night) {
+        String day = night.toString();
+        int count = 0;
+        for (ReservaDto dto : raw) {
+            if (concretada(dto) && dto.getHotelId() == hotelId && dto.getCheckIn() != null
+                    && dto.getCheckOut() != null && dto.getCheckIn().compareTo(day) <= 0
+                    && dto.getCheckOut().compareTo(day) > 0) count++;
+        }
+        return count;
+    }
+
+    private static boolean concretada(ReservaDto dto) {
+        return Reservation.CONFIRMED.equals(dto.getEstado()) || Reservation.COMPLETED.equals(dto.getEstado());
+    }
 
     /** Empieza a escuchar todas las reservas (idempotente). */
     public static synchronized void listen() {
@@ -42,6 +80,8 @@ public class SuperadminReservationRepository {
     static void apply(List<ReservaDto> remote) {
         synchronized (SuperadminReservationRepository.class) {
             reservations.clear();
+            raw.clear();
+            raw.addAll(remote);
             for (ReservaDto dto : remote) {
                 SuperadminReservation r = toReservation(dto);
                 if (r != null) reservations.add(r);
