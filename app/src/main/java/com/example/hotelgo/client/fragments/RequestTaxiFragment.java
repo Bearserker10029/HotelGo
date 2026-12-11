@@ -94,7 +94,9 @@ public class RequestTaxiFragment extends Fragment {
                 return;
             }
             if (scheduledAt.isBefore(LocalDateTime.now())) {
-                Toast.makeText(requireContext(), "Elige un horario futuro", Toast.LENGTH_SHORT).show(); return;
+                Toast.makeText(requireContext(), "Elige una hora posterior a la actual ("
+                        + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)) + ")",
+                        Toast.LENGTH_LONG).show(); return;
             }
             String notes = ((android.widget.EditText) view.findViewById(R.id.etDriverNotes)).getText().toString();
             // Deshabilitado de inmediato: un doble toque no debe pedir el taxi dos veces mientras se espera al servidor
@@ -104,11 +106,20 @@ public class RequestTaxiFragment extends Fragment {
         });
     }
     private void pickDateTime(TextView target) {
-        LocalDateTime now = LocalDateTime.now();
-        new DatePickerDialog(requireContext(), (picker, year, month, day) ->
+        // Los selectores proponen un horario FUTURO (ahora + 15 min): proponer la hora actual hacía que el
+        // pedido se rechazara con "Elige un horario futuro" apenas se aceptaba el valor por defecto
+        LocalDateTime start = LocalDateTime.now().plusMinutes(15);
+        DatePickerDialog dateDialog = new DatePickerDialog(requireContext(), (picker, year, month, day) ->
                 new TimePickerDialog(requireContext(), (time, hour, minute) -> {
                     scheduledAt = LocalDateTime.of(year, month + 1, day, hour, minute);
-                    target.setText(scheduledAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy • HH:mm", Locale.US)));
-                }, now.getHour(), now.getMinute(), true).show(), now.getYear(), now.getMonthValue() - 1, now.getDayOfMonth()).show();
+                    String texto = scheduledAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy • HH:mm", Locale.US));
+                    target.setText(texto);
+                    View root = getView();
+                    TextView pickup = root != null ? root.findViewById(R.id.tvPickupTime) : null;
+                    if (pickup != null) pickup.setText("En recepción, " + texto);
+                }, start.getHour(), start.getMinute(), true).show(),
+                start.getYear(), start.getMonthValue() - 1, start.getDayOfMonth());
+        dateDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
+        dateDialog.show();
     }
 }

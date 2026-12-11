@@ -124,7 +124,7 @@
                 android:drawableStart="@drawable/ic_search"
                 android:drawablePadding="10dp"
                 android:drawableTint="@color/hg_gold_dark"
-                android:hint="Buscar por huésped o habitación..."
+                android:hint="Buscar por huésped, habitación o código"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
@@ -216,6 +216,19 @@
             android:paddingTop="16dp"
             android:paddingBottom="88dp"
             android:clipToPadding="false" />
+
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:text="No hay resultados"
+            android:textColor="@color/hg_gray"
+            android:textSize="14sp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

@@ -7,6 +7,8 @@ import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
 import com.example.hotelgo.network.dto.DispositivoRequest;
 import com.example.hotelgo.network.dto.FinalizarRequest;
 import com.example.hotelgo.network.dto.FirebaseLoginResponse;
+import com.example.hotelgo.network.dto.LoginRequest;
+import com.example.hotelgo.network.dto.LoginResponse;
 import com.example.hotelgo.network.dto.SolicitarViajeRequest;
 import com.example.hotelgo.network.dto.TaxistaDto;
 import com.example.hotelgo.network.dto.UbicacionRequest;
@@ -32,6 +34,10 @@ public interface TaxiApi {
     /** Con el ID token de Firebase en Authorization: devuelve si el taxista esta HABILITADO y su perfil. */
     @POST("api/auth/firebase")
     Call<FirebaseLoginResponse> loginFirebase();
+
+    /** Correo y contrasena de la web (MySQL). Si esta HABILITADO devuelve el firebaseToken para abrir sesion de Firebase. */
+    @POST("api/auth/login")
+    Call<LoginResponse> loginConContrasena(@Body LoginRequest request);
 
     // --- Viajes ---
 

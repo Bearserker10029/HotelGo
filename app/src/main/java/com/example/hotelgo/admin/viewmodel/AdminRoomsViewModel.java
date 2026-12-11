@@ -67,17 +67,22 @@ public class AdminRoomsViewModel extends ViewModel {
         if (base == null) return;
 
         String est = estado.getValue() == null ? "all" : estado.getValue();
-        String q = query.getValue() == null ? "" : query.getValue().toLowerCase(Locale.ROOT);
+        String q = query.getValue() == null ? "" : query.getValue().trim().toLowerCase(Locale.ROOT);
 
         List<Room> resultado = new ArrayList<>();
         for (Room r : base) {
             boolean pasaEstado = est.equals("all") || r.coincideConFiltro(est);
             boolean pasaQuery = q.isEmpty()
-                    || r.getNumero().toLowerCase(Locale.ROOT).contains(q)
-                    || r.getTipo().toLowerCase(Locale.ROOT).contains(q);
+                    || contiene(r.getNumero(), q)
+                    || contiene(r.getTipo(), q)
+                    || contiene(r.getName(), q);
             if (pasaEstado && pasaQuery) resultado.add(r);
         }
         visibles.setValue(resultado);
+    }
+
+    private static boolean contiene(String valor, String query) {
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(query);
     }
 
     @Override

@@ -3,6 +3,8 @@ package com.example.hotelgo.network.dto;
 public class SolicitarViajeRequest {
     public String codigoReserva;
     public String pasajero;
+    /** Id del hotel en Firestore: con él la API entrega al administrador de ese hotel solo sus servicios. */
+    public Long hotelId;
     public String hotelNombre;
     public String hotelDireccion;
     public double origenLatitud;

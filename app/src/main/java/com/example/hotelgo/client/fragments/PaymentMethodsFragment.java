@@ -45,10 +45,29 @@ public class PaymentMethodsFragment extends Fragment {
         if (view == null) return;
         RecyclerView list = view.findViewById(R.id.rvPayment);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
-        list.setAdapter(new PaymentMethodAdapter(PaymentRepository.getMethods()));
+        list.setAdapter(new PaymentMethodAdapter(PaymentRepository.getMethods(), this::confirmDelete));
         TextView empty = view.findViewById(R.id.tvSavedEmpty);
         empty.setText("No tienes tarjetas guardadas. Agrega una para poder reservar.");
         empty.setVisibility(PaymentRepository.getMethods().isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void confirmDelete(com.example.hotelgo.model.PaymentMethod method) {
+        if (PaymentRepository.getMethods().size() <= 1) {
+            Toast.makeText(requireContext(), "Debes mantener al menos un método de pago", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Eliminar tarjeta")
+                .setMessage("¿Eliminar " + method.getName() + " " + method.getLastDigits() + "?")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Eliminar", (dialog, which) -> {
+                    if (PaymentRepository.remove(method)) {
+                        render();
+                    } else {
+                        Toast.makeText(requireContext(), "Debes mantener al menos un método de pago", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
     private void showAddCard() {
         com.example.hotelgo.client.AddCardDialog.show(requireContext(), method -> render());

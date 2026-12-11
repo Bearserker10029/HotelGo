@@ -57,10 +57,13 @@ public class HomeFragment extends Fragment {
 
         view.findViewById(R.id.btnAvatarHome).setOnClickListener(v -> goToTab(R.id.profileFragment));
 
-        // "Buscar y reservar" y "Ver todos" llevan a la pestaña Buscar (la barra inferior queda marcada ahí)
-        view.findViewById(R.id.btnSearchAndBook).setOnClickListener(v -> goToTab(R.id.searchFragment));
-        view.findViewById(R.id.cardSearchCta).setOnClickListener(v -> goToTab(R.id.searchFragment));
-        view.findViewById(R.id.tvSeeAll).setOnClickListener(v -> goToTab(R.id.searchFragment));
+        // Buscar ya no es una pestaña: se accede mediante su action desde Inicio.
+        view.findViewById(R.id.btnSearchAndBook).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
+        view.findViewById(R.id.cardSearchCta).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
+        view.findViewById(R.id.tvSeeAll).setOnClickListener(v ->
+                Navigation.findNavController(v).navigate(R.id.action_homeFragment_to_searchFragment));
 
         RecyclerView rv = view.findViewById(R.id.rvHotels);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));

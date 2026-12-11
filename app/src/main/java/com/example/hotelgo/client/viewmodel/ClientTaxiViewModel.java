@@ -97,11 +97,29 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         requestTaxi(hotel, airport, notes, scheduledAt, null);
     }
 
+    /** Huéspedes de la reserva con ese código (el texto es del tipo "2 huéspedes"); {@code fallback} si no se halla. */
+    private static int guestsOf(@Nullable String reservationCode, int fallback) {
+        com.example.hotelgo.model.Reservation reservation = reservationCode != null
+                ? com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode) : null;
+        if (reservation != null && reservation.getGuests() != null) {
+            java.util.regex.Matcher digits = java.util.regex.Pattern.compile("\\d+").matcher(reservation.getGuests());
+            if (digits.find()) {
+                try {
+                    return Math.max(1, Integer.parseInt(digits.group()));
+                } catch (NumberFormatException ignored) {
+                    // texto raro: se usa el valor de respaldo
+                }
+            }
+        }
+        return Math.max(1, fallback);
+    }
+
     public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt,
                             @Nullable String reservationCode) {
         TaxiService newService = TaxiRepository.newService(hotel, airport, reservationCode);
         newService.setScheduledAt(scheduledAt);
-        newService.setPassengerCount(com.example.hotelgo.client.SearchCriteria.getTotalGuests());
+        // Los pasajeros son los de la RESERVA ("2 huéspedes"), no los de la última búsqueda del cliente
+        newService.setPassengerCount(guestsOf(reservationCode, com.example.hotelgo.client.SearchCriteria.getTotalGuests()));
         newService.setChildrenCount(com.example.hotelgo.client.SearchCriteria.getChildren());
         newService.setPetsCount(com.example.hotelgo.client.SearchCriteria.getPets());
         com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
@@ -112,6 +130,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         SolicitarViajeRequest request = new SolicitarViajeRequest();
         request.codigoReserva = newService.getCode();
         request.pasajero = newService.getGuestName();
+        request.hotelId = (long) hotel.getId();
         request.hotelNombre = hotel.getName();
         request.hotelDireccion = hotel.getAddress();
         request.origenLatitud = hotel.getLatitude();

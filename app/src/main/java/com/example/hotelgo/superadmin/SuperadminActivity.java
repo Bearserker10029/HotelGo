@@ -36,7 +36,8 @@ public class SuperadminActivity extends AppCompatActivity {
     private static final int[] TABS = {
             R.id.superadminDashboardFragment,
             R.id.superadminHotelsFragment,
-            R.id.superadminUsersFragment
+            R.id.superadminUsersFragment,
+            R.id.superadminProfileFragment
     };
 
     private NavController navController;

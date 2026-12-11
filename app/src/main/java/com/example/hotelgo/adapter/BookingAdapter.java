@@ -26,6 +26,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
 
     private List<Booking> listaOriginal;
     private List<Booking> listaFiltrada;
+    private String estadoActual = "all";
+    private String queryActual = "";
     private final Context context;
     private final OnBookingClickListener listener;
 
@@ -37,20 +39,37 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.BookingV
     }
 
     public void filtrar(String estado) {
+        estadoActual = estado == null ? "all" : estado;
+        aplicarFiltros();
+    }
+
+    public void filtrarPorTexto(String texto) {
+        queryActual = texto == null ? "" : texto;
+        aplicarFiltros();
+    }
+
+    private void aplicarFiltros() {
+        String q = queryActual.trim().toLowerCase(java.util.Locale.ROOT);
         listaFiltrada = new ArrayList<>();
         for (Booking b : listaOriginal) {
-            if (estado.equals("all") || b.getEstado().equals(estado)) {
-                listaFiltrada.add(b);
-            }
+            boolean pasaEstado = estadoActual.equals("all") || estadoActual.equals(b.getEstado());
+            boolean pasaQuery = q.isEmpty()
+                    || contiene(b.getHuesped(), q)
+                    || contiene(b.getHabitacion(), q)
+                    || contiene(b.getCodigo(), q);
+            if (pasaEstado && pasaQuery) listaFiltrada.add(b);
         }
         notifyDataSetChanged();
+    }
+
+    private static boolean contiene(String valor, String query) {
+        return valor != null && valor.toLowerCase(java.util.Locale.ROOT).contains(query);
     }
 
     /** Reemplaza la lista mostrada (usado con ViewModel + LiveData). */
     public void setItems(List<Booking> nuevos) {
         this.listaOriginal = nuevos == null ? new ArrayList<>() : nuevos;
-        this.listaFiltrada = new ArrayList<>(this.listaOriginal);
-        notifyDataSetChanged();
+        aplicarFiltros();
     }
 
     public class BookingViewHolder extends RecyclerView.ViewHolder {

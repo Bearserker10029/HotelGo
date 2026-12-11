@@ -13,7 +13,11 @@
 
         <action
             android:id="@+id/action_driverHomeFragment_to_driverActiveTripFragment"
-            app:destination="@id/driverActiveTripFragment" />
+            app:destination="@id/driverActiveTripFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment
@@ -37,7 +41,11 @@
         tools:layout="@layout/driver_profile_host">
         <action
             android:id="@+id/action_driverProfileFragment_to_driverPersonalInfoFragment"
-            app:destination="@id/driverPersonalInfoFragment" />
+            app:destination="@id/driverPersonalInfoFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popEnterAnim="@anim/fade_in"
+            app:popExitAnim="@anim/fade_out" />
     </fragment>
 
     <fragment

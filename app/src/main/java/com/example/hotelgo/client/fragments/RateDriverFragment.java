@@ -48,7 +48,8 @@ public class RateDriverFragment extends Fragment {
 
         TaxiService service = viewModel.getService().getValue();
         if (service != null && service.hasDriver()) {
-            String firstName = service.getDriverName().split(" ")[0];
+            // El nombre completo: tomar solo la primera palabra dejaba "¿Cómo fue tu viaje con El?" para "El carry cueva"
+            String driverName = service.getDriverName();
             ((TextView) view.findViewById(R.id.tvArrived)).setText("Llegaste a " + service.getAirport().getName());
             ImageView photo = view.findViewById(R.id.imgRateDriver);
             if (service.getDriverPhotoRes() != 0) {
@@ -59,7 +60,7 @@ public class RateDriverFragment extends Fragment {
             photo.setContentDescription(service.getDriverName());
             ((TextView) view.findViewById(R.id.tvRateDriverName)).setText(service.getDriverName());
             ((TextView) view.findViewById(R.id.tvRateVehicle)).setText(service.getVehicle() + " • " + service.getPlate());
-            ((TextView) view.findViewById(R.id.tvRateQuestion)).setText("¿Cómo fue tu viaje con " + firstName + "?");
+            ((TextView) view.findViewById(R.id.tvRateQuestion)).setText("¿Cómo fue tu viaje con " + driverName + "?");
         }
 
         RatingBar ratingDriver = view.findViewById(R.id.ratingDriver);

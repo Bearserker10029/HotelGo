@@ -182,8 +182,23 @@ public class AdminLocationFragment extends Fragment {
             return;
         }
         if (lat == null || lng == null) return;
-        AdminHotelRepository.setLocation(requireContext(), address, lat, lng);
-        Toast.makeText(requireContext(), "Ubicación guardada", Toast.LENGTH_SHORT).show();
+
+        String currentAddress = AdminHotelRepository.getAddress();
+        String currentLatitude = String.format(Locale.US, "%.6f", AdminHotelRepository.getLatitude());
+        String currentLongitude = String.format(Locale.US, "%.6f", AdminHotelRepository.getLongitude());
+        String newLatitude = etLatitude.getText().toString().trim();
+        String newLongitude = etLongitude.getText().toString().trim();
+        android.content.Context context = requireContext();
+
+        java.util.List<com.example.hotelgo.util.SensitiveChangeDialog.Row> rows = java.util.Arrays.asList(
+                new com.example.hotelgo.util.SensitiveChangeDialog.Row("Dirección", currentAddress, address),
+                new com.example.hotelgo.util.SensitiveChangeDialog.Row("Latitud", currentLatitude, newLatitude),
+                new com.example.hotelgo.util.SensitiveChangeDialog.Row("Longitud", currentLongitude, newLongitude)
+        );
+        com.example.hotelgo.util.SensitiveChangeDialog.show(context, "Confirmar cambio de ubicación", rows, () -> {
+            AdminHotelRepository.setLocation(context, address, lat, lng);
+            Toast.makeText(context, "Ubicación guardada", Toast.LENGTH_SHORT).show();
+        });
     }
 
     @Nullable
