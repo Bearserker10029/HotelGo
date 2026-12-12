@@ -22,6 +22,7 @@ import com.example.hotelgo.admin.AdminUi;
 import com.example.hotelgo.admin.viewmodel.AdminRoomFormViewModel;
 import com.example.hotelgo.data.RoomRepository;
 import com.example.hotelgo.model.Room;
+import com.example.hotelgo.storage.FotoStorage;
 import com.example.hotelgo.storage.StorageHelper;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -174,22 +175,59 @@ public class AdminRoomFormFragment extends Fragment {
                 StorageHelper.HABITACIONES_CACHE, RoomRepository.getAdminRooms());
         // Lab 6: también en Firestore (set con el número como id: editar reescribe el mismo documento)
         HabitacionFirestore.guardar(room);
-        guardarFotosLocales(room.getHotelId(), label);
+        guardarFotos(room, label);
         Toast.makeText(requireContext(), label + (viewModel.isEdicion() ? " actualizada" : " registrada"),
                 Toast.LENGTH_SHORT).show();
         Navigation.findNavController(requireView()).navigateUp();
     }
 
     /**
-     * Las fotos que el admin elige en el paso 3 (AdminRoomFormPhotosFragment) no se suben a ningún lado todavía
-     * (sin proveedor de almacenamiento no hay URL descargable que guardar en Firestore), pero sí se conectan
-     * con el guardado real de la habitación: quedan en este celular para que sigan ahí si el admin vuelve a
-     * editarla, en vez de perderse en cuanto se cierra el formulario.
+     * Las fotos del paso 3 se suben a Firebase Storage y la primera pasa a ser la portada de la habitación
+     * (imagenUrl en Firestore, que es lo que ve el cliente). Al guardar se anotan primero tal como están, para
+     * no perderlas si la subida falla (sin internet, reglas); las que no se pudieron subir se reintentan
+     * la próxima vez que el admin edite la habitación.
      */
-    private void guardarFotosLocales(int hotelId, String numero) {
-        List<String> uris = new ArrayList<>();
-        for (android.net.Uri uri : viewModel.getFotos()) uris.add(uri.toString());
-        RoomRepository.setLocalPhotoUris(requireContext(), hotelId, numero, uris);
+    private void guardarFotos(Room room, String numero) {
+        android.content.Context app = requireContext().getApplicationContext();
+        int hotelId = room.getHotelId();
+        List<android.net.Uri> elegidas = new ArrayList<>(viewModel.getFotos());
+        List<String> guardadas = new ArrayList<>();
+        for (android.net.Uri uri : elegidas) guardadas.add(uri.toString());
+        RoomRepository.setLocalPhotoUris(app, hotelId, numero, guardadas);
+
+        int pendientes = 0;
+        for (android.net.Uri uri : elegidas) if (!"https".equals(uri.getScheme())) pendientes++;
+        if (pendientes == 0) return; // nada que subir (o ya estaban todas en Storage)
+
+        int[] faltan = {pendientes};
+        for (int i = 0; i < elegidas.size(); i++) {
+            android.net.Uri uri = elegidas.get(i);
+            if ("https".equals(uri.getScheme())) continue;
+            final int posicion = i;
+            Runnable alTerminar = () -> {
+                if (--faltan[0] > 0) return;
+                RoomRepository.setLocalPhotoUris(app, hotelId, numero, guardadas);
+                for (String s : guardadas) { // la primera foto ya subida es la portada
+                    if (s.startsWith("https://")) {
+                        room.setImageUrl(s);
+                        break;
+                    }
+                }
+                HabitacionFirestore.guardar(room);
+            };
+            FotoStorage.subir(app, uri, "hoteles/" + hotelId + "/habitaciones/" + numero.replace("/", "-"),
+                    new FotoStorage.Resultado() {
+                        @Override public void ok(String url) {
+                            guardadas.set(posicion, url);
+                            alTerminar.run();
+                        }
+
+                        @Override public void error(Exception e) {
+                            android.util.Log.w("AdminRoomForm", "No se pudo subir la foto de " + numero, e);
+                            alTerminar.run();
+                        }
+                    });
+        }
     }
 
     private void precargarFotosLocales() {

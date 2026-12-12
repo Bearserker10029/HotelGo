@@ -24,6 +24,7 @@ import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.HotelPhotoAdapter;
 import com.example.hotelgo.data.AdminHotelRepository;
 import com.example.hotelgo.model.HotelPhoto;
+import com.example.hotelgo.storage.FotoStorage;
 
 import java.util.List;
 
@@ -46,22 +47,54 @@ public class AdminPhotosFragment extends Fragment {
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPhotos =
             registerForActivityResult(new ActivityResultContracts.PickMultipleVisualMedia(MAX_PICK), uris -> {
                 if (uris == null || uris.isEmpty()) return;
+                android.content.Context app = requireContext().getApplicationContext();
                 int n = AdminHotelRepository.getPhotos().size();
-                int added = 0;
+                int hotelId = AdminHotelRepository.getHotelId();
+                int[] pendientes = {uris.size()};
+                int[] agregadas = {0};
+                Toast.makeText(app, "Subiendo fotos…", Toast.LENGTH_SHORT).show();
                 for (Uri uri : uris) {
-                    try {
-                        // Una URI de la galería solo sirve en este celular: se guarda la imagen reducida
-                        String data = com.example.hotelgo.util.ReviewPhoto.toDataUri(requireContext(), uri);
-                        AdminHotelRepository.addPhoto(new HotelPhoto(data, "Foto " + (++n)));
-                        added++;
-                    } catch (java.io.IOException e) {
-                        android.util.Log.w("AdminPhotos", "No se pudo leer una foto", e);
+                    String caption = "Foto " + (++n);
+                    Runnable alTerminar = () -> {
+                        if (--pendientes[0] > 0) return;
+                        Toast.makeText(app, agregadas[0] == 0 ? "No se pudo agregar la foto"
+                                : agregadas[0] + (agregadas[0] == 1 ? " foto agregada" : " fotos agregadas"),
+                                Toast.LENGTH_SHORT).show();
+                        showPhotos();
+                    };
+                    if (hotelId == 0) { // hotel todavía sin guardar: no hay carpeta a la que subir
+                        if (agregarIncrustada(app, uri, caption)) agregadas[0]++;
+                        alTerminar.run();
+                        continue;
                     }
+                    FotoStorage.subir(app, uri, "hoteles/" + hotelId + "/fotos", new FotoStorage.Resultado() {
+                        @Override public void ok(String url) {
+                            AdminHotelRepository.addPhoto(new HotelPhoto(url, caption));
+                            agregadas[0]++;
+                            alTerminar.run();
+                        }
+
+                        @Override public void error(Exception e) {
+                            // Sin Storage (reglas, sin internet...) se guarda la imagen reducida, como antes
+                            android.util.Log.w("AdminPhotos", "No se pudo subir a Storage", e);
+                            if (agregarIncrustada(app, uri, caption)) agregadas[0]++;
+                            alTerminar.run();
+                        }
+                    });
                 }
-                Toast.makeText(requireContext(), added == 0 ? "No se pudo leer la foto"
-                        : added + (added == 1 ? " foto agregada" : " fotos agregadas"), Toast.LENGTH_SHORT).show();
-                showPhotos();
             });
+
+    /** Plan B: la imagen reducida dentro del documento de Firestore (una URI de la galería solo sirve en este celular). */
+    private static boolean agregarIncrustada(android.content.Context app, Uri uri, String caption) {
+        try {
+            String data = com.example.hotelgo.util.ReviewPhoto.toDataUri(app, uri);
+            AdminHotelRepository.addPhoto(new HotelPhoto(data, caption));
+            return true;
+        } catch (java.io.IOException | RuntimeException e) {
+            android.util.Log.w("AdminPhotos", "No se pudo leer una foto", e);
+            return false;
+        }
+    }
 
     @Nullable
     @Override

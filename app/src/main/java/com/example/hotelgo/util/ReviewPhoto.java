@@ -23,7 +23,8 @@ public final class ReviewPhoto {
     private ReviewPhoto() {
     }
 
-    public static String toDataUri(Context context, Uri uri) throws IOException {
+    /** Igual que {@link #toDataUri} pero devuelve los bytes JPEG, para subirlos a Firebase Storage. */
+    public static byte[] toJpegBytes(Context context, Uri uri) throws IOException {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         try (InputStream in = context.getContentResolver().openInputStream(uri)) {
@@ -58,6 +59,10 @@ public final class ReviewPhoto {
             quality -= 10;
         } while (bytes.length > MAX_BYTES && quality >= 30);
 
-        return "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
+        return bytes;
+    }
+
+    public static String toDataUri(Context context, Uri uri) throws IOException {
+        return "data:image/jpeg;base64," + Base64.encodeToString(toJpegBytes(context, uri), Base64.NO_WRAP);
     }
 }

@@ -39,7 +39,12 @@ public class PhotoUriAdapter extends RecyclerView.Adapter<PhotoUriAdapter.PhotoV
     @Override
     public void onBindViewHolder(@NonNull PhotoViewHolder holder, int position) {
         // Fotos locales del dispositivo: se pintan directamente desde el URI
-        holder.image.setImageURI(fotos.get(position));
+        Uri foto = fotos.get(position);
+        if ("https".equals(foto.getScheme())) { // ya subida a Firebase Storage
+            com.example.hotelgo.util.ImageLoader.show(holder.image, foto.toString());
+        } else {
+            holder.image.setImageURI(foto);
+        }
         holder.remove.setOnClickListener(v -> listener.onRemove(holder.getAdapterPosition()));
     }
 
