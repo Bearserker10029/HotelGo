@@ -48,6 +48,8 @@ public class SuperadminAddHotelFragment extends Fragment {
         View btnBack = view.findViewById(R.id.btnBack);
         TextView tvRegistrationDate = view.findViewById(R.id.tvRegistrationDate);
         EditText etHotelName = view.findViewById(R.id.etHotelName);
+        EditText etHotelChain = view.findViewById(R.id.etHotelChain);
+        EditText etHotelBranch = view.findViewById(R.id.etHotelBranch);
         View btnSelectAdmin = view.findViewById(R.id.btnSelectAdmin);
         TextView tvSelectedAdmin = view.findViewById(R.id.tvSelectedAdmin);
         SwitchCompat switchStatus = view.findViewById(R.id.switchStatus);
@@ -111,6 +113,8 @@ public class SuperadminAddHotelFragment extends Fragment {
                     nuevoId, hotelName, "Lima", 25, 0.0, estado,
                     SuperadminHotelRepository.DEFAULT_IMAGE, 0, 0, 0
             );
+            nuevoHotel.setCadenaSede(etHotelChain.getText().toString().trim().replaceAll("\\s+", " "),
+                    etHotelBranch.getText().toString().trim().replaceAll("\\s+", " "));
             SuperadminHotelRepository.addHotel(requireContext(), nuevoHotel);
 
             // Asociar hotel al administrador elegido (se guarda para que no vuelva a figurar como libre)
@@ -127,6 +131,8 @@ public class SuperadminAddHotelFragment extends Fragment {
             Toast.makeText(requireContext(), "Hotel registrado y asignado a " + adminSeleccionado.getNombre(), Toast.LENGTH_SHORT).show();
 
             etHotelName.setText("");
+            etHotelChain.setText("");
+            etHotelBranch.setText("");
             tvSelectedAdmin.setText("Seleccionar administrador");
             tvSelectedAdmin.setTextColor(ContextCompat.getColor(requireContext(), R.color.hg_gray));
             adminSeleccionado = null;

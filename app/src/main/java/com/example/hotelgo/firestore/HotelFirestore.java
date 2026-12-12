@@ -41,6 +41,8 @@ public final class HotelFirestore {
         datos.put("reservasMes", h.getReservasMes());
         datos.put("ocupacion", h.getOcupacion());
         datos.put("ingresoMes", h.getIngresoMes());
+        datos.put("cadena", h.getCadena());
+        datos.put("sede", h.getSede());
 
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(String.valueOf(h.getId())) // el id del documento siempre es texto

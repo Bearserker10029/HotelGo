@@ -41,6 +41,11 @@ public final class ChipFilter {
         select(row, initial);
     }
 
+    /** Repinta los chips con {@code selected} activo (-1 = ninguno). */
+    public static void bindChipsVisual(LinearLayout row, int selected) {
+        select(row, selected);
+    }
+
     private static void select(LinearLayout row, int selected) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View chip = row.getChildAt(i);

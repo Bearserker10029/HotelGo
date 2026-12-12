@@ -177,6 +177,7 @@ public class SuperadminAdminFormFragment extends Fragment {
             bottomSheet.dismiss();
         });
 
+        com.example.hotelgo.util.SheetTeclado.ajustar(bottomSheet, sheetView, rvHotels);
         bottomSheet.show();
     }
 

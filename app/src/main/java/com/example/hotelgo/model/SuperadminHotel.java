@@ -11,6 +11,11 @@ public class SuperadminHotel {
     private transient int imageRes;
 
     // Métricas del mes que se muestran en el detalle del hotel
+    /** Marca a la que pertenece (varias sedes comparten cadena); vacío si es un hotel independiente. */
+    private String cadena = "";
+    /** Nombre de la sede dentro de la cadena, por ejemplo "Aeropuerto". */
+    private String sede = "";
+
     private int reservasMes;
     private int ocupacion;
     private double ingresoMes;
@@ -29,6 +34,9 @@ public class SuperadminHotel {
         this.ingresoMes = ingresoMes;
     }
 
+    public String getCadena() { return cadena == null ? "" : cadena; }
+    public String getSede() { return sede == null ? "" : sede; }
+    public void setCadenaSede(String cadena, String sede) { this.cadena = cadena; this.sede = sede; }
     public int getId() { return id; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

@@ -32,13 +32,15 @@ public class SuperadminLogsFragment extends Fragment {
             SuperadminLogRepository.CATEGORY_ERRORS
     };
 
-    // Rol de cada chip del segundo renglón: Todos, Superadmin, Admin hotel, Cliente, Taxista
-    private static final String[] ROLES = {null, "superadmin", "admin", "cliente", "taxista"};
+    // Rol de cada chip del segundo renglón: Admin hotel, Cliente, Taxista
+    private static final String[] ROLES = {"admin", "cliente", "taxista"};
 
     private int chipSeleccionado = 0;
-    private int rolSeleccionado = 0;
+    private int rolSeleccionado = -1; // -1 = todos los roles (ningún chip activo)
     private RecyclerView rvLogs;
     private EditText etSearch;
+    private SuperadminLogAdapter adapter;
+    private android.content.SharedPreferences prefs;
 
     @Nullable
     @Override
@@ -53,16 +55,29 @@ public class SuperadminLogsFragment extends Fragment {
 
         rvLogs = view.findViewById(R.id.rvLogs);
         rvLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvLogs.setHasFixedSize(true);
+        adapter = null;
         etSearch = view.findViewById(R.id.etSearch);
 
         ChipFilter.bindChips(view.findViewById(R.id.layoutFilterChips), chipSeleccionado, index -> {
             chipSeleccionado = index;
             mostrarLogs();
         });
-        ChipFilter.bindChips(view.findViewById(R.id.layoutRoleChips), rolSeleccionado, index -> {
+        android.widget.LinearLayout rolRow = view.findViewById(R.id.layoutRoleChips);
+        ChipFilter.bindChips(rolRow, rolSeleccionado, index -> {
             rolSeleccionado = index;
             mostrarLogs();
         });
+        // Tocar de nuevo el chip activo lo apaga y vuelve a mostrar todos los roles
+        for (int i = 0; i < rolRow.getChildCount(); i++) {
+            final int idx = i;
+            final View chip = rolRow.getChildAt(i);
+            chip.setOnClickListener(v -> {
+                rolSeleccionado = rolSeleccionado == idx ? -1 : idx;
+                ChipFilter.bindChipsVisual(rolRow, rolSeleccionado);
+                mostrarLogs();
+            });
+        }
         ChipFilter.bindSearch(etSearch, this::mostrarLogs);
         mostrarLogs();
 
@@ -75,10 +90,15 @@ public class SuperadminLogsFragment extends Fragment {
 
     private void mostrarLogs() {
         List<SuperadminLog> logs =
-                SuperadminLogRepository.filter(etSearch.getText().toString(), CATEGORIAS[chipSeleccionado], ROLES[rolSeleccionado]);
-        rvLogs.setAdapter(new SuperadminLogAdapter(logs, requireContext(), log ->
-                Navigation.findNavController(requireView()).navigate(R.id.action_logs_to_logDetails,
-                        SuperadminLogDetailsFragment.args(log.getId()))));
+                SuperadminLogRepository.filter(etSearch.getText().toString(), CATEGORIAS[chipSeleccionado], rolSeleccionado < 0 ? null : ROLES[rolSeleccionado]);
+        if (adapter == null) {
+            adapter = new SuperadminLogAdapter(logs, requireContext(), log ->
+                    Navigation.findNavController(requireView()).navigate(R.id.action_logs_to_logDetails,
+                            SuperadminLogDetailsFragment.args(log.getId())));
+            rvLogs.setAdapter(adapter);
+        } else {
+            adapter.actualizar(logs);
+        }
         ChipFilter.showEmpty(rvLogs, requireView().findViewById(R.id.tvEmpty), logs.size(),
                 "No hay eventos con este filtro.");
     }

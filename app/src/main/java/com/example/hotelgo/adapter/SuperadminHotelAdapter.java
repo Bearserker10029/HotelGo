@@ -64,6 +64,11 @@ public class SuperadminHotelAdapter extends RecyclerView.Adapter<SuperadminHotel
 
         // Formatear la cadena de detalles: "Ciudad • XX hab. • X.X★"
         String detalles = h.getCiudad() + " • " + h.getHabitaciones() + " hab.";
+        if (!h.getCadena().isEmpty() || !h.getSede().isEmpty()) {
+            String marca = h.getCadena().isEmpty() ? h.getSede()
+                    : h.getSede().isEmpty() ? h.getCadena() : h.getCadena() + " – " + h.getSede();
+            detalles = marca + " • " + detalles;
+        }
         if (h.getValoracion() > 0) {
             detalles += " • " + h.getValoracion() + "★";
         }

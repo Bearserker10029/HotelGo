@@ -8,6 +8,8 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.Source;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -80,27 +82,41 @@ public final class LogFirestore {
         return CuentaFirestore.ROL_SUPERADMIN.equals(rol) ? "Superadmin" : "Usuario";
     }
 
-    /** get() de la colección ordenada por creadoEn descendente, convertida al modelo que usa la lista. */
+    /** Solo se leen los logs más recientes: traer toda la colección hacía lenta la pantalla. */
+    public static final int LIMITE = 100;
+
+    /**
+     * Lee los últimos {@link #LIMITE} logs (más recientes primero). Primero responde con la caché local de
+     * Firestore, que es inmediata, y después con el servidor; por eso {@code onLogs} puede llamarse dos veces.
+     */
     public static void obtener(OnLogs onLogs) {
-        FirebaseFirestore.getInstance().collection(COLECCION)
+        Query consulta = FirebaseFirestore.getInstance().collection(COLECCION)
                 .orderBy("creadoEn", Query.Direction.DESCENDING)
-                .get()
-                .addOnCompleteListener(task -> {
-                    List<SuperadminLog> logs = new ArrayList<>();
-                    if (task.isSuccessful()) {
-                        int localId = FIRST_LOCAL_ID;
-                        for (QueryDocumentSnapshot document : task.getResult()) {
-                            LogDto dto = document.toObject(LogDto.class);
-                            logs.add(new SuperadminLog(localId++, dto.getUsuario(), horaPeru(dto.getCreadoEn()),
-                                    dto.getAccion(), dto.getTipo(), dto.getDescripcion(),
-                                    fecha(dto.getCreadoEn()), dto.getModulo(), dto.getRol()));
-                        }
-                        Log.d(TAG, logs.size() + " logs leídos de Firestore");
-                    } else {
-                        Log.d(TAG, "Error getting documents: ", task.getException());
-                    }
-                    onLogs.onResultado(logs);
-                });
+                .limit(LIMITE);
+        consulta.get(Source.CACHE).addOnSuccessListener(r -> {
+            if (!r.isEmpty()) onLogs.onResultado(convertir(r));
+        });
+        consulta.get(Source.SERVER).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                List<SuperadminLog> logs = convertir(task.getResult());
+                Log.d(TAG, logs.size() + " logs leídos de Firestore");
+                onLogs.onResultado(logs);
+            } else {
+                Log.d(TAG, "Error getting documents: ", task.getException());
+            }
+        });
+    }
+
+    private static List<SuperadminLog> convertir(QuerySnapshot result) {
+        List<SuperadminLog> logs = new ArrayList<>();
+        int localId = FIRST_LOCAL_ID;
+        for (QueryDocumentSnapshot document : result) {
+            LogDto dto = document.toObject(LogDto.class);
+            logs.add(new SuperadminLog(localId++, dto.getUsuario(), horaPeru(dto.getCreadoEn()),
+                    dto.getAccion(), dto.getTipo(), dto.getDescripcion(),
+                    fecha(dto.getCreadoEn()), dto.getModulo(), dto.getRol()));
+        }
+        return logs;
     }
 
     /** Hora corta en Perú para la lista: "17 nov, 14:32". */

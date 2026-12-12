@@ -26,6 +26,8 @@ public class HotelDto {
     private boolean taxiAptoDiscapacidad;
     private double taxiMontoMinimo;
     private String telefono;
+    private String cadena;
+    private String sede;
     /** Temporadas con tarifa especial (recargo sobre la tarifa base); las edita el admin del hotel. */
     private java.util.List<com.example.hotelgo.model.Season> temporadas = new java.util.ArrayList<>();
 
@@ -35,6 +37,10 @@ public class HotelDto {
     }
 
     public HotelDto() {}
+    public String getCadena() { return cadena; }
+    public void setCadena(String v) { cadena = v; }
+    public String getSede() { return sede; }
+    public void setSede(String v) { sede = v; }
     public String getTelefono() { return telefono; }
     public void setTelefono(String v) { telefono = v; }
     public int getId() { return id; }

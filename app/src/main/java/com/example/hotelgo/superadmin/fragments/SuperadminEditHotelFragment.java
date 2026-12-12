@@ -68,11 +68,15 @@ public class SuperadminEditHotelFragment extends Fragment {
         adminActual = UserRepository.adminDeHotel(hotel);
 
         etHotelName = view.findViewById(R.id.etHotelName);
+        etHotelChain = view.findViewById(R.id.etHotelChain);
+        etHotelBranch = view.findViewById(R.id.etHotelBranch);
         tvSelectedAdmin = view.findViewById(R.id.tvSelectedAdmin);
         tvAdminChangeHint = view.findViewById(R.id.tvAdminChangeHint);
 
         if (savedInstanceState == null) {
-            etHotelName.setText(hotel.getNombre()); // al rotar, el EditText restaura lo que se escribió
+            etHotelName.setText(hotel.getNombre());
+            etHotelChain.setText(hotel.getCadena());
+            etHotelBranch.setText(hotel.getSede()); // al rotar, el EditText restaura lo que se escribió
             adminSeleccionado = adminActual;
         } else {
             int adminId = savedInstanceState.getInt(STATE_ADMIN_ID, -1);
@@ -108,6 +112,8 @@ public class SuperadminEditHotelFragment extends Fragment {
         }
     }
 
+    private EditText etHotelChain, etHotelBranch;
+
     private void guardar() {
         String nuevoNombre = etHotelName.getText().toString().trim().replaceAll("\\s+", " ");
         if (nuevoNombre.isEmpty()) {
@@ -126,7 +132,10 @@ public class SuperadminEditHotelFragment extends Fragment {
         String nombreAnterior = hotel.getNombre();
         boolean renombrado = !nuevoNombre.equals(nombreAnterior);
         boolean cambioAdmin = adminSeleccionado != adminActual;
-        if (!renombrado && !cambioAdmin) {
+        String nuevaCadena = etHotelChain.getText().toString().trim().replaceAll("\\s+", " ");
+        String nuevaSede = etHotelBranch.getText().toString().trim().replaceAll("\\s+", " ");
+        boolean cambioSede = !nuevaCadena.equals(hotel.getCadena()) || !nuevaSede.equals(hotel.getSede());
+        if (!renombrado && !cambioAdmin && !cambioSede) {
             Navigation.findNavController(requireView()).navigateUp();
             return;
         }
@@ -134,6 +143,9 @@ public class SuperadminEditHotelFragment extends Fragment {
         // 1. Hotel: nombre nuevo (caché interno + Firestore hoteles/{id})
         if (renombrado) {
             SuperadminHotelRepository.renombrar(requireContext(), hotel, nuevoNombre);
+        }
+        if (cambioSede) {
+            SuperadminHotelRepository.actualizarCadenaSede(requireContext(), hotel, nuevaCadena, nuevaSede);
         }
         // 2. Admin anterior: si lo reemplazan, queda libre
         if (cambioAdmin && adminActual != null) {
@@ -145,6 +157,7 @@ public class SuperadminEditHotelFragment extends Fragment {
         // 4. Registro de la acción (add() en logs)
         List<String> cambios = new ArrayList<>();
         if (renombrado) cambios.add("nombre: \"" + nombreAnterior + "\" → \"" + nuevoNombre + "\"");
+        if (cambioSede) cambios.add("cadena/sede: \"" + nuevaCadena + " / " + nuevaSede + "\"");
         if (cambioAdmin) {
             cambios.add("administrador: " + (adminActual != null ? adminActual.getNombre() : "ninguno")
                     + " → " + adminSeleccionado.getNombre());

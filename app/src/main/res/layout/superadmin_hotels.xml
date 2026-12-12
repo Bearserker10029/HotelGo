@@ -34,9 +34,9 @@
             <!-- Buscador -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="56dp"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_search"
+                android:background="@drawable/bg_search_pill"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="16dp"
@@ -46,8 +46,8 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:contentDescription="Buscar"
-                    android:src="@drawable/ic_location"
-                    app:tint="@color/hg_gray" />
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/hg_gold_dark" />
 
                 <EditText
                     android:id="@+id/etSearch"

@@ -71,6 +71,7 @@ public class SuperadminHotelRepository {
         SuperadminHotel h = new SuperadminHotel(dto.getId(), dto.getNombre(), dto.getCiudad(), dto.getHabitaciones(),
                 dto.getValoracion(), dto.getEstado() != null ? dto.getEstado() : "Activo",
                 seedImageFor(dto.getId()), dto.getReservasMes(), dto.getOcupacion(), dto.getIngresoMes());
+        h.setCadenaSede(dto.getCadena(), dto.getSede());
         return h;
     }
 
@@ -114,12 +115,26 @@ public class SuperadminHotelRepository {
         HotelFirestore.guardar(hotel);
     }
 
+    /** Guarda la cadena y la sede del hotel (caché interno + Firestore). */
+    public static void actualizarCadenaSede(Context context, SuperadminHotel hotel, String cadena, String sede) {
+        hotel.setCadenaSede(cadena, sede);
+        StorageHelper.guardarJsonInterno(context, StorageHelper.HOTELES_CACHE, hoteles);
+        HotelFirestore.guardar(hotel);
+    }
+
+    /** Nombres de cadena ya usados, para no repetirlos con otra grafía. */
+    public static List<String> cadenas() {
+        List<String> r = new ArrayList<>();
+        for (SuperadminHotel h : hoteles) if (!h.getCadena().isEmpty() && !r.contains(h.getCadena())) r.add(h.getCadena());
+        return r;
+    }
+
     /** Filtro por estado ("Activo", "Pendiente", "Suspendido"; null = todos) y por nombre o ciudad. */
     public static List<SuperadminHotel> filter(String query, String estado) {
         String q = ChipFilter.normalize(query);
         List<SuperadminHotel> result = new ArrayList<>();
         for (SuperadminHotel h : hoteles) {
-            if ((estado == null || estado.equalsIgnoreCase(h.getEstado())) && ChipFilter.matches(q, h.getNombre(), h.getCiudad())) {
+            if ((estado == null || estado.equalsIgnoreCase(h.getEstado())) && ChipFilter.matches(q, h.getNombre(), h.getCiudad(), h.getCadena(), h.getSede())) {
                 result.add(h);
             }
         }

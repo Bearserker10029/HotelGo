@@ -20,7 +20,7 @@ public class SuperadminLogAdapter extends RecyclerView.Adapter<SuperadminLogAdap
         void onLogClick(SuperadminLog log);
     }
 
-    private final List<SuperadminLog> lista;
+    private List<SuperadminLog> lista;
     private final Context context;
     private final OnLogClickListener listener;
 
@@ -70,6 +70,26 @@ public class SuperadminLogAdapter extends RecyclerView.Adapter<SuperadminLogAdap
 
         // Click event
         holder.itemView.setOnClickListener(v -> listener.onLogClick(log));
+    }
+
+    /** Cambia la lista mostrada reutilizando el adaptador y animando solo lo que cambió. */
+    public void actualizar(List<SuperadminLog> nueva) {
+        final List<SuperadminLog> vieja = lista;
+        androidx.recyclerview.widget.DiffUtil.DiffResult dif = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                new androidx.recyclerview.widget.DiffUtil.Callback() {
+                    @Override public int getOldListSize() { return vieja.size(); }
+                    @Override public int getNewListSize() { return nueva.size(); }
+                    @Override public boolean areItemsTheSame(int o, int n) {
+                        return vieja.get(o).getId() == nueva.get(n).getId();
+                    }
+                    @Override public boolean areContentsTheSame(int o, int n) {
+                        SuperadminLog a = vieja.get(o), b = nueva.get(n);
+                        return a.getAction().equals(b.getAction()) && a.getTime().equals(b.getTime())
+                                && a.getUserName().equals(b.getUserName());
+                    }
+                });
+        lista = nueva;
+        dif.dispatchUpdatesTo(this);
     }
 
     @Override

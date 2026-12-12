@@ -16,7 +16,7 @@
     <!-- Vista 3: Gestión de usuarios -->
     <item
         android:id="@+id/superadminUsersFragment"
-        android:icon="@drawable/ic_person"
+        android:icon="@drawable/ic_group"
         android:title="Usuarios" />
 
     <!-- Vista 4: Perfil del superadmin -->

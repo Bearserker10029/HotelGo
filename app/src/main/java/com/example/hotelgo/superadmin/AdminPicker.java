@@ -70,6 +70,7 @@ public final class AdminPicker {
             ChipFilter.showEmpty(rvAdmins, tvEmptyAdmins, listaFiltrada.size(), "No hay administradores que coincidan");
         });
 
+        com.example.hotelgo.util.SheetTeclado.ajustar(bottomSheet, sheetView, rvAdmins);
         bottomSheet.show();
     }
 
