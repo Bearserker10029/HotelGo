@@ -215,7 +215,7 @@ public class AdminRoomFormFragment extends Fragment {
                 }
                 HabitacionFirestore.guardar(room);
             };
-            FotoStorage.subir(app, uri, "hoteles/" + hotelId + "/habitaciones/" + numero.replace("/", "-"),
+            FotoStorage.subir(app, uri, hotelId, "habitaciones", numero,
                     new FotoStorage.Resultado() {
                         @Override public void ok(String url) {
                             guardadas.set(posicion, url);

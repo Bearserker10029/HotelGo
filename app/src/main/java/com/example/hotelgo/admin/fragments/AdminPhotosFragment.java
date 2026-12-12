@@ -67,7 +67,7 @@ public class AdminPhotosFragment extends Fragment {
                         alTerminar.run();
                         continue;
                     }
-                    FotoStorage.subir(app, uri, "hoteles/" + hotelId + "/fotos", new FotoStorage.Resultado() {
+                    FotoStorage.subir(app, uri, hotelId, "fotos", null, new FotoStorage.Resultado() {
                         @Override public void ok(String url) {
                             AdminHotelRepository.addPhoto(new HotelPhoto(url, caption));
                             agregadas[0]++;
