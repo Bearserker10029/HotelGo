@@ -21,7 +21,7 @@ android {
 
         // URL base de la API de gestion de taxistas (API Gateway, HTTPS).
         // Para el emulador contra la web local: ./gradlew assembleDebug -PtaxiApiUrl=http://10.0.2.2:8080/
-        def taxiApiUrl = project.findProperty("taxiApiUrl") ?: "https://amqhepkll7.execute-api.us-east-1.amazonaws.com/"
+        def taxiApiUrl = project.findProperty("taxiApiUrl") ?: "https://p89xv4wj3f.execute-api.us-east-1.amazonaws.com/"
         buildConfigField "String", "TAXI_API_BASE_URL", "\"${taxiApiUrl}\""
     }
 
