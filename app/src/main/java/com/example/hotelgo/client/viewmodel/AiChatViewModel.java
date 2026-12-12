@@ -39,11 +39,15 @@ public class AiChatViewModel extends ViewModel {
     }
 
     private static final String TAG = "AiChatViewModel";
-    private static final long TIMEOUT_MS = 30_000;
+    /** Primer intento: Gemini (con App Check por medio) a veces tarda más de 30 s en responder. */
+    private static final long TIMEOUT_MS = 60_000;
+    /** Si el primer intento falla se reintenta una vez, con menos espera. */
+    private static final long RETRY_TIMEOUT_MS = 30_000;
 
     private final MutableLiveData<State> state = new MutableLiveData<>(State.IDLE);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private HotelAssistant assistant;
+    private int attempt;
     private Store store = ChatIaFirestore::enviar;
     private String pendingUid;
     private String pendingText;
@@ -89,9 +93,14 @@ public class AiChatViewModel extends ViewModel {
     }
 
     private void ask() {
+        attempt = 0;
+        send(TIMEOUT_MS);
+    }
+
+    private void send(long timeoutMs) {
         int id = ++requestId;
         state.setValue(State.THINKING);
-        handler.postDelayed(() -> fail(id, new java.util.concurrent.TimeoutException()), TIMEOUT_MS);
+        handler.postDelayed(() -> fail(id, new java.util.concurrent.TimeoutException()), timeoutMs);
         try {
             if (assistant == null) assistant = new GeminiHotelAssistant();
             assistant.interpret(pendingText, pendingContext, new HotelAssistant.Callback() {
@@ -138,6 +147,12 @@ public class AiChatViewModel extends ViewModel {
     private void fail(int id, Throwable error) {
         if (id != requestId) return;
         handler.removeCallbacksAndMessages(null);
+        if (attempt == 0) {
+            attempt = 1;
+            Log.w(TAG, "Gemini falló (" + error.getClass().getSimpleName() + "); se reintenta una vez");
+            send(RETRY_TIMEOUT_MS);
+            return;
+        }
         requestId++;
         Log.w(TAG, "Gemini no respondió: " + error.getClass().getSimpleName() + " - " + error.getMessage());
         state.setValue(State.ERROR);

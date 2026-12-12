@@ -49,17 +49,32 @@ public class AiChatViewModelTest {
         send();
         calls.get(0).onError(new RuntimeException("sin red"));
         idle();
+        assertEquals(2, calls.size()); // reintento automático
+        assertEquals(AiChatViewModel.State.THINKING, viewModel.getState().getValue());
+        calls.get(1).onError(new RuntimeException("sin red"));
+        idle();
         assertEquals(AiChatViewModel.State.ERROR, viewModel.getState().getValue());
         assertEquals("Lima", SearchCriteria.getLocation());
         assertEquals(1, saved.size());
 
         viewModel.retry();
-        calls.get(1).onIntent(SearchIntent.parse("{\"intent\":\"search\",\"location\":\"Surco\"}"));
+        calls.get(2).onIntent(SearchIntent.parse("{\"intent\":\"search\",\"location\":\"Surco\"}"));
         idle();
         assertEquals(AiChatViewModel.State.IDLE, viewModel.getState().getValue());
         assertEquals("Surco", SearchCriteria.getLocation());
         assertEquals(2, saved.size());
         assertEquals("u1:" + AiMessage.FROM_AI, saved.get(1));
+    }
+
+    @Test
+    public void unFalloPuntual_seReintentaSoloYResponde() throws Exception {
+        send();
+        calls.get(0).onError(new RuntimeException("403"));
+        idle();
+        calls.get(1).onIntent(SearchIntent.parse("{\"intent\":\"search\",\"location\":\"Surco\"}"));
+        idle();
+        assertEquals(AiChatViewModel.State.IDLE, viewModel.getState().getValue());
+        assertEquals("Surco", SearchCriteria.getLocation());
     }
 
     @Test
@@ -72,6 +87,9 @@ public class AiChatViewModelTest {
     @Test
     public void sinRespuesta_venceElTiempo_eIgnoraLaRespuestaTardia() throws Exception {
         send();
+        Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(java.time.Duration.ofSeconds(61)); // vence el primer intento y se reintenta
+        assertEquals(AiChatViewModel.State.THINKING, viewModel.getState().getValue());
         Shadows.shadowOf(android.os.Looper.getMainLooper())
                 .idleFor(java.time.Duration.ofSeconds(31));
         assertEquals(AiChatViewModel.State.ERROR, viewModel.getState().getValue());
