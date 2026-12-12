@@ -39,6 +39,50 @@ public class DriverRatingsFragment extends Fragment {
 
         bindSummary(view, 0f);
         cargarPromedioRemoto(view);
+        cargarComentariosRemotos(view, rvReviews);
+    }
+
+    /**
+     * Comentarios reales del taxista (GET api/taxistas/{id}/calificaciones). Si la web no ofrece ese endpoint
+     * (404/405) o no hay conexión, la lista queda como está y solo se ve el promedio.
+     */
+    private void cargarComentariosRemotos(@NonNull View view, @NonNull RecyclerView rv) {
+        final android.content.Context app = requireContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                long id = com.example.hotelgo.data.local.DriverPreferences.getTaxistaId(app);
+                if (id <= 0) return;
+                retrofit2.Response<java.util.List<com.example.hotelgo.network.dto.CalificacionDto>> r =
+                        com.example.hotelgo.network.ApiClient.taxiApi().listarCalificaciones(id).execute();
+                android.util.Log.i("DriverRatings", "GET calificaciones -> " + r.code());
+                if (!r.isSuccessful() || r.body() == null) return;
+                java.util.List<com.example.hotelgo.model.DriverReview> lista = new java.util.ArrayList<>();
+                for (com.example.hotelgo.network.dto.CalificacionDto c : r.body()) {
+                    if (c.puntuacion == null) continue;
+                    lista.add(new com.example.hotelgo.model.DriverReview("Pasajero",
+                            c.referenciaServicio != null ? c.referenciaServicio : "Servicio",
+                            c.puntuacion, c.comentario != null ? c.comentario : "",
+                            fechaCorta(c.fecha), "Aeropuerto"));
+                }
+                DriverReviewRepository.setAll(lista);
+                view.post(() -> {
+                    if (!isAdded()) return;
+                    rv.setAdapter(new DriverReviewAdapter(DriverReviewRepository.getAll()));
+                    bindSummary(view, 0f);
+                });
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    /** "2026-12-12T15:04:05.123" → "12 dic 2026"; si no se puede leer, se devuelve tal cual. */
+    private static String fechaCorta(String iso) {
+        if (iso == null || iso.length() < 10) return "";
+        try {
+            return java.time.LocalDate.parse(iso.substring(0, 10)).format(java.time.format.DateTimeFormatter
+                    .ofPattern("d MMM yyyy", new java.util.Locale("es", "PE")));
+        } catch (Exception e) {
+            return iso;
+        }
     }
 
     /** Promedio real del taxista en la web (GET api/taxistas/{id}.valoracionPromedio). */

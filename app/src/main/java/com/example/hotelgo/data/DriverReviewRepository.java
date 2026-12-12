@@ -7,7 +7,15 @@ import java.util.List;
 /** Calificaciones reales recibidas por el conductor; vacío hasta sincronizar la API. */
 public final class DriverReviewRepository {
     private DriverReviewRepository() {}
-    public static List<DriverReview> getAll() { return new ArrayList<>(); }
+    private static final List<DriverReview> remotas = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Reemplaza las calificaciones por las que acaba de entregar la API (la más reciente primero). */
+    public static void setAll(List<DriverReview> nuevas) {
+        remotas.clear();
+        if (nuevas != null) remotas.addAll(nuevas);
+    }
+
+    public static List<DriverReview> getAll() { return new ArrayList<>(remotas); }
     public static float getAverage() {
         List<DriverReview> reviews = getAll();
         if (reviews.isEmpty()) return 0;

@@ -85,6 +85,10 @@ public interface TaxiApi {
     @GET("api/taxistas/disponibles")
     Call<List<TaxistaDto>> taxistasDisponibles();
 
+    /** Calificaciones recibidas por un taxista, la más reciente primero (el propio taxista o un superadmin). */
+    @GET("api/taxistas/{id}/calificaciones")
+    Call<List<com.example.hotelgo.network.dto.CalificacionDto>> listarCalificaciones(@Path("id") long id);
+
     @POST("api/taxistas/{id}/calificaciones")
     Call<Void> calificarTaxista(@Path("id") long id, @Body CalificacionRequest request);
 
