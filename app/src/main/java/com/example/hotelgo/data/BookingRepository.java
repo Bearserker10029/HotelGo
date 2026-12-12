@@ -92,6 +92,7 @@ public final class BookingRepository {
         booking.setRoomId(dto.getHabitacionId());
         booking.setRoomIds(dto.idsDeHabitaciones());
         booking.setCheckinEn(dto.getCheckinEn());
+        booking.setActualizadoEn(dto.getActualizadoEn());
         return booking;
     }
 

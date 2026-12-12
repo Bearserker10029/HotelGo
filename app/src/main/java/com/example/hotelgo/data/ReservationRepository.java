@@ -300,6 +300,19 @@ public final class ReservationRepository {
                     r.setCheckinEn(dto.getCheckinEn());
                     reservations.add(r);
                     changed = true;
+                } else if (local.getHotelId() != dto.getHotelId() || local.getRoomId() != dto.getHabitacionId()) {
+                    // El hotel o la habitación cambiaron en Firestore (p. ej. se corrigió el dato): la copia de este
+                    // celular quedaba apuntando a una habitación que ya no existe y el detalle no abría. Se reemplaza
+                    // conservando su id local.
+                    Reservation r = new Reservation(local.getId(), dto.getHotelId(), dto.getHabitacionId(),
+                            dto.getHuespedes(), dto.getEstado(), LocalDate.parse(dto.getCheckIn()),
+                            LocalDate.parse(dto.getCheckOut()), dto.getCodigo());
+                    r.setTotal(dto.getTotal());
+                    r.setAdditionalServices(dto.getServicios());
+                    r.setRoomIds(dto.idsDeHabitaciones());
+                    r.setCheckinEn(dto.getCheckinEn());
+                    reservations.set(reservations.indexOf(local), r);
+                    changed = true;
                 } else {
                     if (!dto.getEstado().equals(local.getStatus())) {
                         String previous = local.getStatus();

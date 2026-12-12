@@ -41,6 +41,11 @@ public class Booking {
         this.total = total;
     }
 
+    // Última vez que cambió la reserva (ms); sirve para ordenar la actividad reciente del dashboard
+    private long actualizadoEn;
+    public long getActualizadoEn() { return actualizadoEn; }
+    public void setActualizadoEn(long actualizadoEn) { this.actualizadoEn = actualizadoEn; }
+
     // Momento en que se registró el check-in (ms); 0 = todavía no llegó
     private long checkinEn;
     public long getCheckinEn() { return checkinEn; }
