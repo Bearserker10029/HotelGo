@@ -5,6 +5,12 @@ Rutas:
   POST /fotos/firmar        -> devuelve una URL + campos para subir UNA foto a S3 (presigned POST, 5 min)
   GET  /fotos/ver/{key+}    -> redirige (302) a una URL firmada de lectura (2 min)
 
+Carpetas que acepta POST /fotos/firmar (campo "carpeta"):
+  fotos | habitaciones      -> solo el superadmin o el admin de ESE hotel (hoteles/{id}/fotos|habitaciones/...)
+  resenas                   -> el cliente dueño de la reserva (hoteles/{id}/resenas/{codigo}.jpg)
+  perfil                    -> la propia cuenta (perfiles/{uid}/{rol}.jpg; el uid sale del token, nunca del pedido);
+                               con "borrar": true elimina esa foto
+
 Seguridad:
   * Verifica el token de Firebase (RS256) con las claves públicas de Google. Sin librerías externas.
   * El rol sale de Firestore (cuentas/{uid}) leído con el propio token del usuario, así que las reglas de
@@ -33,8 +39,14 @@ PROJECT = os.environ.get("FIREBASE_PROJECT", "hotelgo-89e15")
 JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
 MAX_BYTES = 1024 * 1024
 CARPETAS = ("fotos", "habitaciones")
-# Una clave válida: hoteles/{id}/fotos/{uuid}.jpg  o  hoteles/{id}/habitaciones/{numero}/{uuid}.jpg
-KEY_RE = re.compile(r"^(?!.*\.\.)hoteles/\d+/(fotos|habitaciones)/[A-Za-z0-9._\-]{1,40}(/[A-Za-z0-9._\-]{1,60})?\.jpg$")
+ROLES_PERFIL = ("cliente", "admin", "superadmin", "taxista")
+# Claves válidas:
+#   hoteles/{id}/fotos/{uuid}.jpg | hoteles/{id}/habitaciones/{numero}/{uuid}.jpg
+#   hoteles/{id}/resenas/{codigo}.jpg | perfiles/{uid}/{rol}.jpg
+KEY_RE = re.compile(
+    r"^(?!.*\.\.)(hoteles/\d+/(fotos|habitaciones)/[A-Za-z0-9._\-]{1,40}(/[A-Za-z0-9._\-]{1,60})?"
+    r"|hoteles/\d+/resenas/[A-Za-z0-9\-]{1,40}"
+    r"|perfiles/[A-Za-z0-9]{6,64}/(cliente|admin|superadmin|taxista))\.jpg$")
 
 s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
 _cache = {"hasta": 0, "claves": {}}
@@ -147,22 +159,46 @@ def firmar(evento, base):
         cuerpo = base64.b64decode(cuerpo).decode()
     try:
         datos = json.loads(cuerpo)
-        hotel_id = int(datos["hotelId"])
         carpeta = datos["carpeta"]
     except Exception:
-        raise Rechazo(400, "Pide hotelId y carpeta")
-    if carpeta not in CARPETAS:
+        raise Rechazo(400, "Pide la carpeta")
+
+    if carpeta == "perfil":
+        rol = datos.get("rol")
+        if rol not in ROLES_PERFIL:
+            raise Rechazo(400, "Rol no permitido")
+        key = f"perfiles/{carga['sub']}/{rol}.jpg"          # el uid sale del token verificado
+    elif carpeta == "resenas":
+        try:
+            hotel_id = int(datos["hotelId"])
+        except Exception:
+            raise Rechazo(400, "Pide hotelId")
+        codigo = re.sub(r"[^A-Za-z0-9\-]", "", str(datos.get("codigo", "")))[:40]
+        if not codigo:
+            raise Rechazo(400, "Falta el código de la reserva")
+        reserva = _firestore(f"reservas/{codigo}", token)     # las reglas solo dejan leer las propias
+        if not reserva or _valor(reserva.get("clienteUid")) != carga["sub"] \
+                or str(_valor(reserva.get("hotelId"))) != str(hotel_id):
+            raise Rechazo(403, "Esa reserva no es tuya")
+        key = f"hoteles/{hotel_id}/resenas/{codigo}.jpg"
+    elif carpeta in CARPETAS:
+        try:
+            hotel_id = int(datos["hotelId"])
+        except Exception:
+            raise Rechazo(400, "Pide hotelId")
+        habitacion = re.sub(r"[^A-Za-z0-9._\-]", "-", str(datos.get("habitacion", "")).strip())[:40]
+        if carpeta == "habitaciones" and not habitacion:
+            raise Rechazo(400, "Falta la habitación")
+        autorizar_subida(token, carga["sub"], hotel_id)
+        partes = ["hoteles", str(hotel_id), carpeta] + ([habitacion] if carpeta == "habitaciones" else [])
+        key = "/".join(partes) + f"/{uuid.uuid4()}.jpg"
+    else:
         raise Rechazo(400, "Carpeta no permitida")
-    habitacion = re.sub(r"[^A-Za-z0-9._\-]", "-", str(datos.get("habitacion", "")).strip())[:40]
-    if carpeta == "habitaciones" and not habitacion:
-        raise Rechazo(400, "Falta la habitación")
-
-    autorizar_subida(token, carga["sub"], hotel_id)
-
-    partes = ["hoteles", str(hotel_id), carpeta] + ([habitacion] if carpeta == "habitaciones" else [])
-    key = "/".join(partes) + f"/{uuid.uuid4()}.jpg"
     if not KEY_RE.match(key):
         raise Rechazo(400, "Nombre no válido")
+    if carpeta == "perfil" and datos.get("borrar") is True:   # la persona quitó su foto de perfil
+        s3.delete_object(Bucket=BUCKET, Key=key)
+        return _json(200, {"borrado": True})
     post = s3.generate_presigned_post(
         BUCKET, key,
         Fields={"Content-Type": "image/jpeg"},

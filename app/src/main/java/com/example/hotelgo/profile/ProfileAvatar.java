@@ -11,7 +11,18 @@ import java.io.File;
 /** Muestra la foto de perfil del rol en un ImageView, si la persona subió una. */
 public final class ProfileAvatar {
 
+    /** Claves (archivo local) para las que ya se intentó bajar la foto en esta sesión: no se repite en cada pantalla. */
+    private static final java.util.Set<String> intentadas = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private ProfileAvatar() {
+    }
+
+    /** El celular no tiene la foto (otro dispositivo o app reinstalada): se baja de S3 si existe y se vuelve a pintar. */
+    private static void traerDeLaNube(ImageView imageView, String role, File file) {
+        if (!intentadas.add(file.getName())) return;
+        com.example.hotelgo.storage.FotoStorage.descargarPerfil(imageView.getContext(), role, file, hayFoto -> {
+            if (hayFoto) apply(imageView, role);
+        });
     }
 
     /**
@@ -20,7 +31,10 @@ public final class ProfileAvatar {
      */
     public static boolean apply(ImageView imageView, String role) {
         File file = ProfileRepository.photoFile(imageView.getContext(), role);
-        if (!file.exists()) return false;
+        if (!file.exists()) {
+            traerDeLaNube(imageView, role, file);
+            return false;
+        }
         Bitmap bitmap = BitmapFactory.decodeFile(file.getPath());
         if (bitmap == null) return false;
 

@@ -43,6 +43,18 @@ public final class ProfilePhotoStore {
         ((ApplicationThreads) app).executorService.execute(() -> {
             boolean ok = write(app, role, uri);
             main.post(() -> callback.onDone(ok));
+            // Copia en la nube: la foto también aparece si la persona cambia de celular (sin bloquear la pantalla)
+            if (ok) {
+                com.example.hotelgo.storage.FotoStorage.subirPerfil(app,
+                        Uri.fromFile(ProfileRepository.photoFile(app, role)), role,
+                        new com.example.hotelgo.storage.FotoStorage.Resultado() {
+                            @Override public void ok(String url) { }
+
+                            @Override public void error(Exception e) {
+                                Log.w(TAG, "La foto de perfil no se subió a la nube; queda solo en este celular", e);
+                            }
+                        });
+            }
         });
     }
 
@@ -52,6 +64,7 @@ public final class ProfilePhotoStore {
         if (file.exists() && !file.delete()) {
             Log.e(TAG, "No se pudo borrar " + file);
         }
+        com.example.hotelgo.storage.FotoStorage.borrarPerfil(context, role);
     }
 
     private static boolean write(Context context, String role, Uri uri) {

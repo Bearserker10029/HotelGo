@@ -54,9 +54,12 @@ public class CheckoutFragment extends Fragment {
 
     /** Foto opcional de la reseña, ya reducida y codificada; null si el cliente no eligió ninguna. */
     private String reviewPhoto;
+    /** La misma foto como archivo del celular, para subirla a S3 al terminar el checkout. */
+    private android.net.Uri reviewPhotoUri;
     private final androidx.activity.result.ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.GetContent(), uri -> {
                 if (uri == null) return;
+                reviewPhotoUri = uri;
                 android.content.Context appContext = requireContext().getApplicationContext();
                 new Thread(() -> {
                     try {
@@ -213,8 +216,26 @@ public class CheckoutFragment extends Fragment {
                             resena.setCalificacion(calificacion);
                             resena.setComentario(observaciones);
                             resena.setEstancia(nights + (nights == 1 ? " noche • " : " noches • ") + roomLabel);
-                            resena.setFoto(reviewPhoto);
-                            ReviewRepository.guardar(resena);
+                            // La foto va a S3 y en Firestore solo queda la URL; si no se puede subir, queda incrustada como antes
+                            if (reviewPhotoUri != null) {
+                                com.example.hotelgo.storage.FotoStorage.subirResena(requireContext(), reviewPhotoUri,
+                                        hotel.getId(), reservation.getCode(),
+                                        new com.example.hotelgo.storage.FotoStorage.Resultado() {
+                                            @Override public void ok(String url) {
+                                                resena.setFoto(url);
+                                                ReviewRepository.guardar(resena);
+                                            }
+
+                                            @Override public void error(Exception e) {
+                                                android.util.Log.w("Checkout", "La foto de la reseña no se subió a S3", e);
+                                                resena.setFoto(reviewPhoto);
+                                                ReviewRepository.guardar(resena);
+                                            }
+                                        });
+                            } else {
+                                resena.setFoto(reviewPhoto);
+                                ReviewRepository.guardar(resena);
+                            }
 
                             ReservationRepository.complete(reservation.getId());
                             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!",
