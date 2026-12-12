@@ -28,6 +28,7 @@ public final class ReviewRepository {
     private static final List<ResenaDto> all = new ArrayList<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static boolean started;
+    private static com.google.firebase.firestore.ListenerRegistration registro;
 
     private ReviewRepository() {}
 
@@ -35,7 +36,7 @@ public final class ReviewRepository {
     public static synchronized void init() {
         if (started) return;
         started = true;
-        FirebaseFirestore.getInstance().collection(COLECCION).addSnapshotListener((snapshot, error) -> {
+        registro = FirebaseFirestore.getInstance().collection(COLECCION).addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) {
                 if (error != null) Log.w(TAG, "No se pudieron leer las reseñas", error);
                 return;
@@ -49,6 +50,17 @@ public final class ReviewRepository {
             }
             for (Runnable listener : listeners) listener.run();
         });
+    }
+
+    /**
+     * Deja de escuchar Firestore (al cerrar sesión las reglas exigen estar autenticado: el listener recibía
+     * PERMISSION_DENIED) y permite volver a empezar con la próxima cuenta.
+     */
+    public static synchronized void detener() {
+        if (registro != null) registro.remove();
+        registro = null;
+        started = false;
+
     }
 
     public static void addListener(Runnable listener) { listeners.add(listener); }

@@ -26,6 +26,7 @@ public final class HotelServiceRepository {
     private static final Map<Integer, List<HotelService>> porHotel = new HashMap<>();
     private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private static boolean iniciado;
+    private static com.google.firebase.firestore.ListenerRegistration registro;
 
     private HotelServiceRepository() {
     }
@@ -37,7 +38,7 @@ public final class HotelServiceRepository {
         appContext = context.getApplicationContext();
         if (iniciado) return;
         iniciado = true;
-        FirebaseFirestore.getInstance().collection(COLECCION).addSnapshotListener((snapshot, error) -> {
+        registro = FirebaseFirestore.getInstance().collection(COLECCION).addSnapshotListener((snapshot, error) -> {
             if (error != null || snapshot == null) {
                 if (error != null) {
                     Log.e(TAG, "No se pudieron leer los servicios", error);
@@ -68,6 +69,17 @@ public final class HotelServiceRepository {
             }
             for (Runnable listener : listeners) listener.run();
         });
+    }
+
+    /**
+     * Deja de escuchar Firestore (al cerrar sesión las reglas exigen estar autenticado: el listener recibía
+     * PERMISSION_DENIED) y permite volver a empezar con la próxima cuenta.
+     */
+    public static synchronized void detener() {
+        if (registro != null) registro.remove();
+        registro = null;
+        iniciado = false;
+        avisoLecturaMostrado = false;
     }
 
     public static void addListener(Runnable listener) { listeners.add(listener); }

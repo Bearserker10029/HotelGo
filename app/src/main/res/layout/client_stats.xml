@@ -19,12 +19,14 @@
         android:paddingBottom="16dp">
 
         <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_circle_cream"
+            android:padding="10dp"
+            app:tint="@color/hg_gold_dark"
             android:id="@+id/btnBack"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
             android:contentDescription="Volver"
-            android:src="@drawable/ic_arrow_left"
-            app:tint="@color/hg_ink" />
+            android:src="@drawable/ic_arrow_left" />
 
         <TextView
             android:layout_width="0dp"

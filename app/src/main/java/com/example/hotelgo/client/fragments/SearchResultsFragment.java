@@ -36,7 +36,6 @@ public class SearchResultsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
-        TextView title = view.findViewById(R.id.tvSearchTitle);
         count = view.findViewById(R.id.tvResultsCount);
         empty = view.findViewById(R.id.tvSearchEmpty);
         RecyclerView results = view.findViewById(R.id.rvSearchResults);
@@ -60,7 +59,6 @@ public class SearchResultsFragment extends Fragment {
                     ? "Ningún hotel tiene habitaciones libres para " + SearchCriteria.datesLabel() + " y "
                       + SearchCriteria.guestsLabel() + ". Prueba con otras fechas."
                     : "No encontramos alojamientos con esos filtros.");
-            title.setText(city != null ? city : "Alojamientos disponibles");
             empty.setVisibility(hotels.isEmpty() ? View.VISIBLE : View.GONE);
         });
         SearchCriteria.addListener(refreshCriteria);

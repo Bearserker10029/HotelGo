@@ -853,6 +853,7 @@ public class LoginActivity extends AppCompatActivity {
     /** Diapositiva 43: AuthUI.signOut() y de vuelta a FirebaseUI para entrar con otra cuenta. */
     private void cambiarDeCuenta() {
         mostrarEspera("Cerrando sesión…");
+        Sesion.detenerListeners();
         AuthUI.getInstance().signOut(this).addOnCompleteListener(t -> lanzarLogin());
     }
 

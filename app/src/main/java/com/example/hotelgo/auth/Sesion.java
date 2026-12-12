@@ -20,6 +20,7 @@ public final class Sesion {
     public static void cerrar(Activity activity) {
         // Primero se quita este celular de la cuenta (necesita la sesion aun abierta) para que no siga
         // recibiendo los avisos de quien acaba de salir; si falla, igual se cierra la sesion
+        detenerListeners(); // antes del signOut: sin sesión Firestore rechaza estas lecturas
         PushRegistrar.quitar(activity, () -> AuthUI.getInstance()
                 .signOut(activity)
                 .addOnCompleteListener(task -> {
@@ -36,6 +37,13 @@ public final class Sesion {
      * cliente que acababa de salir seguían en memoria (los repositorios solo cargan una vez por proceso) y
      * se mezclaban con las de la cuenta nueva hasta reiniciar la app.
      */
+    public static void detenerListeners() {
+        com.example.hotelgo.data.HotelServiceRepository.detener();
+        com.example.hotelgo.data.HotelPhotoRepository.detener();
+        com.example.hotelgo.data.NearbyPlaceRepository.detener();
+        com.example.hotelgo.data.ReviewRepository.detener();
+    }
+
     private static void limpiarDatosDeLaCuenta() {
         com.example.hotelgo.data.ReservationRepository.reset();
         com.example.hotelgo.data.PaymentRepository.reset();
