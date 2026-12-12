@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.example.hotelgo.firestore.HotelDto;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.Review;
 import com.example.hotelgo.storage.StorageHelper;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -42,9 +43,46 @@ public final class HotelRepository {
                 hotels.addAll(remote);
                 synced = true;
             }
+            applyReviewStats();
             StorageHelper.guardarJsonInterno(appContext, FILE, remote);
             notifyChanged();
         });
+        // Cada vez que llegan reseñas nuevas se recalcula la valoración de los hoteles
+        ReviewRepository.addListener(HotelRepository::refreshReviewStats);
+    }
+
+    /**
+     * La valoración y el número de reseñas salen de las reseñas reales (colección "resenas"), no de los campos
+     * fijos "valoracion" y "resenas" del documento del hotel, que nadie actualizaba al dejar una reseña.
+     * Un hotel sin reseñas queda en 0 (la interfaz muestra "Sin valoraciones").
+     *
+     * @return true si algún hotel cambió
+     */
+    private static boolean applyReviewStats() {
+        List<Hotel> snapshot;
+        synchronized (HotelRepository.class) { snapshot = new ArrayList<>(hotels); }
+        boolean changed = false;
+        for (Hotel hotel : snapshot) {
+            int count = 0;
+            int sum = 0;
+            for (Review review : ReviewRepository.getReviews(hotel.getId())) {
+                if (review.getRating() >= 1 && review.getRating() <= 5) {
+                    count++;
+                    sum += review.getRating();
+                }
+            }
+            float average = count == 0 ? 0f : Math.round(sum * 10f / count) / 10f;
+            if (hotel.getReviews() != count || hotel.getRating() != average) {
+                hotel.setReviewStats(average, count);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** Recalcula las valoraciones y avisa a las pantallas si cambió alguna. */
+    public static void refreshReviewStats() {
+        if (applyReviewStats()) notifyChanged();
     }
 
     /** Solo para pruebas unitarias: carga hoteles sin Firestore. */

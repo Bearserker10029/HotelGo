@@ -146,6 +146,20 @@ public final class FotoStorage {
         });
     }
 
+    /** Baja la foto de perfil de OTRA cuenta (el superadmin la ve en la lista de usuarios). La lectura es pública por la API. */
+    public static void descargarPerfilDe(String uid, String rol, File destino, Descarga descarga) {
+        EXECUTOR.execute(() -> {
+            boolean ok = false;
+            try {
+                ok = descargarSincrono(urlPerfil(uid, rol), destino);
+            } catch (Exception ignorada) {
+                // sin foto en la nube o sin conexión: queda el ícono por defecto
+            }
+            boolean resultado = ok;
+            MAIN.post(() -> descarga.listo(resultado));
+        });
+    }
+
     /** URL de lectura de la foto de perfil de ese uid y rol (puede no existir en S3 todavía). */
     public static String urlPerfil(String uid, String rol) {
         return baseApi() + "fotos/ver/perfiles/" + uid + "/" + rol + ".jpg";

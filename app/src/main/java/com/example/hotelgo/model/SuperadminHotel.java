@@ -9,6 +9,10 @@ public class SuperadminHotel {
     private String estado;
     // transient: Gson no lo guarda en el caché; los ids de R.drawable cambian entre compilaciones
     private transient int imageRes;
+    /** Foto del hotel (imagenUrl en Firestore). Se guarda en el caché para que se vea también sin conexión. */
+    private String imageUrl;
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
     // Métricas del mes que se muestran en el detalle del hotel
     /** Marca a la que pertenece (varias sedes comparten cadena); vacío si es un hotel independiente. */

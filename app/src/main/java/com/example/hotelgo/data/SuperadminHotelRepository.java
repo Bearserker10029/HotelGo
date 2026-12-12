@@ -72,6 +72,7 @@ public class SuperadminHotelRepository {
                 dto.getValoracion(), dto.getEstado() != null ? dto.getEstado() : "Activo",
                 seedImageFor(dto.getId()), dto.getReservasMes(), dto.getOcupacion(), dto.getIngresoMes());
         h.setCadenaSede(dto.getCadena(), dto.getSede());
+        h.setImageUrl(dto.getImagenUrl());
         return h;
     }
 

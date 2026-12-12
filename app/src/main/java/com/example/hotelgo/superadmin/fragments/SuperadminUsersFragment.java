@@ -43,6 +43,18 @@ public class SuperadminUsersFragment extends Fragment {
         return inflater.inflate(R.layout.superadmin_users, container, false);
     }
 
+    /** Admins y taxistas no traen su uid: se cruza por correo con "cuentas" para poder bajar su foto de perfil de S3. */
+    private void vincularFotos() {
+        for (String rol : new String[]{CuentaFirestore.ROL_ADMIN, CuentaFirestore.ROL_TAXISTA}) {
+            CuentaFirestore.listarPorRol(rol, new CuentaFirestore.OnCuentas() {
+                @Override public void onResultado(List<CuentaDto> cuentas) {
+                    if (UserRepository.vincularUids(cuentas) && isAdded() && getView() != null) mostrarUsuarios();
+                }
+                @Override public void onError(Exception e) { /* sin foto: queda el ícono */ }
+            });
+        }
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -96,15 +108,21 @@ public class SuperadminUsersFragment extends Fragment {
             if (UserRepository.syncAdminsFromFirestore(admins) && isAdded() && getView() != null) {
                 mostrarUsuarios();
             }
+            vincularFotos();
         });
     }
 
     private void mostrarUsuarios() {
         // Obtenemos los datos filtrados directamente del Repository
         List<User> usuarios = UserRepository.filter(etSearch.getText().toString(), rolSeleccionado);
-        rvUsers.setAdapter(new UserAdapter(usuarios, requireContext(), user ->
+        UserAdapter adaptador = new UserAdapter(usuarios, requireContext(), user ->
                 Navigation.findNavController(requireView()).navigate(R.id.action_users_to_userDetails,
-                        SuperadminUserDetailsFragment.args(user.getId()))));
+                        SuperadminUserDetailsFragment.args(user.getId())));
+        // Cuando baja una foto se repinta el adaptador que esté activo en ese momento (sin volver al inicio de la lista)
+        adaptador.setAlBajarFoto(() -> {
+            if (isAdded() && rvUsers.getAdapter() != null) rvUsers.getAdapter().notifyDataSetChanged();
+        });
+        rvUsers.setAdapter(adaptador);
         ChipFilter.showEmpty(rvUsers, requireView().findViewById(R.id.tvEmpty), usuarios.size(),
                 "Ningún usuario coincide con la búsqueda.");
     }

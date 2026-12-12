@@ -79,13 +79,29 @@ public class AdminDashboardViewModel extends ViewModel {
     public boolean isLineChartAnimated() { return lineChartAnimated; }
     public void setLineChartAnimated(boolean animated) { this.lineChartAnimated = animated; }
 
+    /**
+     * Las cifras salen de reservas, ocupación y reseñas que llegan de Firestore DESPUÉS de abrir la pantalla.
+     * Antes solo se calculaban al abrir/volver (onResume), con lo que hubiera en memoria, y el dashboard salía
+     * en ceros hasta cambiar de pestaña y regresar. Ahora cualquier cambio en esos datos recalcula.
+     */
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable alCambiarDatos = () -> main.post(this::cargarDatos);
+    private boolean running;
+    private boolean pending;
+
     public AdminDashboardViewModel() {
+        BookingRepository.addListener(alCambiarDatos);
+        RoomRepository.addListener(alCambiarDatos);
+        ReviewRepository.addListener(alCambiarDatos);
+        CheckoutChargeRepository.addListener(alCambiarDatos);
         cargarDatos();
     }
 
     /** Calcula las cifras en segundo plano. */
     public void cargarDatos() {
-        if (Boolean.TRUE.equals(loading.getValue())) return;
+        // Si ya hay un cálculo en curso se encola otro al terminar (no se pierde el cambio que llegó en medio)
+        if (running) { pending = true; return; }
+        running = true;
         loading.setValue(true);
 
         executor.execute(() -> {
@@ -142,6 +158,10 @@ public class AdminDashboardViewModel extends ViewModel {
             ocupacionPorTipo.postValue(porTipo);
             ingresosPorMes.postValue(ingresos);
             loading.postValue(false);
+            main.post(() -> {
+                running = false;
+                if (pending) { pending = false; cargarDatos(); }
+            });
         });
     }
 
@@ -161,6 +181,11 @@ public class AdminDashboardViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
+        BookingRepository.removeListener(alCambiarDatos);
+        RoomRepository.removeListener(alCambiarDatos);
+        ReviewRepository.removeListener(alCambiarDatos);
+        CheckoutChargeRepository.removeListener(alCambiarDatos);
+        main.removeCallbacksAndMessages(null);
         executor.shutdown();
         super.onCleared();
     }

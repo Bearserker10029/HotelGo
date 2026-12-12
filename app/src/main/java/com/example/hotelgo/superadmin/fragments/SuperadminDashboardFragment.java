@@ -16,6 +16,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.hotelgo.R;
 import com.example.hotelgo.adapter.SuperadminLogAdapter;
 import com.example.hotelgo.data.SuperadminHotelRepository;
+import com.example.hotelgo.data.TaxistaAdminRepository;
+import com.example.hotelgo.firestore.CuentaFirestore;
+import com.example.hotelgo.firestore.LogFirestore;
+import com.example.hotelgo.firestore.UsuarioFirestore;
+import com.example.hotelgo.network.dto.TaxistaDto;
+import com.example.hotelgo.firestore.CuentaDto;
 import com.example.hotelgo.data.SuperadminLogRepository;
 import com.example.hotelgo.data.SuperadminReservationRepository;
 import com.example.hotelgo.data.UserRepository;
@@ -31,6 +37,7 @@ import java.util.Locale;
 public class SuperadminDashboardFragment extends Fragment {
 
     private final Runnable onData = this::renderTotals;
+    private SuperadminLogAdapter logAdapter;
 
     /** Cifras reales de los repositorios: se actualizan cuando llegan reservas u hoteles de Firestore. */
     private void renderTotals() {
@@ -84,20 +91,40 @@ public class SuperadminDashboardFragment extends Fragment {
         SuperadminHotelRepository.addListener(onData);
         renderTotals();
 
-        //Obtenemos todos los logs del repositorio
-        List<SuperadminLog> todosLosLogs = SuperadminLogRepository.getLogs();
-
-        //Extraemos solo los 3 primeros para el resumen del Dashboard
-        List<SuperadminLog> logsRecientes = todosLosLogs.size() > 3 ?
-                todosLosLogs.subList(0, 3) : todosLosLogs;
-
-        //Configuramos el RecyclerView
+        // Configuramos el RecyclerView de alertas (los 3 eventos más recientes)
         RecyclerView rvDashboardLogs = view.findViewById(R.id.rvDashboardLogs);
         rvDashboardLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
+        logAdapter = new SuperadminLogAdapter(recentLogs(), requireContext(), log ->
+                Toast.makeText(requireContext(), "Evento: " + log.getAction(), Toast.LENGTH_SHORT).show());
+        rvDashboardLogs.setAdapter(logAdapter);
 
-        //Reutilizamos el Adapter exacto que usamos en la pestaña de Logs
-        rvDashboardLogs.setAdapter(new SuperadminLogAdapter(logsRecientes, requireContext(), log ->
-                Toast.makeText(requireContext(), "Evento: " + log.getAction(), Toast.LENGTH_SHORT).show()
-        ));
+        // Antes estos datos solo se descargaban al abrir las pestañas Logs y Usuarios, y el Resumen salía
+        // vacío hasta volver de otra pantalla. Ahora el propio Resumen los pide y se repinta al llegar.
+        LogFirestore.obtener(remotos -> {
+            SuperadminLogRepository.setRemoteLogs(remotos);
+            if (isAdded() && getView() != null) logAdapter.actualizar(recentLogs());
+        });
+        UsuarioFirestore.obtenerAdmins(admins -> {
+            if (UserRepository.syncAdminsFromFirestore(admins)) renderTotals();
+        });
+        CuentaFirestore.listarPorRol(CuentaFirestore.ROL_CLIENTE, new CuentaFirestore.OnCuentas() {
+            @Override public void onResultado(List<CuentaDto> cuentas) {
+                UserRepository.syncClientes(cuentas);
+                renderTotals();
+            }
+            @Override public void onError(Exception e) { /* el Resumen sigue con lo que ya tiene */ }
+        });
+        TaxistaAdminRepository.listar(new TaxistaAdminRepository.OnLista() {
+            @Override public void onResultado(List<TaxistaDto> taxistas) {
+                UserRepository.syncTaxistas(taxistas);
+                renderTotals();
+            }
+            @Override public void onError(String mensaje) { /* idem: no bloquea el resto */ }
+        });
+    }
+
+    private static List<SuperadminLog> recentLogs() {
+        List<SuperadminLog> todos = SuperadminLogRepository.getLogs();
+        return todos.size() > 3 ? new java.util.ArrayList<>(todos.subList(0, 3)) : todos;
     }
 }

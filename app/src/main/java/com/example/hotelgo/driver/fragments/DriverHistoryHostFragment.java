@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -17,9 +16,6 @@ import com.example.hotelgo.R;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 /**
  * Host del historial del taxista con 2 pestañas: Ganancias y Calificaciones.
@@ -75,9 +71,6 @@ public class DriverHistoryHostFragment extends Fragment {
         });
         // La página actual se restaura después de onViewCreated (p. ej. al volver de otra pantalla)
         viewPager.post(() -> backToFirstPage.setEnabled(viewPager.getCurrentItem() != PAGE_EARNINGS));
-
-        String hoy = new SimpleDateFormat("EEE d MMM", new Locale("es", "PE")).format(new Date());
-        ((TextView) view.findViewById(R.id.tvDriverFecha)).setText(hoy.replace(".", ""));
     }
 
     /** Lo usan las páginas para cambiar de pestaña (antes navegaban a otra pantalla). */

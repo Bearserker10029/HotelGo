@@ -17,6 +17,7 @@
         android:background="@drawable/bg_avatar">
 
         <ImageView
+            android:id="@+id/imgUserAvatar"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_gravity="center"

@@ -298,6 +298,21 @@ public class UserRepository {
         return true;
     }
 
+    /** Completa el uid de Firebase de cada usuario cruzando por correo con las cuentas (admins y taxistas no lo traen). */
+    public static synchronized boolean vincularUids(List<com.example.hotelgo.firestore.CuentaDto> cuentas) {
+        boolean cambio = false;
+        for (com.example.hotelgo.firestore.CuentaDto c : cuentas) {
+            if (c.getCorreo() == null || c.getUid() == null) continue;
+            for (User u : usuarios) {
+                if (u.getUid() == null && u.getEmail() != null && u.getEmail().equalsIgnoreCase(c.getCorreo())) {
+                    u.setUid(c.getUid());
+                    cambio = true;
+                }
+            }
+        }
+        return cambio;
+    }
+
     /** Solo cambia el estado en la lista local (después de que Firestore o la API confirmaron el cambio). */
     public static synchronized void setActivoLocal(User user, boolean activo) {
         user.setActivo(activo);

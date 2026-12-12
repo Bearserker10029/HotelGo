@@ -47,6 +47,11 @@ public class Hotel {
     public String getCity() { return city == null ? "" : city; }
     public float getRating() { return rating; }
     public int getReviews() { return reviews; }
+    /** Valoración y conteo calculados a partir de las reseñas reales del hotel. */
+    public void setReviewStats(float rating, int reviews) {
+        this.rating = rating;
+        this.reviews = reviews;
+    }
     public String getAddress() { return address == null ? "" : address; }
     public void setDescription(String description) { this.description = description; }
     /** Teléfono del hotel que marca el cliente desde el chat; vacío si el admin aún no lo registró. */
