@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1480" viewBox="0 0 1900 1480">
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker></defs>
+<rect width="1900" height="1480" fill="#FFFFFF"/>
+<text x="40" y="52" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#232F3E" text-anchor="start">HotelGo · Arquitectura en AWS</text>
+<text x="40" y="82" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#55606B" text-anchor="start">Región us-east-1 · línea continua = implementado y probado · gris discontinuo = diseñado, sin implementar · en la solución no hay NAT Gateway ni claves de AWS en la app</text>
+<rect x="40" y="130" width="260" height="96" rx="8" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.6"/>
+<text x="60" y="158" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#232F3E" text-anchor="start">Navegador web</text>
+<text x="60" y="181" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#55606B" text-anchor="start">Superadmin y taxistas</text>
+<text x="60" y="201" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Registro y aprobación de taxistas</text>
+<rect x="40" y="256" width="260" height="150" rx="8" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.6"/>
+<text x="60" y="284" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#232F3E" text-anchor="start">App Android HotelGo (Java)</text>
+<text x="60" y="307" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#55606B" text-anchor="start">Cliente · Administrador de hotel</text>
+<text x="60" y="327" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#55606B" text-anchor="start">Superadmin · Taxista</text>
+<text x="60" y="352" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Envía su token de Firebase en</text>
+<text x="60" y="370" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">cada llamada. Sin credenciales</text>
+<text x="60" y="388" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">de AWS dentro de la app.</text>
+<rect x="40" y="450" width="260" height="262" rx="8" fill="#FFF8EA" stroke="#F29900" stroke-width="2.2"/>
+<text x="60" y="480" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#B26A00" text-anchor="start">Firebase (Google)</text>
+<text x="60" y="500" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#8A5A00" text-anchor="start">fuera de AWS · plan Spark</text>
+<text x="60" y="535" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Authentication</text>
+<text x="60" y="554" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Google y correo</text>
+<text x="60" y="590" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Firestore (NoSQL)</text>
+<text x="60" y="609" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">hoteles, habitaciones, reservas,</text>
+<text x="60" y="627" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">chats, reseñas, notificaciones</text>
+<text x="60" y="663" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Cloud Messaging</text>
+<text x="60" y="682" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">notificaciones push</text>
+<rect x="340" y="110" width="1520" height="1090" rx="6" fill="none" stroke="#232F3E" stroke-width="2.4"/>
+<rect x="340" y="110" width="230" height="32" rx="6" fill="#232F3E" stroke="#232F3E" stroke-width="1"/>
+<text x="356" y="132" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">AWS Cloud · us-east-1</text>
+<rect x="380" y="180" width="64" height="64" rx="10" fill="#8C4FFF"/>
+<text x="412.0" y="219.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">API</text>
+<text x="462" y="207" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#232F3E" text-anchor="start">API Gateway (HTTP API)</text>
+<text x="462" y="227" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">HTTPS · 50 peticiones/s, ráfaga 100</text>
+<rect x="380" y="270" width="300" height="112" rx="8" fill="#F6F2FE" stroke="#8C4FFF" stroke-width="1.4"/>
+<text x="394" y="294" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#232F3E" text-anchor="start">ANY /  y  ANY /{proxy+}  →  servidor</text>
+<text x="394" y="318" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#232F3E" text-anchor="start">POST /fotos/firmar  →  Lambda</text>
+<text x="394" y="342" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#232F3E" text-anchor="start">GET /fotos/ver/{key+}  →  Lambda</text>
+<text x="394" y="366" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start" font-style="italic">(la web y la API REST de taxistas)</text>
+<rect x="380" y="470" width="64" height="64" rx="10" fill="#ED7100"/>
+<text x="412.0" y="509.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
+<text x="462" y="494" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#232F3E" text-anchor="start">Lambda hotelgo-fotos</text>
+<text x="462" y="514" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Python 3.12 · verifica el token de</text>
+<text x="462" y="532" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Firebase y el rol del usuario</text>
+<text x="462" y="550" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Rol propio: solo su bucket de S3</text>
+<rect x="380" y="650" width="64" height="64" rx="10" fill="#7AA116"/>
+<text x="412.0" y="689.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
+<text x="462" y="674" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#232F3E" text-anchor="start">S3 fotos (bucket privado)</text>
+<text x="462" y="694" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">cifrado · solo HTTPS · acceso público</text>
+<text x="462" y="712" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">bloqueado · JPEG de hasta 1 MB</text>
+<text x="380" y="752" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#4F6B0E" text-anchor="start">perfiles/{uid}/{rol}.jpg</text>
+<text x="380" y="770" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">hoteles/{id}/fotos · habitaciones · resenas</text>
+<rect x="380" y="826" width="52" height="52" rx="10" fill="#E7157B"/>
+<text x="406.0" y="857.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">SQS</text>
+<text x="446" y="846" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">SQS hotelgo-fotos-validar</text>
+<text x="446" y="864" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">S3 avisa de cada foto nueva · con</text>
+<text x="446" y="880" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">cola de errores (DLQ) tras 3 intentos</text>
+<rect x="380" y="904" width="52" height="52" rx="10" fill="#ED7100"/>
+<text x="406.0" y="935.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
+<text x="446" y="924" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Lambda hotelgo-fotos-validar</text>
+<text x="446" y="942" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">borra todo lo que no sea un JPEG real</text>
+<text x="446" y="958" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">(firma del archivo, ≤ 1 MB)</text>
+<rect x="700" y="170" width="800" height="760" rx="8" fill="none" stroke="#8C4FFF" stroke-width="2.4"/>
+<text x="718" y="198" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#5B2FC2" text-anchor="start">VPC hotelgo-vpc · 10.0.0.0/16 · sin NAT Gateway</text>
+<rect x="740" y="215" width="730" height="335" rx="8" fill="#F4F8EA" stroke="#7AA116" stroke-width="1.8"/>
+<text x="756" y="240" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#4F6B0E" text-anchor="start">Subredes públicas (publica-a, publica-b)</text>
+<rect x="770" y="256" width="670" height="270" rx="8" fill="#FFFFFF" stroke="#ED7100" stroke-width="2"/>
+<rect x="786" y="270" width="54" height="54" rx="10" fill="#ED7100"/>
+<text x="813.0" y="302.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">EC2</text>
+<text x="852" y="292" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#232F3E" text-anchor="start">EC2 hotelgo-web · t3.small</text>
+<text x="852" y="312" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">IP elástica · IMDSv2 · sin SSH ni par de claves</text>
+<rect x="790" y="346" width="215" height="100" rx="8" fill="#FFF6EA" stroke="#ED7100" stroke-width="1.6"/>
+<text x="802" y="370" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Caddy</text>
+<text x="802" y="390" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Termina el HTTPS (443)</text>
+<text x="802" y="408" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Let's Encrypt, renueva solo</text>
+<text x="802" y="426" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">(puerto 80 solo para renovar)</text>
+<rect x="1065" y="346" width="360" height="100" rx="8" fill="#EAF1FB" stroke="#3B48CC" stroke-width="1.6"/>
+<text x="1077" y="370" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Contenedor Docker «taxi»</text>
+<text x="1077" y="390" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Spring Boot :8080 · usuario sin root</text>
+<text x="1077" y="408" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Rechaza con 403 lo que no traiga la cabecera</text>
+<text x="1077" y="426" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">secreta del gateway · límite de intentos por IP</text>
+<polyline points="1005,396 1062,396" fill="none" stroke="#232F3E" stroke-width="2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<text x="1033" y="388" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" font-weight="400" fill="#55606B" text-anchor="middle">localhost</text>
+<rect x="790" y="470" width="300" height="30" rx="15" fill="#FDE7EA" stroke="#DD344C" stroke-width="1.4"/>
+<text x="940.0" y="490" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#8A1020" text-anchor="middle">Grupo web-hotelgo: solo 80 y 443</text>
+<rect x="672" y="272" width="56" height="56" rx="10" fill="#8C4FFF"/>
+<text x="700.0" y="307.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">IGW</text>
+<text x="700" y="346" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="600" fill="#5B2FC2" text-anchor="middle">Internet</text>
+<text x="700" y="360" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="600" fill="#5B2FC2" text-anchor="middle">Gateway</text>
+<rect x="740" y="580" width="730" height="320" rx="8" fill="#E9F7F7" stroke="#00A4A6" stroke-width="1.8"/>
+<text x="756" y="605" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#00706F" text-anchor="start">Subredes privadas (privada-a, privada-b)</text>
+<rect x="770" y="625" width="540" height="160" rx="8" fill="#FFFFFF" stroke="#C925D1" stroke-width="1.8"/>
+<rect x="786" y="640" width="56" height="56" rx="10" fill="#C925D1"/>
+<text x="814.0" y="675.7" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">RDS</text>
+<text x="856" y="662" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#232F3E" text-anchor="start">RDS MySQL 8.4 · hotelgo-db</text>
+<text x="856" y="682" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">db.t4g.micro · 20 GB · cifrada</text>
+<text x="786" y="724" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Sin acceso público · conexión TLS obligatoria</text>
+<text x="786" y="744" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">Protección contra borrado · respaldo diario</text>
+<text x="786" y="764" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#55606B" text-anchor="start">(1 día: límite del plan gratuito de AWS)</text>
+<rect x="786" y="810" width="340" height="30" rx="15" fill="#FDE7EA" stroke="#DD344C" stroke-width="1.4"/>
+<text x="956.0" y="830" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#8A1020" text-anchor="middle">Grupo db-hotelgo: 3306 solo desde la web</text>
+<rect x="1530" y="160" width="310" height="400" rx="8" fill="#FFF4F5" stroke="#DD344C" stroke-width="1.8"/>
+<text x="1546" y="184" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#8A1020" text-anchor="start">Seguridad e identidad</text>
+<rect x="1546" y="200" width="50" height="50" rx="10" fill="#DD344C"/>
+<text x="1571.0" y="230.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">SM</text>
+<text x="1608" y="220" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Secrets Manager</text>
+<text x="1608" y="238" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">hotelgo/app y la clave de la base</text>
+<text x="1608" y="254" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">(esta rota sola)</text>
+<rect x="1546" y="292" width="50" height="50" rx="10" fill="#DD344C"/>
+<text x="1571.0" y="322.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">IAM</text>
+<text x="1608" y="312" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">IAM · mínimo privilegio</text>
+<text x="1608" y="330" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">hotelgo-ec2-role: lee solo su secreto</text>
+<text x="1608" y="346" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">hotelgo-fotos-role: solo su bucket</text>
+<rect x="1546" y="384" width="50" height="50" rx="10" fill="#ED7100"/>
+<text x="1571.0" y="414.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">ECR</text>
+<text x="1608" y="404" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">ECR hotelgo-taxi:2.1</text>
+<text x="1608" y="422" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">imagen Docker privada</text>
+<text x="1608" y="438" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">con etiquetas inmutables</text>
+<rect x="1546" y="476" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="506.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">SSM</text>
+<text x="1608" y="496" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">Systems Manager</text>
+<text x="1608" y="514" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Session Manager: consola del</text>
+<text x="1608" y="530" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">servidor sin abrir el puerto 22</text>
+<rect x="1530" y="585" width="310" height="560" rx="8" fill="#FFF3F9" stroke="#E7157B" stroke-width="1.8"/>
+<text x="1546" y="609" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#9A0F52" text-anchor="start">Operación y auditoría</text>
+<rect x="1546" y="625" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="655.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">CW</text>
+<text x="1608" y="645" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">CloudWatch</text>
+<text x="1608" y="663" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">alarmas: EC2 caída y CPU de RDS</text>
+<text x="1608" y="679" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">registros de la web y de las Lambdas</text>
+<rect x="1546" y="719" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="749.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">SNS</text>
+<text x="1608" y="739" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">SNS → correo</text>
+<text x="1608" y="757" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">aviso cuando salta una alarma</text>
+<rect x="1546" y="813" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="843.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">CT</text>
+<text x="1608" y="833" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">CloudTrail</text>
+<text x="1608" y="851" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">quién hizo qué en la cuenta,</text>
+<text x="1608" y="867" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">en un bucket S3 privado</text>
+<rect x="1546" y="907" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="937.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">$</text>
+<text x="1608" y="927" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">AWS Budgets</text>
+<text x="1608" y="945" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">US$ 25 al mes con avisos por</text>
+<text x="1608" y="961" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">correo al 85 % y 100 %</text>
+<rect x="1546" y="1001" width="50" height="50" rx="10" fill="#E7157B"/>
+<text x="1571.0" y="1031.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">EB</text>
+<text x="1608" y="1021" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#232F3E" text-anchor="start">EventBridge Scheduler</text>
+<text x="1608" y="1039" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">apaga EC2 y RDS a la 01:00 y los</text>
+<text x="1608" y="1055" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">enciende a las 06:00 (hora de Lima)</text>
+<text x="1546" y="1098" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" fill="#9A0F52" text-anchor="start">Costo estimado (OPEX): ≈ US$ 35 al mes</text>
+<text x="1546" y="1117" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">24 h; ≈ US$ 22 con el apagado nocturno.</text>
+<text x="1546" y="1135" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#55606B" text-anchor="start">Detalle en docs/OPEX.md</text>
+<text x="380" y="1004" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#8A939B" text-anchor="start">DISEÑADO, SIN IMPLEMENTAR</text>
+<rect x="380" y="1018" width="360" height="130" rx="8" fill="#FAFAFB" stroke="#A9B1B8" stroke-width="1.6" stroke-dasharray="7 5"/>
+<rect x="392" y="1032" width="46" height="46" rx="10" fill="#B9C0C7" stroke-dasharray="4 3"/>
+<text x="415.0" y="1060.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">ALB</text>
+<text x="446" y="1060" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#6B747C" text-anchor="start">Balanceador + Auto Scaling</text>
+<text x="392" y="1098" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">Cambia la entrada: API Gateway</text>
+<text x="392" y="1116" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">→ VPC Link → balanceador interno.</text>
+<text x="392" y="1134" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">Suma ≈ US$ 30 al mes; no antes de la demo.</text>
+<rect x="752" y="1018" width="360" height="130" rx="8" fill="#FAFAFB" stroke="#A9B1B8" stroke-width="1.6" stroke-dasharray="7 5"/>
+<rect x="764" y="1032" width="46" height="46" rx="10" fill="#B9C0C7" stroke-dasharray="4 3"/>
+<text x="787.0" y="1060.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">WAF</text>
+<text x="818" y="1060" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#6B747C" text-anchor="start">AWS WAF</text>
+<text x="764" y="1098" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">No se puede poner delante de una</text>
+<text x="764" y="1116" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">HTTP API: exige balanceador o CloudFront</text>
+<text x="764" y="1134" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">(filtro contra OWASP Top 10).</text>
+<rect x="1124" y="1018" width="360" height="130" rx="8" fill="#FAFAFB" stroke="#A9B1B8" stroke-width="1.6" stroke-dasharray="7 5"/>
+<rect x="1136" y="1032" width="46" height="46" rx="10" fill="#B9C0C7" stroke-dasharray="4 3"/>
+<text x="1159.0" y="1060.25" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">SQS</text>
+<text x="1190" y="1060" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#6B747C" text-anchor="start">Avisos push con SQS</text>
+<text x="1136" y="1098" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">Hoy la web envía las notificaciones</text>
+<text x="1136" y="1116" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">directo a Firebase; encolarlas exige</text>
+<text x="1136" y="1134" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="400" fill="#7B848C" text-anchor="start">cambiar el código de la web.</text>
+<polyline points="300,178 362,178 362,205 378,205" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<polyline points="300,330 362,330 362,225 378,225" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="340" cy="156" r="13" fill="#232F3E"/>
+<text x="340" y="161" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<polyline points="170,406 170,448" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<text x="180" y="430" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#55606B" text-anchor="start">Auth · datos · push</text>
+<polyline points="448,212 690,212 690,270" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="668" cy="240" r="13" fill="#232F3E"/>
+<text x="668" y="245" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<polyline points="730,300 770,300 770,396 788,396" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<text x="778" y="338" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" fill="#55606B" text-anchor="start">HTTPS</text>
+<polyline points="1300,526 1300,623" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="1280" cy="566" r="13" fill="#232F3E"/>
+<text x="1280" y="571" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="1312" y="570" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#55606B" text-anchor="start">3306 · TLS · solo desde la web</text>
+<polyline points="430,382 430,468" fill="none" stroke="#232F3E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="452" cy="426" r="13" fill="#232F3E"/>
+<text x="452" y="431" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<polyline points="300,395 322,395 322,682 378,682" fill="none" stroke="#4F6B0E" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="322" cy="560" r="13" fill="#232F3E"/>
+<text x="322" y="565" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<polyline points="412,540 412,648" fill="none" stroke="#232F3E" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#fl)" stroke-linejoin="round"/>
+<text x="420" y="622" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#55606B" text-anchor="start">firma</text>
+<polyline points="378,502 302,502" fill="none" stroke="#B26A00" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="340" cy="502" r="13" fill="#232F3E"/>
+<text x="340" y="507" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<polyline points="406,784 406,824" fill="none" stroke="#9A0F52" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<polyline points="406,880 406,902" fill="none" stroke="#9A0F52" stroke-width="2.2" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="430" cy="804" r="13" fill="#232F3E"/>
+<text x="430" y="809" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">9</text>
+<polyline points="1440,300 1482,300 1482,225 1528,225" fill="none" stroke="#DD344C" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="1482" cy="262" r="13" fill="#232F3E"/>
+<text x="1482" y="267" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">7</text>
+<polyline points="1528,408 1482,408 1482,380 1440,380" fill="none" stroke="#ED7100" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#fl)" stroke-linejoin="round"/>
+<circle cx="1482" cy="394" r="13" fill="#232F3E"/>
+<text x="1482" y="399" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">8</text>
+<rect x="40" y="1226" width="1820" height="232" rx="8" fill="#FFFFFF" stroke="#232F3E" stroke-width="1.6"/>
+<text x="60" y="1254" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#232F3E" text-anchor="start">Recorrido de una petición</text>
+<text x="60" y="1280" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">1  La app o el navegador llama por HTTPS a API Gateway; la app envía su token de Firebase.</text>
+<text x="60" y="1304" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">2  API Gateway la reenvía al servidor por HTTPS. Caddy termina el TLS y la entrega al contenedor, que devuelve</text>
+<text x="86" y="1324" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">403 a quien llegue directo sin la cabecera secreta que solo agrega el gateway.</text>
+<text x="60" y="1348" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">3  El contenedor consulta la base en la subred privada con un usuario que solo puede leer y escribir datos.</text>
+<text x="60" y="1376" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#55606B" text-anchor="start">7  Al arrancar, el servidor lee sus claves de Secrets Manager con su rol: no hay llaves de AWS guardadas en él.</text>
+<text x="60" y="1400" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#55606B" text-anchor="start">8  La imagen Docker se descarga de ECR (privado) con el mismo rol.</text>
+<text x="980" y="1254" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#232F3E" text-anchor="start">Recorrido de una foto</text>
+<text x="980" y="1280" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">4  La app pide POST /fotos/firmar. La Lambda verifica el token y devuelve una autorización de 5 minutos,</text>
+<text x="1006" y="1300" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">limitada a JPEG de hasta 1 MB y a la carpeta que le corresponde.</text>
+<text x="980" y="1324" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">5  La app sube la foto directo a S3 con esa autorización; en Firestore queda solo la URL de lectura, que pasa</text>
+<text x="1006" y="1344" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">por GET /fotos/ver y redirige a una URL firmada de pocos segundos (el bucket nunca es público).</text>
+<text x="980" y="1368" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">6  Para decidir permisos, la Lambda lee el rol del usuario en Firestore con su propio token (REST).</text>
+<text x="980" y="1392" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">9  S3 avisa por SQS de cada foto nueva y la Lambda de validación borra lo que no sea un JPEG real; si falla</text>
+<text x="1006" y="1412" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#232F3E" text-anchor="start">tres veces, el aviso pasa a la cola de errores para revisarlo.</text>
+<text x="980" y="1442" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#8A1020" text-anchor="start">Mejora pendiente conocida: la base solo guarda 1 día de respaldos (límite del plan gratuito de AWS).</text>
+</svg>
