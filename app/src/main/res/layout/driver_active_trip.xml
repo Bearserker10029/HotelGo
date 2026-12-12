@@ -31,17 +31,41 @@
         app:layout_constraintTop_toTopOf="@id/btnBack"
         app:layout_constraintBottom_toBottomOf="@id/btnBack" />
 
-    <!-- Map Placeholder -->
-    <View
+    <!-- Mapa del viaje (MapLibre): recojo, destino y la ubicación del taxista -->
+    <FrameLayout
         android:id="@+id/mapPlaceholder"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_map_placeholder"
-        android:clickable="true"
-        android:focusable="true"
+        android:clipToOutline="true"
         app:layout_constraintTop_toBottomOf="@id/btnBack"
-        app:layout_constraintBottom_toTopOf="@id/bottomSheetCard" />
+        app:layout_constraintBottom_toTopOf="@id/bottomSheetCard">
+
+        <org.maplibre.android.maps.MapView
+            android:id="@+id/mapViewDriver"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:maplibre_renderTextureMode="true" />
+
+        <TextView
+            android:id="@+id/btnOpenMaps"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:text="Cómo llegar"
+            android:textColor="@color/hg_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tvEtaPill"

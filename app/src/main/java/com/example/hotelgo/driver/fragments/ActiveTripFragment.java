@@ -107,6 +107,7 @@ public class ActiveTripFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
+        com.example.hotelgo.map.MapConfig.init(requireContext()); // MapView exige MapLibre inicializado ANTES de inflar
         return inflater.inflate(R.layout.driver_active_trip, container, false);
     }
 
@@ -131,16 +132,25 @@ public class ActiveTripFragment extends Fragment {
         btnTripAction = view.findViewById(R.id.btnTripAction);
 
         if (!DriverPreferences.hasActiveTrip(context)) {
+            view.findViewById(R.id.mapViewDriver).setVisibility(View.GONE);
+            view.findViewById(R.id.btnOpenMaps).setVisibility(View.GONE);
             renderEmptyState(view);
             return;
         }
 
         bindActiveTripFromPrefs(view, context);
 
+        // Mapa real: recojo (hotel), destino (aeropuerto) y, si hay permiso, la posición del taxista
+        com.example.hotelgo.map.HotelMap.attach(view.findViewById(R.id.mapViewDriver), getViewLifecycleOwner(),
+                savedInstanceState, map -> {
+                    hotelMap = map;
+                    pintarMapa();
+                });
+
         // El número del pasajero no forma parte del contrato actual de la API.
         view.findViewById(R.id.btnCall).setVisibility(View.GONE);
 
-        view.findViewById(R.id.mapPlaceholder).setOnClickListener(v -> openInGoogleMaps());
+        view.findViewById(R.id.btnOpenMaps).setOnClickListener(v -> openInGoogleMaps());
 
         btnTripAction.setOnClickListener(v -> onMainActionClicked());
     }
@@ -154,6 +164,7 @@ public class ActiveTripFragment extends Fragment {
         }
         if (getView() != null) {
             bindActiveTripFromPrefs(getView(), requireContext());
+            pintarMapa(); // actualiza la posición del taxista y las coordenadas del viaje
         }
         ensureLocationAndStartReporting();
     }
@@ -530,6 +541,82 @@ public class ActiveTripFragment extends Fragment {
         DriverNotifications.notifyTripFinished(requireContext(), tripCode, 0);
         Toast.makeText(requireContext(), "Viaje finalizado. ¡Buen trabajo!", Toast.LENGTH_LONG).show();
         goToHomeTab();
+    }
+
+    private com.example.hotelgo.map.HotelMap hotelMap;
+    private boolean mapaAjustado;
+
+    private static Double coordenada(String valor) {
+        if (valor == null || valor.isEmpty() || "null".equals(valor)) return null;
+        try {
+            return Double.parseDouble(valor);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Dibuja recojo, destino, la línea entre ambos y la posición del taxista; se puede llamar varias veces. */
+    private void pintarMapa() {
+        if (hotelMap == null || !isAdded()) return;
+        Context ctx = requireContext();
+        Double oLat = coordenada(DriverPreferences.getTripValue(ctx, DriverPreferences.KEY_TRIP_ORIGIN_LAT));
+        Double oLng = coordenada(DriverPreferences.getTripValue(ctx, DriverPreferences.KEY_TRIP_ORIGIN_LNG));
+        Double dLat = coordenada(DriverPreferences.getTripValue(ctx, DriverPreferences.KEY_TRIP_DEST_LAT));
+        Double dLng = coordenada(DriverPreferences.getTripValue(ctx, DriverPreferences.KEY_TRIP_DEST_LNG));
+        java.util.List<org.maplibre.android.geometry.LatLng> puntos = new java.util.ArrayList<>();
+        org.maplibre.android.geometry.LatLng recojo = oLat != null && oLng != null
+                ? new org.maplibre.android.geometry.LatLng(oLat, oLng) : null;
+        org.maplibre.android.geometry.LatLng destino = dLat != null && dLng != null
+                ? new org.maplibre.android.geometry.LatLng(dLat, dLng) : null;
+        // Orden de dibujo: primero la línea, luego los puntos
+        if (recojo != null && destino != null) {
+            hotelMap.setLine("ruta", androidx.core.content.ContextCompat.getColor(ctx, R.color.hg_gold), 4f, true,
+                    java.util.Arrays.asList(recojo, destino));
+        }
+        if (recojo != null) {
+            hotelMap.setPoint("recojo", androidx.core.content.ContextCompat.getColor(ctx, R.color.hg_gold_dark), 9f,
+                    recojo.getLatitude(), recojo.getLongitude());
+            puntos.add(recojo);
+        }
+        if (destino != null) {
+            hotelMap.setPoint("destino", androidx.core.content.ContextCompat.getColor(ctx, R.color.hg_ink), 9f,
+                    destino.getLatitude(), destino.getLongitude());
+            puntos.add(destino);
+        }
+        android.location.Location yo = ultimaUbicacion(ctx);
+        if (yo != null) {
+            hotelMap.setPoint("taxista", androidx.core.content.ContextCompat.getColor(ctx, R.color.hg_orange), 11f,
+                    yo.getLatitude(), yo.getLongitude());
+            puntos.add(new org.maplibre.android.geometry.LatLng(yo.getLatitude(), yo.getLongitude()));
+        }
+        if (!mapaAjustado) {
+            mapaAjustado = true;
+            if (puntos.size() >= 2) hotelMap.fit(puntos, 110, false);
+            else if (puntos.size() == 1) hotelMap.moveTo(puntos.get(0).getLatitude(), puntos.get(0).getLongitude(), 14);
+            else hotelMap.moveTo(-13.5167, -71.9785, 12); // sin coordenadas del viaje: Cusco
+        }
+    }
+
+    private static android.location.Location ultimaUbicacion(Context ctx) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        android.location.LocationManager lm = (android.location.LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return null;
+        android.location.Location mejor = null;
+        for (String proveedor : new String[]{android.location.LocationManager.GPS_PROVIDER,
+                android.location.LocationManager.NETWORK_PROVIDER}) {
+            try {
+                android.location.Location l = lm.getLastKnownLocation(proveedor);
+                if (l != null && (mejor == null || l.getTime() > mejor.getTime())) mejor = l;
+            } catch (SecurityException | IllegalArgumentException ignorada) {
+                // sin permiso o sin ese proveedor: se prueba el otro
+            }
+        }
+        return mejor;
     }
 
     private void goToHomeTab() {
