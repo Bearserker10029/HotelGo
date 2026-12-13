@@ -139,6 +139,7 @@
             android:visibility="gone">
 
             <TextView
+                android:id="@+id/tvNextStayLabel"
                 style="@style/HgFieldLabel"
                 android:layout_marginTop="0dp"
                 android:text="TU PRÓXIMA ESTADÍA" />

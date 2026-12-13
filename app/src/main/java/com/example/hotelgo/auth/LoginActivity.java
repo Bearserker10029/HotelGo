@@ -657,7 +657,7 @@ public class LoginActivity extends AppCompatActivity {
         String correo = p != null && p.correoElectronico != null ? p.correoElectronico : body.correo;
         String telefono = p != null && p.telefono != null ? p.telefono : "";
         UserProfile actual = ProfileRepository.get(this, ProfileRepository.ROLE_DRIVER);
-        ProfileRepository.save(this, ProfileRepository.ROLE_DRIVER, new UserProfile(
+        ProfileRepository.saveLocal(this, ProfileRepository.ROLE_DRIVER, new UserProfile(
                 nombres != null && !nombres.isEmpty() ? nombres : actual.getFirstName(),
                 apellidos != null && !apellidos.isEmpty() ? apellidos : actual.getLastName(),
                 correo != null && !correo.isEmpty() ? correo : actual.getEmail(),

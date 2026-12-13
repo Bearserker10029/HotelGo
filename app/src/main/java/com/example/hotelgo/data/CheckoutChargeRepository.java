@@ -47,6 +47,7 @@ public class CheckoutChargeRepository {
     /** Al cerrar sesión: el siguiente administrador no debe ver los cobros de otro hotel. */
     public static synchronized void reset() {
         checkouts.clear();
+        pendientes.clear();
         nextId = 100;
         persist();
         appContext = null;
@@ -114,6 +115,7 @@ public class CheckoutChargeRepository {
         for (PendingCheckout c : checkouts) {
             if (c.isFromApp() && c.getReservationCode().equals(dto.getCodigoReserva())) {
                 boolean cambio = copiarDatos(c, dto);
+                cambio |= restaurarCargos(c);
                 if (cambio) persist();
                 return cambio;
             }
@@ -123,6 +125,7 @@ public class CheckoutChargeRepository {
                 dto.getCalificacion(), dto.getObservaciones());
         nuevo.setCharged(dto.isCobrado());
         copiarDatos(nuevo, dto);
+        restaurarCargos(nuevo);
         checkouts.add(0, nuevo);
         persist();
         return true;
@@ -150,6 +153,7 @@ public class CheckoutChargeRepository {
         if (c == null) return;
         c.getExtraCharges().add(charge);
         persist();
+        subirCargos();
     }
 
     public static synchronized void removeExtraCharge(int checkoutId, ExtraCharge charge) {
@@ -157,6 +161,7 @@ public class CheckoutChargeRepository {
         if (c == null) return;
         c.getExtraCharges().remove(charge);
         persist();
+        subirCargos();
     }
 
     public static synchronized void markCharged(int checkoutId) {
@@ -165,7 +170,51 @@ public class CheckoutChargeRepository {
         c.setCharged(true);
         c.setChargedAt(System.currentTimeMillis());
         persist();
+        subirCargos();
         for (Runnable listener : listeners) listener.run();
+    }
+
+    /** Cargos preparados y aún sin cobrar, por código de reserva, tal como están en la nube. */
+    private static final java.util.Map<String, List<ExtraCharge>> pendientes = new java.util.HashMap<>();
+
+    private static void subirCargos() {
+        if (appContext == null) return; // init aún no se llamó (solo en pruebas)
+        pendientes.clear();
+        for (PendingCheckout c : checkouts) {
+            if (c.isFromApp() && !c.isCharged() && !c.getExtraCharges().isEmpty()) {
+                pendientes.put(c.getReservationCode(), new ArrayList<>(c.getExtraCharges()));
+            }
+        }
+        PrefsSync.save(PrefsSync.CHARGES, StorageHelper.toJson(pendientes));
+    }
+
+    static synchronized void sync(Object value) {
+        if (!(value instanceof String)) {
+            for (PendingCheckout c : checkouts) {
+                if (c.isFromApp() && !c.isCharged() && !c.getExtraCharges().isEmpty()) {
+                    subirCargos();
+                    return;
+                }
+            }
+            return;
+        }
+        java.util.Map<String, List<ExtraCharge>> remote = new com.google.gson.Gson().fromJson((String) value,
+                new com.google.gson.reflect.TypeToken<java.util.Map<String, List<ExtraCharge>>>() {}.getType());
+        pendientes.clear();
+        if (remote != null) pendientes.putAll(remote);
+        boolean cambio = false;
+        for (PendingCheckout c : checkouts) cambio |= restaurarCargos(c);
+        if (cambio) {
+            persist();
+            for (Runnable listener : listeners) listener.run();
+        }
+    }
+
+    private static boolean restaurarCargos(PendingCheckout c) {
+        List<ExtraCharge> cargos = c.isFromApp() ? pendientes.get(c.getReservationCode()) : null;
+        if (cargos == null || c.isCharged() || !c.getExtraCharges().isEmpty()) return false;
+        c.getExtraCharges().addAll(cargos);
+        return true;
     }
 
     /** Se copia la lista en el hilo que llama; solo la escritura del archivo va en segundo plano. */

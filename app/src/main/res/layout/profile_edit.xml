@@ -262,6 +262,57 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Contacto de emergencia (solo cliente, opcional) -->
+            <LinearLayout
+                android:id="@+id/layoutEmergency"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/HgFieldLabel"
+                    android:text="CONTACTO DE EMERGENCIA (OPCIONAL)" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="El hotel donde reserves podrá llamarlo si te pasa algo."
+                    android:textColor="@color/hg_gray"
+                    android:textSize="12sp" />
+
+                <LinearLayout style="@style/HgFieldBox">
+
+                    <ImageView
+                        style="@style/HgFieldIcon"
+                        android:contentDescription="Nombre del contacto"
+                        android:src="@drawable/ic_person" />
+
+                    <EditText
+                        android:id="@+id/etEmergencyName"
+                        style="@style/HgFieldInput"
+                        android:hint="Nombre y parentesco (ej. Ana, hermana)"
+                        android:inputType="textPersonName|textCapWords" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/HgFieldBox"
+                    android:layout_marginTop="8dp">
+
+                    <ImageView
+                        style="@style/HgFieldIcon"
+                        android:contentDescription="Teléfono del contacto"
+                        android:src="@drawable/ic_phone" />
+
+                    <EditText
+                        android:id="@+id/etEmergencyPhone"
+                        style="@style/HgFieldInput"
+                        android:hint="987 654 321"
+                        android:inputType="phone" />
+                </LinearLayout>
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/btnSaveProfile"
                 android:layout_width="match_parent"

@@ -36,6 +36,18 @@ public final class AddressRepository {
     public static synchronized void remove(String address) { addresses.remove(address); persist(); }
     private static void persist() {
         if (appContext != null) StorageHelper.guardarJsonInterno(appContext, archivo(), addresses);
+        PrefsSync.save(PrefsSync.ADDRESSES, new ArrayList<>(addresses));
+    }
+
+    static synchronized void sync(Context context, Object value) {
+        init(context);
+        if (!(value instanceof List)) {
+            if (!addresses.isEmpty()) persist();
+            return;
+        }
+        addresses.clear();
+        for (Object item : (List<?>) value) addresses.add(String.valueOf(item));
+        StorageHelper.guardarJsonInterno(appContext, archivo(), addresses);
     }
 
     /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */

@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Plantillas de mensajes del hotel para el chat. Vienen unas por defecto y el administrador puede agregar las
- * suyas (se guardan en el celular, SharedPreferences) y quitarlas con una pulsación larga.
+ * suyas (copia en el celular y en Firestore) y quitarlas con una pulsación larga.
  */
 public final class QuickRepliesRepository {
 
@@ -38,7 +38,9 @@ public final class QuickRepliesRepository {
     }
 
     public static List<String> getCustom(Context context) {
-        String raw = prefs(context).getString(KEY_CUSTOM, "");
+        // Antes había una sola lista por celular: se usa hasta que la cuenta guarde la suya
+        String raw = prefs(context).contains(KEY_CUSTOM) ? prefs(context).getString(KEY_CUSTOM, "")
+                : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CUSTOM, "");
         List<String> list = new ArrayList<>();
         if (raw == null || raw.isEmpty()) return list;
         for (String item : raw.split(SEP)) if (!item.trim().isEmpty()) list.add(item);
@@ -62,9 +64,23 @@ public final class QuickRepliesRepository {
 
     private static void save(Context context, List<String> custom) {
         prefs(context).edit().putString(KEY_CUSTOM, String.join(SEP, custom)).apply();
+        PrefsSync.save(PrefsSync.REPLIES, custom);
+    }
+
+    static void sync(Context context, Object value) {
+        if (!(value instanceof List)) {
+            List<String> local = getCustom(context);
+            if (!local.isEmpty()) save(context, local);
+            return;
+        }
+        List<String> custom = new ArrayList<>();
+        for (Object item : (List<?>) value) custom.add(String.valueOf(item));
+        prefs(context).edit().putString(KEY_CUSTOM, String.join(SEP, custom)).apply();
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        return context.getSharedPreferences(PREFS + "_" + (user != null ? user.getUid() : "anonimo"),
+                Context.MODE_PRIVATE);
     }
 }

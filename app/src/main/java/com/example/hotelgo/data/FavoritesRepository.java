@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Hoteles favoritos del cliente (SharedPreferences, Lab 5). Guarda los ids como Set<String>.
- * TODO(Lab6-Firebase): pasar a la base de datos del usuario.
+ * Hoteles favoritos del cliente. Copia local en SharedPreferences (ids como Set<String>) y en Firestore
+ * mediante {@link PrefsSync}.
  */
 public final class FavoritesRepository {
 
@@ -36,6 +36,7 @@ public final class FavoritesRepository {
         boolean added = ids.add(id);
         if (!added) ids.remove(id);
         prefs(context).edit().putStringSet(KEY_HOTEL_IDS, ids).apply();
+        upload(context);
         return added;
     }
 
@@ -55,7 +56,26 @@ public final class FavoritesRepository {
 
     public static void remove(Context context, int hotelId) {
         Set<String> ids = new HashSet<>(prefs(context).getStringSet(KEY_HOTEL_IDS, new HashSet<>()));
-        if (ids.remove(String.valueOf(hotelId))) prefs(context).edit().putStringSet(KEY_HOTEL_IDS, ids).apply();
+        if (ids.remove(String.valueOf(hotelId))) {
+            prefs(context).edit().putStringSet(KEY_HOTEL_IDS, ids).apply();
+            upload(context);
+        }
+    }
+
+    static void upload(Context context) {
+        PrefsSync.save(PrefsSync.FAVORITES, getIds(context));
+    }
+
+    /** Lo que hay en la nube pasa a ser lo del celular. */
+    static void sync(Context context, Object value) {
+        if (!(value instanceof List)) {
+            if (!getIds(context).isEmpty()) upload(context);
+            return;
+        }
+        List<?> remote = (List<?>) value;
+        Set<String> ids = new HashSet<>();
+        for (Object id : remote) if (id instanceof Number) ids.add(String.valueOf(((Number) id).intValue()));
+        prefs(context).edit().putStringSet(KEY_HOTEL_IDS, ids).apply();
     }
 
     /** El nombre de preferencia incluye el uid: antes era el mismo para cualquier cuenta de cliente. */

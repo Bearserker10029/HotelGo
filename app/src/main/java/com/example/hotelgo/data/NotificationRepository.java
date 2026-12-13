@@ -129,6 +129,45 @@ public class NotificationRepository {
         String archivo = archivo();
         String json = StorageHelper.toJson(dynamic);
         writer.execute(() -> StorageHelper.guardarTextoInterno(context, archivo, json));
+        // En la nube van las 50 más recientes, con su estado de lectura
+        PrefsSync.save(PrefsSync.NOTIFICATIONS,
+                StorageHelper.toJson(dynamic.subList(0, Math.min(50, dynamic.size()))));
+    }
+
+    /** Une lo de la nube con lo del celular: ninguna se pierde y leída en un lado es leída. */
+    static synchronized void sync(Context context, Object value) {
+        init(context);
+        if (!(value instanceof String)) {
+            for (AppNotification n : notifications) {
+                if (n.getId() >= FIRST_DYNAMIC_ID) {
+                    persist();
+                    break;
+                }
+            }
+            return;
+        }
+        AppNotification[] remote = new com.google.gson.Gson().fromJson((String) value, AppNotification[].class);
+        if (remote == null) return;
+        boolean changed = false;
+        for (AppNotification incoming : remote) {
+            AppNotification local = null;
+            for (AppNotification n : notifications) {
+                if (n.getId() == incoming.getId() && n.getCreatedAt() == incoming.getCreatedAt()) local = n;
+            }
+            if (local == null) {
+                incoming.setTime(timeLabel(incoming.getCreatedAt()));
+                notifications.add(incoming);
+                nextId.set(Math.max(nextId.get(), incoming.getId() + 1));
+                changed = true;
+            } else if (incoming.isRead() && !local.isRead()) {
+                local.setRead(true);
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        notifications.sort((a, b) -> Long.compare(b.getCreatedAt(), a.getCreatedAt()));
+        unreadCount.postValue(countUnread());
+        persist();
     }
 
     /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */

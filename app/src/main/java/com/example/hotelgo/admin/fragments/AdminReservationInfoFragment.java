@@ -211,6 +211,13 @@ public class AdminReservationInfoFragment extends Fragment {
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvInfo.setAdapter(new InfoRowAdapter(rows));
 
+        TextView emergency = view.findViewById(R.id.tvEmergencyContact);
+        String contact = b.getEmergencyPhone() == null ? "" : b.getEmergencyPhone().trim();
+        emergency.setVisibility(contact.isEmpty() ? View.GONE : View.VISIBLE);
+        emergency.setText("Emergencia: " + b.getEmergencyName() + " • " + contact + " (toca para llamar)");
+        emergency.setOnClickListener(v ->
+                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + contact))));
+
         bindTaxi(view);
     }
 

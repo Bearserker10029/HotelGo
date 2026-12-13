@@ -65,6 +65,40 @@ public final class PaymentRepository {
 
     private static void persist() {
         if (appContext != null) StorageHelper.guardarJsonInterno(appContext, archivo(), methods);
+        upload();
+    }
+
+    /** Sube las tarjetas (marca y últimos 4) a Firestore. Sin tarjetas no hay nada que subir. */
+    static synchronized void upload() {
+        if (methods.isEmpty()) return;
+        List<java.util.Map<String, Object>> data = new ArrayList<>();
+        for (PaymentMethod method : methods) {
+            java.util.Map<String, Object> card = new java.util.HashMap<>();
+            card.put("id", method.getId());
+            card.put("marca", method.getName());
+            card.put("ultimos", method.getLastDigits());
+            data.add(card);
+        }
+        PrefsSync.save(PrefsSync.CARDS, data);
+    }
+
+    /** Lo que hay en la nube pasa a ser lo del celular. */
+    static synchronized void sync(Context context, Object value) {
+        init(context);
+        if (!(value instanceof List)) {
+            upload();
+            return;
+        }
+        List<?> cards = (List<?>) value;
+        methods.clear();
+        for (Object item : cards) {
+            if (!(item instanceof java.util.Map)) continue;
+            java.util.Map<?, ?> card = (java.util.Map<?, ?>) item;
+            if (!(card.get("id") instanceof Number)) continue;
+            methods.add(new PaymentMethod(((Number) card.get("id")).intValue(), String.valueOf(card.get("marca")),
+                    String.valueOf(card.get("ultimos")), R.drawable.ic_credit_card));
+        }
+        StorageHelper.guardarJsonInterno(appContext, archivo(), methods);
     }
 
     /** Al cerrar sesión o cambiar de cuenta: nada de esta cuenta debe seguir en memoria para la siguiente. */

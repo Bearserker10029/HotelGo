@@ -77,6 +77,12 @@ public class ProfileEditFragment extends Fragment {
             binding.etPhone.setText(profile.getPhone());
             binding.etAddress.setText(profile.getAddress());
         }
+        boolean isClient = ProfileRepository.ROLE_CLIENT.equals(role);
+        binding.layoutEmergency.setVisibility(isClient ? View.VISIBLE : View.GONE);
+        if (isClient && savedInstanceState == null) {
+            binding.etEmergencyName.setText(ProfileRepository.emergencyName(requireContext()));
+            binding.etEmergencyPhone.setText(ProfileRepository.emergencyPhone(requireContext()));
+        }
         refreshAvatar();
 
         binding.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).navigateUp());
@@ -155,6 +161,28 @@ public class ProfileEditFragment extends Fragment {
         if (hasAddress && (error = ProfileValidator.address(address)) != null) {
             fail(binding.etAddress, error);
             return;
+        }
+
+        if (ProfileRepository.ROLE_CLIENT.equals(role)) {
+            String contactName = binding.etEmergencyName.getText().toString().trim();
+            String contactPhone = binding.etEmergencyPhone.getText().toString().trim();
+            // Opcional, pero si se llena uno hace falta el otro: un nombre sin número no sirve para llamar
+            if (!contactName.isEmpty() || !contactPhone.isEmpty()) {
+                if (contactName.isEmpty()) {
+                    fail(binding.etEmergencyName, "Ingresa el nombre del contacto");
+                    return;
+                }
+                if ((error = ProfileValidator.phone(contactPhone)) != null) {
+                    fail(binding.etEmergencyPhone, error);
+                    return;
+                }
+                if (contactPhone.replaceAll("\\D", "").equals(phone.replaceAll("\\D", ""))) {
+                    fail(binding.etEmergencyPhone, "Debe ser un número distinto al tuyo");
+                    return;
+                }
+            }
+            ProfileRepository.setEmergencyContact(requireContext(), contactName, contactPhone);
+            com.example.hotelgo.firestore.ReservaFirestore.actualizarContacto(contactName, contactPhone);
         }
 
         ProfileRepository.save(requireContext(), role,

@@ -77,6 +77,8 @@ public final class ReservaFirestore {
             UserProfile perfil = ProfileRepository.get(context, ProfileRepository.ROLE_CLIENT);
             dto.setHuesped(perfil.getFullName());
             dto.setTelefono(perfil.getPhone());
+            dto.setEmergenciaNombre(ProfileRepository.emergencyName(context));
+            dto.setEmergenciaTelefono(ProfileRepository.emergencyPhone(context));
         }
         return dto;
     }
@@ -200,11 +202,27 @@ public final class ReservaFirestore {
                 .set(toDto(context, reservation), com.google.firebase.firestore.SetOptions.mergeFields(
                         "codigo", "hotelId", "hotel", "habitacionId", "huespedes", "estado", "checkIn", "checkOut",
                         "noches", "actualizadoEn", "clienteUid", "habitacion", "huesped", "telefono", "total",
-                        "servicios"))
+                        "servicios", "emergenciaNombre", "emergenciaTelefono"))
                 .addOnSuccessListener(unused ->
                         Log.d(TAG, "Reserva " + reservation.getCode() + " guardada en Firestore"))
                 .addOnFailureListener(e ->
                         Log.e(TAG, "No se pudo guardar la reserva " + reservation.getCode(), e));
+    }
+
+    /** El contacto recién guardado también llega a las reservas propias que siguen activas. */
+    public static void actualizarContacto(String nombre, String telefono) {
+        String uid = uidActual();
+        if (uid == null) return;
+        FirebaseFirestore.getInstance().collection(COLECCION).whereEqualTo("clienteUid", uid).get()
+                .addOnSuccessListener(reservas -> {
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : reservas) {
+                        String estado = doc.getString("estado");
+                        if ("Cancelled".equals(estado) || "Completed".equals(estado)) continue;
+                        doc.getReference().update("emergenciaNombre", nombre, "emergenciaTelefono", telefono)
+                                .addOnFailureListener(e -> Log.w(TAG, "No se actualizó el contacto", e));
+                    }
+                })
+                .addOnFailureListener(e -> Log.w(TAG, "No se leyeron las reservas para el contacto", e));
     }
 
     /** El hotel registró el check-in del huésped (escaneó su QR o lo confirmó a mano). */

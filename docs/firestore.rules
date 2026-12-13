@@ -72,7 +72,11 @@ service cloud.firestore {
                 && request.auth.token.email_verified == true
                 && request.auth.token.email in correosSuperadmin()));
       allow update: if
-        (esSuperadmin()
+        // La propia persona puede cambiar el nombre que muestra su cuenta
+        (sesion() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre'])
+          && request.resource.data.nombre is string)
+        || (esSuperadmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo']))
         || (sesion() && request.auth.uid == uid && request.auth.token.email_verified == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'usuarioId'])
@@ -231,7 +235,7 @@ service cloud.firestore {
       allow create, delete: if esSuperadmin();
       allow update: if esSuperadmin()
         || (sesion() && resource.data.correo == request.auth.token.email
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claveTemporal']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claveTemporal', 'nombre']))
         // Migración: un admin de antes de hotelAsignadoId (el campo falta o es 0) puede COMPLETAR su propio id,
         // pero solo con el hotel cuyo nombre es el que el superadmin le asignó (hotelAsignado). Así no se puede
         // auto-asignar el hotel de otro, y los servicios, habitaciones y fotos de su hotel dejan de rechazarse
@@ -254,6 +258,16 @@ service cloud.firestore {
     // Viajes de taxi: la app nunca lee ni escribe esta colección (la información del taxista viaja solo por
     // la API REST existente, nunca por Firestore directo), así que queda cerrada por completo. Si en el
     // futuro se usa, hay que definirle primero un dueño (uid o reservationCode) y una regla propia.
+    // Datos personales de cada cuenta (perfil, favoritos, tarjetas simuladas, direcciones, respuestas rápidas,
+    // notificaciones y cargos sin cobrar): cada quien ve y edita solo lo suyo.
+    match /preferencias/{uid} {
+      allow read: if sesion() && request.auth.uid == uid;
+      allow create, update: if sesion() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['perfiles', 'favoritos', 'tarjetas', 'direcciones',
+             'respuestas', 'notificaciones', 'cargosPendientes']);
+      allow delete: if false;
+    }
+
     match /viajes/{id} { allow read, write: if false; }
 
     // Logs: cualquier rol registra sus propias acciones (el campo "uid" debe ser el de quien escribe: nadie

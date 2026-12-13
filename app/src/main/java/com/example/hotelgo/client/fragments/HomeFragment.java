@@ -132,6 +132,9 @@ public class HomeFragment extends Fragment {
         Hotel hotel = HotelRepository.findById(reserva.getHotelId());
         ((TextView) view.findViewById(R.id.tvNextStayHotel)).setText(hotel != null ? hotel.getName() : "Tu reserva");
         ((TextView) view.findViewById(R.id.tvNextStayInfo)).setText(reserva.getDateRange() + " • " + reserva.getGuests());
+        // Con el check-in ya hecho no es la "próxima": el huésped está en ella
+        ((TextView) view.findViewById(R.id.tvNextStayLabel))
+                .setText(reserva.isCheckedIn() ? "TU ESTADÍA ACTUAL" : "TU PRÓXIMA ESTADÍA");
         TextView estado = view.findViewById(R.id.tvNextStayStatus);
         estado.setText(reserva.getStatusLabel() + " • " + reserva.getCode());
         estado.setTextColor(ContextCompat.getColor(requireContext(),

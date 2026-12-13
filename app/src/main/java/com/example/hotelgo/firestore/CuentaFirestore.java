@@ -96,6 +96,24 @@ public final class CuentaFirestore {
     }
 
     /** El superadmin activa o suspende una cuenta: update() solo del campo "activo". */
+    /**
+     * El nombre que la persona puso en su perfil pasa a su cuenta (y, si es admin de hotel, a su ficha en
+     * "usuarios"): es lo que muestra el superadmin en la lista de usuarios.
+     */
+    public static void cambiarNombre(String uid, String nombre) {
+        com.google.firebase.firestore.DocumentReference cuenta =
+                FirebaseFirestore.getInstance().collection(COLECCION).document(uid);
+        cuenta.update("nombre", nombre)
+                .addOnFailureListener(e -> android.util.Log.w("CuentaFirestore", "No se guardó el nombre", e));
+        cuenta.get().addOnSuccessListener(doc -> {
+            Long usuarioId = doc.getLong("usuarioId");
+            if (!"admin".equals(doc.getString("rol")) || usuarioId == null) return;
+            FirebaseFirestore.getInstance().collection("usuarios").document(String.valueOf(usuarioId))
+                    .update("nombre", nombre)
+                    .addOnFailureListener(e -> android.util.Log.w("CuentaFirestore", "No se guardó el nombre", e));
+        });
+    }
+
     public static void cambiarActivo(String uid, boolean activo, Runnable onListo, OnError onError) {
         FirebaseFirestore.getInstance().collection(COLECCION).document(uid)
                 .update("activo", activo)

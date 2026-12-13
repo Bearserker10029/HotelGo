@@ -16,6 +16,14 @@ public class Booking {
     private String codigo;
     private String huespedes;
     private String telefono;
+    private String emergencyName;
+    private String emergencyPhone;
+    public String getEmergencyName() { return emergencyName; }
+    public String getEmergencyPhone() { return emergencyPhone; }
+    public void setEmergencyContact(String name, String phone) {
+        this.emergencyName = name;
+        this.emergencyPhone = phone;
+    }
     private double total;
 
     /** Constructor legacy: solo guarda fechas de display; el filtro por rango queda deshabilitado. */

@@ -26,6 +26,8 @@ public class ReservaDto {
     private String habitacion;
     private String huesped;
     private String telefono;
+    private String emergenciaNombre;
+    private String emergenciaTelefono;
     private double total;
     private java.util.List<String> servicios = new java.util.ArrayList<>();
 
@@ -57,6 +59,10 @@ public class ReservaDto {
     public String getHuesped() { return huesped; }
     public void setHuesped(String huesped) { this.huesped = huesped; }
 
+    public String getEmergenciaNombre() { return emergenciaNombre; }
+    public void setEmergenciaNombre(String value) { this.emergenciaNombre = value; }
+    public String getEmergenciaTelefono() { return emergenciaTelefono; }
+    public void setEmergenciaTelefono(String value) { this.emergenciaTelefono = value; }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
 

@@ -22,6 +22,7 @@ public class ApplicationThreads extends Application {
         // App Check protege las llamadas a Gemini; el proveedor depende del tipo de build
         if (!com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
             com.example.hotelgo.ai.AppCheckInstaller.install();
+            com.example.hotelgo.data.PrefsSync.install(this);
         }
     }
 

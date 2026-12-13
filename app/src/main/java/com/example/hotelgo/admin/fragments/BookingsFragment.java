@@ -79,7 +79,14 @@ public class BookingsFragment extends Fragment {
 
                     @Override
                     public void onCallClick(Booking booking) {
-                        Toast.makeText(requireContext(), "Llamando a " + booking.getHuesped() + "…", Toast.LENGTH_SHORT).show();
+                        String telefono = booking.getTelefono() == null ? "" : booking.getTelefono().trim();
+                        if (telefono.isEmpty()) {
+                            Toast.makeText(requireContext(), "Este huésped no registró un teléfono",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        startActivity(new android.content.Intent(android.content.Intent.ACTION_DIAL,
+                                android.net.Uri.parse("tel:" + telefono)));
                     }
                 });
         rvBookings.setAdapter(adapter);
