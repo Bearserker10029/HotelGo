@@ -22,6 +22,9 @@ public final class ExtraServiceRepository {
     private static List<ExtraService> convert(List<HotelService> services) {
         List<ExtraService> result = new ArrayList<>();
         for (HotelService service : services) {
+            if (!service.isAvailable()) continue;
+            // Los traslados se piden desde sus propias tarjetas: no son servicios adicionales sueltos
+            if (service.isTransfer()) continue;
             String price = service.isPaid() ? String.format(Locale.US, "S/ %.2f", service.getPrice()) : "Gratis";
             result.add(new ExtraService(service.getId(), service.getName(), price, service.getIconRes()));
         }

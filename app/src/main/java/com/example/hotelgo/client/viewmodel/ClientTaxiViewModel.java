@@ -143,8 +143,11 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         newService.setGuestName(ProfileRepository.fullName(getApplication(), ProfileRepository.ROLE_CLIENT));
         com.example.hotelgo.model.Reservation reserva = reservationCode == null ? null
                 : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
-        double costo = reserva == null ? 0
-                : com.example.hotelgo.data.Traslado.costo(hotel, reserva.getTotal(), pickup);
+        com.example.hotelgo.model.HotelService transfer =
+                com.example.hotelgo.data.HotelServiceRepository.transferForHotel(hotel.getId(), pickup);
+        double costo = reserva == null ? com.example.hotelgo.data.Traslado.NO_DISPONIBLE
+                : com.example.hotelgo.data.Traslado.costo(transfer, reserva.getTotal(),
+                        hotel.getTaxiMinAmount());
         if (costo < 0) {
             message.setValue("Este hotel no ofrece ese traslado");
             return;

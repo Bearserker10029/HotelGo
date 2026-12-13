@@ -201,10 +201,10 @@ public final class AdminHotelRepository {
         return R.drawable.ic_gift;
     }
 
-    /** Servicios del hotel de este admin (de Firestore). Sin hotel conocido, los que había en el celular. */
+    /** Servicios del hotel de este admin (incluye deshabilitados). Sin hotel conocido, los del celular. */
     public static synchronized List<HotelService> getServices() {
         int hotelId = getHotelId();
-        if (hotelId != 0) return HotelServiceRepository.getForHotel(hotelId);
+        if (hotelId != 0) return HotelServiceRepository.getAllForHotel(hotelId);
         return new ArrayList<>(services);
     }
     public static synchronized HotelService findService(int id) {
@@ -225,6 +225,14 @@ public final class AdminHotelRepository {
         if (hotelId != 0) HotelServiceRepository.guardar(hotelId, service);
     }
 
+    /** Elimina el servicio de Firestore; lo ya pedido en reservas se conserva. */
+    public static synchronized void deleteService(HotelService service) {
+        if (service == null) return;
+        int hotelId = getHotelId();
+        if (hotelId != 0) HotelServiceRepository.eliminar(hotelId, service.getId());
+        services.removeIf(s -> s.getId() == service.getId());
+    }
+
     /**
      * Una sola vez por hotel: los servicios que el admin había creado antes de que existiera la sincronización
      * (solo estaban en su celular) se suben a Firestore para que los clientes puedan verlos.
@@ -235,7 +243,7 @@ public final class AdminHotelRepository {
         android.content.SharedPreferences prefs = prefsContext.getSharedPreferences(PREFS_LOCATION, Context.MODE_PRIVATE);
         String clave = "servicios_migrados_" + hotelId;
         if (prefs.getBoolean(clave, false)) return;
-        if (!HotelServiceRepository.getForHotel(hotelId).isEmpty()) {
+        if (!HotelServiceRepository.getAllForHotel(hotelId).isEmpty()) {
             prefs.edit().putBoolean(clave, true).apply(); // ya hay servicios en Firestore: no se pisan
             return;
         }

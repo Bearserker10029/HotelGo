@@ -74,6 +74,36 @@
                 android:textColor="@color/hg_ink" />
 
             <TextView
+                style="@style/HgFieldLabel"
+                android:layout_marginTop="18dp"
+                android:labelFor="@+id/etTransferMinimum"
+                android:text="MONTO MÍNIMO PARA TRASLADO GRATIS (S/)" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Cuando el total de la reserva llegue a este monto, el traslado es gratis. Si lo dejas vacío, el traslado siempre se cobra."
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                style="@style/HgFieldBox"
+                android:layout_marginTop="8dp">
+
+                <ImageView
+                    style="@style/HgFieldIcon"
+                    android:contentDescription="Monto mínimo de traslado"
+                    android:src="@drawable/ic_taxi" />
+
+                <EditText
+                    android:id="@+id/etTransferMinimum"
+                    style="@style/HgFieldInput"
+                    android:hint="Ej. 500.00"
+                    android:inputType="numberDecimal" />
+            </LinearLayout>
+
+            <TextView
                 android:id="@+id/btnSavePolicies"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"

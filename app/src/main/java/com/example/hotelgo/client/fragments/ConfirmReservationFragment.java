@@ -108,7 +108,11 @@ public class ConfirmReservationFragment extends Fragment {
 
         RecyclerView rvLines = view.findViewById(R.id.rvPriceLines);
         rvLines.setLayoutManager(new LinearLayoutManager(requireContext()));
-        List<HotelService> services = com.example.hotelgo.data.HotelServiceRepository.getForHotel(hotelId);
+        List<HotelService> services = new ArrayList<>();
+        for (HotelService service : com.example.hotelgo.data.HotelServiceRepository.getForHotel(hotelId)) {
+            // Los traslados se piden desde la reserva, no se eligen como servicio adicional al reservar
+            if (!service.isTransfer()) services.add(service);
+        }
         List<HotelService> selected = new ArrayList<>();
         LinearLayout serviceContainer = view.findViewById(R.id.llAdditionalServices);
         serviceContainer.removeAllViews();

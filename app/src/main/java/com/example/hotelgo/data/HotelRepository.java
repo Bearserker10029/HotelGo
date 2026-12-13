@@ -180,12 +180,7 @@ public final class HotelRepository {
                         "admiteNinos", h.isChildrenAllowed(),
                         "aptoDiscapacidad", h.isAccessible(),
                         "taxiMontoMinimo", h.getTaxiMinAmount());
-        // Aparte: si las reglas publicadas aún no permiten estos campos, el resto de políticas igual se guarda
-        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
-                .update("trasladoIda", h.isTaxiIda(), "trasladoVuelta", h.isTaxiVuelta(),
-                        "trasladoPrecio", h.getTaxiPrice())
-                .addOnFailureListener(e -> android.util.Log.w("HotelRepository",
-                        "No se guardaron los traslados del hotel " + h.getId(), e));
+        // El precio de cada traslado vive ahora en su servicio (colección "servicios").
         if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, getSearchResults());
     }
 }

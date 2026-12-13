@@ -17,6 +17,8 @@ public class ServicioDto {
     /** URIs de las imágenes que eligió el admin en su celular (no se pueden abrir desde otros celulares). */
     private List<String> imagenes = new ArrayList<>();
     private long actualizadoEn;
+    /** true = disponible; false = deshabilitado por el hotel (los documentos sin el campo cuentan como disponibles). */
+    private boolean disponible = true;
 
     public ServicioDto() {
     }
@@ -47,4 +49,8 @@ public class ServicioDto {
 
     public long getActualizadoEn() { return actualizadoEn; }
     public void setActualizadoEn(long actualizadoEn) { this.actualizadoEn = actualizadoEn; }
+
+    /** Un documento sin el campo nuevo cuenta como disponible. */
+    public boolean isDisponible() { return disponible; }
+    public void setDisponible(boolean disponible) { this.disponible = disponible; }
 }

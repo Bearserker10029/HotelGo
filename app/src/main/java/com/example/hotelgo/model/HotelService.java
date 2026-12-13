@@ -5,6 +5,12 @@ import java.util.List;
 
 /** Servicio que ofrece el hotel (wifi, desayuno, spa…), gratuito o con costo. */
 public class HotelService {
+
+    /** Traslado aeropuerto → hotel. */
+    public static final String TIPO_LLEGADA = "LLEGADA";
+    /** Traslado hotel → aeropuerto. */
+    public static final String TIPO_SALIDA = "SALIDA";
+
     private final int id;
     private String name;
     private String description;
@@ -12,6 +18,8 @@ public class HotelService {
     /** Clave del ícono que eligió el admin (ver ServiceIcon); null en servicios antiguos. */
     private String iconKey;
     private boolean paid;
+    /** null o true = disponible para el cliente; false = el admin lo deshabilitó. */
+    private Boolean disponible;
     // transient: Gson no lo guarda en el caché; los ids de R.drawable cambian entre compilaciones
     private transient int iconRes;
     private final List<String> imageUris = new ArrayList<>();
@@ -54,6 +62,19 @@ public class HotelService {
     public void setPrice(double price) { this.price = price; }
     public boolean isPaid() { return paid; }
     public void setPaid(boolean paid) { this.paid = paid; }
+    /** El ícono decide el traslado: "Traslado" trae al hotel y "Aeropuerto" lleva al aeropuerto. */
+    public static String tipoDeIcono(String iconKey) {
+        if ("taxi".equals(iconKey)) return TIPO_LLEGADA;
+        return "plane".equals(iconKey) ? TIPO_SALIDA : null;
+    }
+    /** {@link #TIPO_LLEGADA}/{@link #TIPO_SALIDA}, o null si es un servicio normal. */
+    public String getTipo() {
+        return tipoDeIcono(iconKey != null && !iconKey.isEmpty() ? iconKey : ServiceIcon.suggestKey(name));
+    }
+    public boolean isTransfer() { return getTipo() != null; }
+    /** Un servicio sin el campo nuevo cuenta como disponible. */
+    public boolean isAvailable() { return !Boolean.FALSE.equals(disponible); }
+    public void setAvailable(boolean available) { this.disponible = available; }
     public String getIconKey() { return iconKey; }
     public void setIconKey(String iconKey) {
         this.iconKey = iconKey;

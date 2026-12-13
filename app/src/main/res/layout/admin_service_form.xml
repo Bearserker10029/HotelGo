@@ -135,11 +135,63 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Disponible para los clientes -->
+            <LinearLayout
+                android:id="@+id/rowAvailable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Disponible"
+                        android:textColor="@color/hg_ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Si lo desactivas, el cliente no lo verá ni podrá pedirlo"
+                        android:textColor="@color/hg_gray"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchAvailable"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    app:thumbTint="@color/hg_switch_thumb"
+                    app:trackTint="@color/hg_switch_track"
+                    app:useMaterialThemeColors="false" />
+            </LinearLayout>
+
             <!-- Ícono del servicio: lo elige el admin -->
             <TextView
                 style="@style/HgFieldLabel"
                 android:layout_marginTop="22dp"
                 android:text="ÍCONO DEL SERVICIO" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Para ofrecer taxi: «Traslado» lleva del aeropuerto al hotel y «Aeropuerto», del hotel al aeropuerto."
+                android:textColor="@color/hg_gray"
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -167,6 +219,19 @@
                 android:textColor="@color/hg_ink"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnDeleteService"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_white"
+                android:gravity="center"
+                android:text="Eliminar servicio"
+                android:textColor="@color/hg_red"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

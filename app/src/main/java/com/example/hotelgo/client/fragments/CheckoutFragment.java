@@ -28,9 +28,10 @@ import com.example.hotelgo.data.ProfileRepository;
 import com.example.hotelgo.data.HotelRepository;
 import com.example.hotelgo.data.PaymentRepository;
 import com.example.hotelgo.data.ReservationRepository;
+import com.example.hotelgo.data.HotelServiceRepository;
 import com.example.hotelgo.data.RoomRepository;
-import com.example.hotelgo.data.TaxiRepository;
 import com.example.hotelgo.model.Hotel;
+import com.example.hotelgo.model.HotelService;
 import com.example.hotelgo.model.PaymentMethod;
 import com.example.hotelgo.model.PendingCheckout;
 import com.example.hotelgo.model.PriceLine;
@@ -265,20 +266,30 @@ public class CheckoutFragment extends Fragment {
     }
 
     private void bindTaxiBenefit(View view, SwitchMaterial switchTaxi, Hotel hotel, double total) {
-        double minAmount = TaxiRepository.getMinAmount(hotel.getId());
+        View card = view.findViewById(R.id.cardTaxiBenefit);
+        HotelService transfer = HotelServiceRepository.transferForHotel(hotel.getId(), false);
+        // Si el hotel no creó el traslado (o lo deshabilitó), no se muestra la tarjeta
+        if (transfer == null) {
+            card.setVisibility(View.GONE);
+            switchTaxi.setChecked(false);
+            switchTaxi.setEnabled(false);
+            return;
+        }
+        card.setVisibility(View.VISIBLE);
+        double minAmount = hotel.getTaxiMinAmount();
         TextView subtitle = view.findViewById(R.id.tvTaxiBenefitSubtitle);
+        double fee = com.example.hotelgo.data.Traslado.costo(transfer, total, minAmount);
 
-        double fee = com.example.hotelgo.data.Traslado.costo(hotel, total, false);
         if (fee > 0) {
             ((TextView) view.findViewById(R.id.tvTaxiBenefitTitle)).setText("Traslado al aeropuerto • " + money(fee));
         }
         if (fee == 0) {
-            subtitle.setText("Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional.");
+            subtitle.setText(minAmount > 0
+                    ? "Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional."
+                    : "Tu reserva ya tiene el traslado gratis. Es opcional.");
             view.findViewById(R.id.cardTaxiBenefit).setOnClickListener(v -> switchTaxi.toggle());
         } else {
-            subtitle.setText(fee > 0 ? "Pídelo en los servicios de tu reserva, antes del checkout"
-                    : hotel.isTaxiVuelta() ? "Disponible en reservas desde " + money(minAmount)
-                    : "Este hotel no ofrece traslado al aeropuerto");
+            subtitle.setText("Pídelo en los servicios de tu reserva, antes del checkout");
             switchTaxi.setEnabled(false);
             switchTaxi.setChecked(false);
             view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);

@@ -46,7 +46,14 @@ public class HotelServiceAdapter extends RecyclerView.Adapter<HotelServiceAdapte
 
         holder.images.setVisibility(View.GONE); // ya no se usan imágenes: el admin elige un ícono
 
-        if (service.isPaid()) {
+        if (!service.isAvailable()) {
+            // Sigue en la lista del administrador, pero el cliente ya no lo ve ni puede pedirlo
+            holder.price.setText("Deshabilitado");
+            holder.price.setBackgroundResource(R.drawable.bg_badge_red);
+            holder.price.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.hg_red));
+        } else if (service.getBadge() != null) {
+            holder.price.setText(service.getBadge());
+        } else if (service.isPaid()) {
             holder.price.setText(String.format(Locale.US, "S/ %,.2f", service.getPrice()));
             holder.price.setBackgroundResource(R.drawable.bg_badge_gold);
             holder.price.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.hg_gold_dark));
@@ -55,8 +62,6 @@ public class HotelServiceAdapter extends RecyclerView.Adapter<HotelServiceAdapte
             holder.price.setBackgroundResource(R.drawable.bg_badge_green);
             holder.price.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.hg_green));
         }
-
-        if (service.getBadge() != null) holder.price.setText(service.getBadge());
 
         holder.itemView.setOnClickListener(v -> listener.onServiceClick(service));
     }

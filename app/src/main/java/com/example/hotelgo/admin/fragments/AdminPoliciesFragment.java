@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,18 +39,45 @@ public class AdminPoliciesFragment extends Fragment {
         SwitchMaterial pets = view.findViewById(R.id.switchPets);
         SwitchMaterial children = view.findViewById(R.id.switchChildren);
         SwitchMaterial accessible = view.findViewById(R.id.switchAccessible);
+        EditText transferMinimum = view.findViewById(R.id.etTransferMinimum);
         pets.setChecked(hotel.isPetsAllowed());
         children.setChecked(hotel.isChildrenAllowed());
         accessible.setChecked(hotel.isAccessible());
+        if (hotel.getTaxiMinAmount() > 0) {
+            transferMinimum.setText(String.format(java.util.Locale.US, "%.2f", hotel.getTaxiMinAmount()));
+        }
         ((TextView) view.findViewById(R.id.tvPoliciesHotel)).setText(hotel.getName());
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         view.findViewById(R.id.btnSavePolicies).setOnClickListener(v -> {
+            Double minimo = amount(transferMinimum);
+            if (minimo == null) return;
             hotel.setPetsAllowed(pets.isChecked());
             hotel.setChildrenAllowed(children.isChecked());
             hotel.setAccessible(accessible.isChecked());
+            // Vacío o 0 = el traslado siempre se cobra; con monto, es gratis al alcanzarlo
+            hotel.setTaxiMinAmount(minimo);
             HotelRepository.savePolicies(hotel);
             Toast.makeText(requireContext(), "Políticas guardadas", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(v).navigateUp();
         });
+    }
+
+    /** Monto escrito (vacío = 0), o null si no es válido. */
+    private static Double amount(EditText field) {
+        String text = field.getText().toString().trim().replace(',', '.');
+        if (text.isEmpty()) return 0.0;
+        try {
+            double value = Double.parseDouble(text);
+            if (value >= 0 && value <= 100000) {
+                if (text.contains(".") && text.length() - text.indexOf('.') - 1 > 2) {
+                    field.setError("Máximo 2 decimales");
+                    return null;
+                }
+                return value;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        field.setError("Ingresa un monto válido");
+        return null;
     }
 }

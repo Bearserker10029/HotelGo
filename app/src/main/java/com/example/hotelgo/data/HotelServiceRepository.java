@@ -55,6 +55,7 @@ public final class HotelServiceRepository {
                         dto.getPrecio(), dto.isPagado(),
                         com.example.hotelgo.model.ServiceIcon.drawableFor(dto.getIcono(), dto.getNombre()), 0);
                 servicio.setIconKey(dto.getIcono());
+                servicio.setAvailable(dto.isDisponible());
                 if (dto.getImagenes() != null) servicio.getImageUris().addAll(dto.getImagenes());
                 List<HotelService> lista = nuevo.get(dto.getHotelId());
                 if (lista == null) {
@@ -85,20 +86,43 @@ public final class HotelServiceRepository {
     public static void addListener(Runnable listener) { listeners.add(listener); }
     public static void removeListener(Runnable listener) { listeners.remove(listener); }
 
-    /** Servicios de ese hotel, ordenados por id. */
+    /** Servicios visibles para el cliente: los habilitados, ordenados por id. */
     public static synchronized List<HotelService> getForHotel(int hotelId) {
+        return filtered(hotelId, true);
+    }
+
+    /** Todos los servicios del hotel, incluidos los deshabilitados (pantallas del administrador). */
+    public static synchronized List<HotelService> getAllForHotel(int hotelId) {
+        return filtered(hotelId, false);
+    }
+
+    private static List<HotelService> filtered(int hotelId, boolean onlyAvailable) {
         List<HotelService> lista = porHotel.get(hotelId);
-        List<HotelService> copia = lista == null ? new ArrayList<>() : new ArrayList<>(lista);
-        // El traslado tiene sus propias tarjetas: un servicio suelto cobraría sin pedir ningún taxi
-        copia.removeIf(s -> isTransferName(s.getName()));
+        List<HotelService> copia = new ArrayList<>();
+        if (lista != null) {
+            for (HotelService servicio : lista) {
+                if (onlyAvailable && !servicio.isAvailable()) continue;
+                copia.add(servicio);
+            }
+        }
         copia.sort(Comparator.comparingInt(HotelService::getId));
         return copia;
     }
 
-    /** Nombres reservados para los dos traslados, que no son servicios sueltos. */
-    public static boolean isTransferName(String name) {
-        return name != null
-                && name.toLowerCase(java.util.Locale.ROOT).matches(".*(taxi|traslado|transfer|aeropuerto).*");
+    /**
+     * Servicio de traslado habilitado de ese trayecto, o null si el hotel no lo creó (o lo deshabilitó).
+     * Solo puede existir uno por tipo; si hubiera datos antiguos duplicados se usa el de menor id.
+     */
+    public static synchronized HotelService transferForHotel(int hotelId, boolean llegada) {
+        String tipo = llegada ? HotelService.TIPO_LLEGADA : HotelService.TIPO_SALIDA;
+        List<HotelService> lista = porHotel.get(hotelId);
+        if (lista == null) return null;
+        HotelService encontrado = null;
+        for (HotelService servicio : lista) {
+            if (!servicio.isAvailable() || !tipo.equals(servicio.getTipo())) continue;
+            if (encontrado == null || servicio.getId() < encontrado.getId()) encontrado = servicio;
+        }
+        return encontrado;
     }
 
     /** Siguiente id libre dentro del hotel. */
@@ -120,6 +144,7 @@ public final class HotelServiceRepository {
         dto.setPagado(servicio.isPaid());
         dto.setIcono(servicio.getIconKey());
         dto.setImagenes(new ArrayList<>(servicio.getImageUris()));
+        dto.setDisponible(servicio.isAvailable());
         dto.setActualizadoEn(System.currentTimeMillis());
         FirebaseFirestore.getInstance().collection(COLECCION)
                 .document(hotelId + "_" + servicio.getId())
@@ -127,6 +152,17 @@ public final class HotelServiceRepository {
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "No se pudo guardar el servicio " + servicio.getName(), e);
                     aviso("No se pudo guardar el servicio \"" + servicio.getName() + "\": " + motivo(e));
+                });
+    }
+
+    /** Borra el servicio de Firestore. Las reservas que ya lo pidieron conservan su línea de cobro. */
+    public static void eliminar(int hotelId, int servicioId) {
+        FirebaseFirestore.getInstance().collection(COLECCION)
+                .document(hotelId + "_" + servicioId)
+                .delete()
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "No se pudo eliminar el servicio " + servicioId, e);
+                    aviso("No se pudo eliminar el servicio: " + motivo(e));
                 });
     }
 

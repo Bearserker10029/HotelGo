@@ -24,7 +24,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.Locale;
 
-/** Alta o edición de un servicio: nombre, descripción, precio (o gratuito) e ícono a elegir. */
+/** Alta o edición de un servicio: nombre, descripción, precio e ícono. */
 public class AdminServiceFormFragment extends Fragment {
 
     public static final String ARG_SERVICE_ID = "serviceId";
@@ -42,13 +42,25 @@ public class AdminServiceFormFragment extends Fragment {
         if (name.length() < NAME_MIN) return "Mínimo " + NAME_MIN + " caracteres";
         if (name.length() > NAME_MAX) return "Máximo " + NAME_MAX + " caracteres";
         if (!name.matches(".*\\p{L}.*")) return "El nombre debe tener letras";
-        if (com.example.hotelgo.data.HotelServiceRepository.isTransferName(name)) {
-            return "El traslado ya está en Servicios: tócalo para configurarlo";
-        }
         for (HotelService otro : AdminHotelRepository.getServices()) {
             boolean mismo = editing != null && otro.getId() == editing.getId();
             if (!mismo && otro.getName() != null && otro.getName().trim().equalsIgnoreCase(name)) {
                 return "Ya tienes un servicio con ese nombre";
+            }
+        }
+        return null;
+    }
+
+    /** Solo puede existir un traslado de cada tipo por hotel, incluso si está deshabilitado. */
+    @Nullable
+    private static String validarTipo(@Nullable String tipo, @Nullable HotelService editing) {
+        if (tipo == null) return null;
+        for (HotelService otro : AdminHotelRepository.getServices()) {
+            if (editing != null && otro.getId() == editing.getId()) continue;
+            if (tipo.equals(otro.getTipo())) {
+                return HotelService.TIPO_LLEGADA.equals(tipo)
+                        ? "Ya tienes un servicio con el ícono Traslado: edítalo en la lista"
+                        : "Ya tienes un servicio con el ícono Aeropuerto: edítalo en la lista";
             }
         }
         return null;
@@ -96,6 +108,8 @@ public class AdminServiceFormFragment extends Fragment {
         SwitchMaterial switchPaid = view.findViewById(R.id.switchPaid);
         View layoutPrice = view.findViewById(R.id.layoutPrice);
         TextView tvPaidHint = view.findViewById(R.id.tvPaidHint);
+        SwitchMaterial switchAvailable = view.findViewById(R.id.switchAvailable);
+        TextView btnDelete = view.findViewById(R.id.btnDeleteService);
 
         switchPaid.setOnCheckedChangeListener((button, paid) -> {
             layoutPrice.setVisibility(paid ? View.VISIBLE : View.GONE);
@@ -116,6 +130,7 @@ public class AdminServiceFormFragment extends Fragment {
         }
         switchPaid.setChecked(editing == null || editing.isPaid());
         layoutPrice.setVisibility(switchPaid.isChecked() ? View.VISIBLE : View.GONE);
+        switchAvailable.setChecked(editing == null || editing.isAvailable());
 
         RecyclerView rvIcons = view.findViewById(R.id.rvServiceIcons);
         rvIcons.setLayoutManager(new GridLayoutManager(requireContext(), 4));
@@ -134,6 +149,26 @@ public class AdminServiceFormFragment extends Fragment {
             }
         });
 
+        if (editing == null) {
+            btnDelete.setVisibility(View.GONE);
+        } else {
+            btnDelete.setVisibility(View.VISIBLE);
+            btnDelete.setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Eliminar servicio")
+                    .setMessage("¿Seguro que quieres eliminar \"" + editing.getName() + "\"?\n\n"
+                            + "Las reservas que ya lo pidieron conservan el servicio y su cobro.")
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Eliminar", (dialog, which) -> {
+                        AdminHotelRepository.deleteService(editing);
+                        com.example.hotelgo.firestore.LogFirestore.evento(
+                                com.example.hotelgo.firestore.CuentaFirestore.ROL_ADMIN,
+                                "Eliminó el servicio " + editing.getName(), "Servicio eliminado.", "Servicios");
+                        Toast.makeText(requireContext(), "Servicio eliminado", Toast.LENGTH_SHORT).show();
+                        Navigation.findNavController(v).navigateUp();
+                    })
+                    .show());
+        }
+
         view.findViewById(R.id.btnSaveService).setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String description = etDescription.getText().toString().trim();
@@ -141,7 +176,7 @@ public class AdminServiceFormFragment extends Fragment {
             double price = 0;
 
             name = name.replaceAll("\\s+", " ");
-            description = description.replaceAll("[ \\t]+", " ");
+            description = description.replaceAll("[ \t]+", " ");
             if (AdminHotelRepository.getHotelId() == 0) {
                 Toast.makeText(requireContext(), "Tu hotel aún no se ha cargado. Inténtalo en unos segundos.",
                         Toast.LENGTH_LONG).show();
@@ -155,6 +190,11 @@ public class AdminServiceFormFragment extends Fragment {
             problema = validarDescripcion(description);
             if (problema != null) {
                 etDescription.setError(problema);
+                return;
+            }
+            problema = validarTipo(HotelService.tipoDeIcono(iconKey), editing);
+            if (problema != null) {
+                Toast.makeText(requireContext(), problema, Toast.LENGTH_LONG).show();
                 return;
             }
             if (paid) {
@@ -183,6 +223,7 @@ public class AdminServiceFormFragment extends Fragment {
             service.setDescription(description);
             service.setPaid(paid);
             service.setPrice(price);
+            service.setAvailable(switchAvailable.isChecked());
             service.setIconKey(iconKey);
 
             // Firestore: así los clientes ven el servicio en el detalle del hotel y al reservar

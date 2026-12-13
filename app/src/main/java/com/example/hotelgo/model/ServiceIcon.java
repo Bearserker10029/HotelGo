@@ -57,8 +57,9 @@ public final class ServiceIcon {
         String value = name == null ? "" : Normalizer.normalize(name, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
         if (value.contains("wifi") || value.contains("internet")) return "wifi";
+        if (value.contains("al aeropuerto")) return "plane";
         if (value.contains("taxi") || value.contains("transfer") || value.contains("traslado")) return "taxi";
-        if (value.contains("aeropuerto") || value.contains("vuelo")) return "plane";
+        if (value.contains("aeropuerto")) return "plane";
         if (value.contains("tour") || value.contains("excursion")) return "tour";
         if (value.contains("spa") || value.contains("masaje")) return "spa";
         if (value.contains("piscina") || value.contains("pileta")) return "pool";

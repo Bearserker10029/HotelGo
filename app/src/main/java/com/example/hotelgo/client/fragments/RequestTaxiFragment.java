@@ -62,8 +62,15 @@ public class RequestTaxiFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvBenefitSubtitle)).setText("Lo paga " + hotel.getName() + ". Sujeto a sus condiciones.");
         com.example.hotelgo.model.Reservation booked = reservationCode == null ? null
                 : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
-        double fee = booked == null ? 0
-                : com.example.hotelgo.data.Traslado.costo(hotel, booked.getTotal(), pickup);
+        com.example.hotelgo.model.HotelService transfer =
+                com.example.hotelgo.data.HotelServiceRepository.transferForHotel(hotel.getId(), pickup);
+        double fee = booked == null ? com.example.hotelgo.data.Traslado.NO_DISPONIBLE
+                : com.example.hotelgo.data.Traslado.costo(transfer, booked.getTotal(), hotel.getTaxiMinAmount());
+        if (fee == com.example.hotelgo.data.Traslado.NO_DISPONIBLE) {
+            Toast.makeText(requireContext(), "Este hotel ya no ofrece ese traslado", Toast.LENGTH_LONG).show();
+            Navigation.findNavController(view).navigateUp();
+            return;
+        }
         if (fee > 0) {
             String price = String.format(Locale.US, "S/ %.2f", fee);
             ((TextView) view.findViewById(R.id.tvBenefitTitle)).setText("Traslado pagado");

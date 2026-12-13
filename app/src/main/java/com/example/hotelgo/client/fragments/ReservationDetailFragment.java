@@ -51,6 +51,16 @@ public class ReservationDetailFragment extends Fragment {
     private static final int TRANSFER_IN = -1;
     private static final int TRANSFER_OUT = -2;
     private Hotel hotel;
+    private Runnable servicesListener;
+
+    @Override
+    public void onDestroyView() {
+        if (servicesListener != null) {
+            com.example.hotelgo.data.HotelServiceRepository.removeListener(servicesListener);
+            servicesListener = null;
+        }
+        super.onDestroyView();
+    }
 
     @Nullable
     @Override
@@ -94,26 +104,12 @@ public class ReservationDetailFragment extends Fragment {
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvInfo.setAdapter(new InfoRowAdapter(rows));
 
-        List<ExtraService> services = new ArrayList<>();
-        for (boolean pickup : new boolean[]{true, false}) {
-            double fee = Traslado.costo(hotel, reservation.getTotal(), pickup);
-            if (fee == Traslado.NO_DISPONIBLE) continue;
-            services.add(new ExtraService(pickup ? TRANSFER_IN : TRANSFER_OUT,
-                    pickup ? "Traslado al hotel" : "Traslado al aeropuerto",
-                    fee == 0 ? "Gratis" : String.format(java.util.Locale.US, "S/ %.2f", fee), R.drawable.ic_taxi));
-        }
-        for (ExtraService service : ExtraServiceRepository.getServices(reservation.getHotelId())) {
-            if (service.getId() != ExtraService.ID_TAXI) services.add(service);
-        }
-        RecyclerView rvServices = view.findViewById(R.id.rvServices);
-        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvServices.setAdapter(new ExtraServiceAdapter(services, service -> {
-            if (service.getId() == TRANSFER_IN || service.getId() == TRANSFER_OUT) {
-                requestTransfer(view, hotel, reservation, service.getId() == TRANSFER_IN);
-            } else {
-                orderService(reservation, service);
-            }
-        }));
+        bindServices(view, hotel, reservation);
+        // Los servicios y los traslados llegan de Firestore: se vuelven a dibujar cuando cambian
+        servicesListener = () -> {
+            if (isAdded() && getView() != null) bindServices(getView(), hotel, reservation);
+        };
+        com.example.hotelgo.data.HotelServiceRepository.addListener(servicesListener);
 
         // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
         View btnCheckout = view.findViewById(R.id.btnCheckout);
@@ -221,6 +217,35 @@ public class ReservationDetailFragment extends Fragment {
                 .setView(box)
                 .setPositiveButton("Cerrar", null)
                 .show();
+    }
+
+    /**
+     * Servicios de la reserva: primero los traslados que el hotel creó como servicio (si aún están habilitados),
+     * luego los demás servicios. Los traslados usan su precio y el mínimo de las políticas del hotel.
+     */
+    private void bindServices(View view, Hotel hotel, Reservation reservation) {
+        List<ExtraService> services = new ArrayList<>();
+        for (boolean pickup : new boolean[]{true, false}) {
+            com.example.hotelgo.model.HotelService transfer =
+                    com.example.hotelgo.data.HotelServiceRepository.transferForHotel(hotel.getId(), pickup);
+            double fee = Traslado.costo(transfer, reservation.getTotal(), hotel.getTaxiMinAmount());
+            if (fee == Traslado.NO_DISPONIBLE) continue;
+            services.add(new ExtraService(pickup ? TRANSFER_IN : TRANSFER_OUT,
+                    transfer.getName(),
+                    fee == 0 ? "Gratis" : String.format(java.util.Locale.US, "S/ %.2f", fee), R.drawable.ic_taxi));
+        }
+        for (ExtraService service : ExtraServiceRepository.getServices(reservation.getHotelId())) {
+            if (service.getId() != ExtraService.ID_TAXI) services.add(service);
+        }
+        RecyclerView rvServices = view.findViewById(R.id.rvServices);
+        rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvServices.setAdapter(new ExtraServiceAdapter(services, service -> {
+            if (service.getId() == TRANSFER_IN || service.getId() == TRANSFER_OUT) {
+                requestTransfer(view, hotel, reservation, service.getId() == TRANSFER_IN);
+            } else {
+                orderService(reservation, service);
+            }
+        }));
     }
 
     /**
