@@ -35,8 +35,21 @@ public class ReservaDto {
     public long getCheckinEn() { return checkinEn; }
     public void setCheckinEn(long checkinEn) { this.checkinEn = checkinEn; }
 
+    private int ninos;
+    private int mascotas;
+    private boolean necesitaAccesible;
+
     public ReservaDto() {
     }
+
+    public int getNinos() { return ninos; }
+    public void setNinos(int ninos) { this.ninos = ninos; }
+
+    public int getMascotas() { return mascotas; }
+    public void setMascotas(int mascotas) { this.mascotas = mascotas; }
+
+    public boolean isNecesitaAccesible() { return necesitaAccesible; }
+    public void setNecesitaAccesible(boolean necesitaAccesible) { this.necesitaAccesible = necesitaAccesible; }
 
     public String getHabitacion() { return habitacion; }
     public void setHabitacion(String habitacion) { this.habitacion = habitacion; }

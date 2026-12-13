@@ -24,6 +24,10 @@ public class Reservation {
     private double total;
     /** Momento (ms) en que el hotel registró el check-in al escanear el QR del cliente; 0 si aún no. */
     private long checkinEn;
+    /** Quiénes viajan, para rellenar el pedido de taxi. Las reservas antiguas quedan en 0 / false. */
+    private int children;
+    private int pets;
+    private boolean accessibleNeeded;
     private final List<String> additionalServices = new ArrayList<>();
     /** Habitaciones de la reserva (una o varias del mismo hotel). Vacío = solo {@code roomId}. */
     private final List<Integer> roomIds = new ArrayList<>();
@@ -38,6 +42,15 @@ public class Reservation {
         this.checkIn = checkIn;
         this.checkOut = checkOut;
         this.code = code;
+    }
+
+    public int getChildren() { return children; }
+    public int getPets() { return pets; }
+    public boolean isAccessibleNeeded() { return accessibleNeeded; }
+    public void setParty(int children, int pets, boolean accessibleNeeded) {
+        this.children = children;
+        this.pets = pets;
+        this.accessibleNeeded = accessibleNeeded;
     }
 
     public boolean isActive() { return PENDING.equals(status) || CONFIRMED.equals(status); }

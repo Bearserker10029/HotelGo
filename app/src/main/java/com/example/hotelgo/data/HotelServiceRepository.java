@@ -89,14 +89,23 @@ public final class HotelServiceRepository {
     public static synchronized List<HotelService> getForHotel(int hotelId) {
         List<HotelService> lista = porHotel.get(hotelId);
         List<HotelService> copia = lista == null ? new ArrayList<>() : new ArrayList<>(lista);
+        // El traslado tiene sus propias tarjetas: un servicio suelto cobraría sin pedir ningún taxi
+        copia.removeIf(s -> isTransferName(s.getName()));
         copia.sort(Comparator.comparingInt(HotelService::getId));
         return copia;
+    }
+
+    /** Nombres reservados para los dos traslados, que no son servicios sueltos. */
+    public static boolean isTransferName(String name) {
+        return name != null
+                && name.toLowerCase(java.util.Locale.ROOT).matches(".*(taxi|traslado|transfer|aeropuerto).*");
     }
 
     /** Siguiente id libre dentro del hotel. */
     public static synchronized int nextId(int hotelId) {
         int max = 0;
-        for (HotelService s : getForHotel(hotelId)) max = Math.max(max, s.getId());
+        List<HotelService> todos = porHotel.get(hotelId);
+        if (todos != null) for (HotelService s : todos) max = Math.max(max, s.getId());
         return max + 1;
     }
 

@@ -113,6 +113,7 @@ public final class DriverPreferences {
     public static final String KEY_TRIP_PASSENGERS = "trip_passengers";
     public static final String KEY_TRIP_CHILDREN = "trip_children";
     public static final String KEY_TRIP_PETS = "trip_pets";
+    public static final String KEY_TRIP_ACCESSIBLE = "trip_accessible";
 
     public static void saveActiveTrip(Context context, ViajeDto dto) {
         if (dto == null) return;
@@ -120,27 +121,36 @@ public final class DriverPreferences {
                 ? dto.codigoReserva
                 : (dto.id != null ? "TX-" + dto.id : "");
         String estado = dto.estado != null ? dto.estado : "ASIGNADO";
+        // Llegada: se recoge en el aeropuerto y se deja en el hotel
+        boolean ida = "AEROPUERTO_HOTEL".equals(dto.sentido);
+        String hotel = dto.hotelNombre != null ? dto.hotelNombre : "Hotel";
+        String aeropuerto = dto.aeropuerto != null ? dto.aeropuerto : "Aeropuerto";
+        Double recojoLat = ida ? dto.destinoLatitud : dto.origenLatitud;
+        Double recojoLng = ida ? dto.destinoLongitud : dto.origenLongitud;
+        Double dejadaLat = ida ? dto.origenLatitud : dto.destinoLatitud;
+        Double dejadaLng = ida ? dto.origenLongitud : dto.destinoLongitud;
         SharedPreferences.Editor editor = prefs(context).edit()
                 .putLong(KEY_TRIP_ID, dto.id != null ? dto.id : -1L)
                 .putString(KEY_TRIP_CODE, code)
                 .putString(KEY_TRIP_GUEST, dto.pasajero != null ? dto.pasajero : "Huésped")
-                .putString(KEY_TRIP_ORIGIN, dto.hotelNombre != null ? dto.hotelNombre : "Hotel")
-                .putString(KEY_TRIP_DESTINATION, dto.aeropuerto != null ? dto.aeropuerto : "Aeropuerto")
+                .putString(KEY_TRIP_ORIGIN, ida ? aeropuerto : hotel)
+                .putString(KEY_TRIP_DESTINATION, ida ? hotel : aeropuerto)
                 .putString(KEY_TRIP_STATE, estado)
                 .putBoolean(KEY_TRIP_ON_BOARD, "EN_TRASLADO".equals(estado));
-        if (dto.origenLatitud != null && dto.origenLongitud != null) {
-            editor.putString(KEY_TRIP_ORIGIN_LAT, String.valueOf(dto.origenLatitud));
-            editor.putString(KEY_TRIP_ORIGIN_LNG, String.valueOf(dto.origenLongitud));
+        if (recojoLat != null && recojoLng != null) {
+            editor.putString(KEY_TRIP_ORIGIN_LAT, String.valueOf(recojoLat));
+            editor.putString(KEY_TRIP_ORIGIN_LNG, String.valueOf(recojoLng));
         }
-        if (dto.destinoLatitud != null && dto.destinoLongitud != null) {
-            editor.putString(KEY_TRIP_DEST_LAT, String.valueOf(dto.destinoLatitud));
-            editor.putString(KEY_TRIP_DEST_LNG, String.valueOf(dto.destinoLongitud));
+        if (dejadaLat != null && dejadaLng != null) {
+            editor.putString(KEY_TRIP_DEST_LAT, String.valueOf(dejadaLat));
+            editor.putString(KEY_TRIP_DEST_LNG, String.valueOf(dejadaLng));
         }
         editor.putString(KEY_TRIP_SCHEDULE, dto.fechaHoraProgramada != null ? dto.fechaHoraProgramada : "")
                 .putString(KEY_TRIP_GUEST_PHOTO, dto.pasajeroFotoUrl != null ? dto.pasajeroFotoUrl : "")
                 .putInt(KEY_TRIP_PASSENGERS, dto.cantidadPasajeros != null ? dto.cantidadPasajeros : 1)
                 .putInt(KEY_TRIP_CHILDREN, dto.cantidadNinos != null ? dto.cantidadNinos : 0)
-                .putInt(KEY_TRIP_PETS, dto.cantidadMascotas != null ? dto.cantidadMascotas : 0);
+                .putInt(KEY_TRIP_PETS, dto.cantidadMascotas != null ? dto.cantidadMascotas : 0)
+                .putBoolean(KEY_TRIP_ACCESSIBLE, Boolean.TRUE.equals(dto.requiereAccesible));
         editor.apply();
     }
 

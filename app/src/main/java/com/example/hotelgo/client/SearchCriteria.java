@@ -29,6 +29,7 @@ public final class SearchCriteria {
     private static int adults = 2;
     private static int children;
     private static int pets;
+    private static int disabled;
     private static String location = "";
     private static String city;
     private static int sort = SORT_NONE;
@@ -46,6 +47,7 @@ public final class SearchCriteria {
             adults = clamp(prefs.getInt("adults", 2), 1, MAX_ADULTS);
             children = clamp(prefs.getInt("children", 0), 0, MAX_CHILDREN);
             pets = clamp(prefs.getInt("pets", 0), 0, MAX_PETS);
+            disabled = clamp(prefs.getInt("disabled", 0), 0, MAX_DISABLED);
             location = prefs.getString("location", "");
             city = prefs.getString("city", null);
             sort = clamp(prefs.getInt("sort", SORT_NONE), SORT_NONE, SORT_BEST_RATED);
@@ -68,6 +70,7 @@ public final class SearchCriteria {
         adults = 2;
         children = 0;
         pets = 0;
+        disabled = 0;
         location = "";
         city = null;
         sort = SORT_NONE;
@@ -82,6 +85,16 @@ public final class SearchCriteria {
     /** Ciudad elegida en el chip "Ciudad" o null. */
     public static String getCity() { return city; }
     public static int getSort() { return sort; }
+    public static final int MAX_DISABLED = 5;
+    /** Cuántos del grupo tienen una discapacidad: con alguno, solo hoteles accesibles y taxi adaptado. */
+    public static int getDisabled() { return disabled; }
+    public static boolean isAccessible() { return disabled > 0; }
+    public static void setDisabled(int value) {
+        int d = clamp(value, 0, MAX_DISABLED);
+        if (d == disabled) return;
+        disabled = d;
+        changed();
+    }
     public static int getTotalGuests() { return adults + children; }
     public static String guestsLabel() {
         String text = getTotalGuests() + (getTotalGuests() == 1 ? " huésped" : " huéspedes");
@@ -155,6 +168,7 @@ public final class SearchCriteria {
     private static void save() {
         if (prefs == null) return;
         prefs.edit().putInt("adults", adults).putInt("children", children).putInt("pets", pets)
+                .putInt("disabled", disabled)
                 .putString("location", location).putString("city", city).putInt("sort", sort)
                 .putLong("checkIn", checkIn == null ? 0 : checkIn.toEpochDay())
                 .putLong("checkOut", checkOut == null ? 0 : checkOut.toEpochDay())

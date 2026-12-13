@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,39 +38,15 @@ public class AdminPoliciesFragment extends Fragment {
         SwitchMaterial pets = view.findViewById(R.id.switchPets);
         SwitchMaterial children = view.findViewById(R.id.switchChildren);
         SwitchMaterial accessible = view.findViewById(R.id.switchAccessible);
-        SwitchMaterial taxiPets = view.findViewById(R.id.switchTaxiPets);
-        SwitchMaterial taxiChildren = view.findViewById(R.id.switchTaxiChildren);
-        SwitchMaterial taxiAccessible = view.findViewById(R.id.switchTaxiAccessible);
-        EditText minimum = view.findViewById(R.id.etTaxiMinimum);
         pets.setChecked(hotel.isPetsAllowed());
         children.setChecked(hotel.isChildrenAllowed());
         accessible.setChecked(hotel.isAccessible());
-        taxiPets.setChecked(hotel.isTaxiPetsAllowed());
-        taxiChildren.setChecked(hotel.isTaxiChildrenAllowed());
-        taxiAccessible.setChecked(hotel.isTaxiAccessible());
-        minimum.setText(hotel.getTaxiMinAmount() > 0 ? String.valueOf(hotel.getTaxiMinAmount()) : "");
         ((TextView) view.findViewById(R.id.tvPoliciesHotel)).setText(hotel.getName());
         view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
         view.findViewById(R.id.btnSavePolicies).setOnClickListener(v -> {
-            double min = 0;
-            try {
-                String value = minimum.getText().toString().trim();
-                if (!value.isEmpty()) min = Double.parseDouble(value);
-            } catch (NumberFormatException e) {
-                minimum.setError("Ingresa un monto válido");
-                return;
-            }
-            if (min < 0) {
-                minimum.setError("El monto no puede ser negativo");
-                return;
-            }
             hotel.setPetsAllowed(pets.isChecked());
             hotel.setChildrenAllowed(children.isChecked());
             hotel.setAccessible(accessible.isChecked());
-            hotel.setTaxiPetsAllowed(taxiPets.isChecked());
-            hotel.setTaxiChildrenAllowed(taxiChildren.isChecked());
-            hotel.setTaxiAccessible(taxiAccessible.isChecked());
-            hotel.setTaxiMinAmount(min);
             HotelRepository.savePolicies(hotel);
             Toast.makeText(requireContext(), "Políticas guardadas", Toast.LENGTH_SHORT).show();
             Navigation.findNavController(v).navigateUp();

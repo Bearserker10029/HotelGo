@@ -25,6 +25,7 @@ public final class HotelSearch {
         public int sort = SearchCriteria.SORT_NONE;
         public int adults = 2;
         public int children;
+        public boolean accessible;
         public int pets;
         /** true solo cuando hay fechas Y ya se conoce la ocupación de ese rango. */
         public boolean availabilityKnown;
@@ -41,6 +42,7 @@ public final class HotelSearch {
         q.sort = SearchCriteria.getSort();
         q.adults = SearchCriteria.getAdults();
         q.children = SearchCriteria.getChildren();
+        q.accessible = SearchCriteria.isAccessible();
         q.pets = SearchCriteria.getPets();
         q.availabilityKnown = SearchCriteria.hasDates()
                 && AvailabilityRepository.isReady(SearchCriteria.getCheckIn(), SearchCriteria.getCheckOut());
@@ -66,6 +68,7 @@ public final class HotelSearch {
                     || normalize(h.getAddress()).contains(text))) continue;
             if (query.children > 0 && !h.isChildrenAllowed()) continue;
             if (query.pets > 0 && !h.isPetsAllowed()) continue;
+            if (query.accessible && !h.isAccessible()) continue;
             // La reserva permite combinar habitaciones: cuenta la capacidad sumada de las que sirven
             int capacity = 0;
             for (Room room : eligibleRooms(h, query, roomsOf, roomFree)) capacity += room.getGuests();

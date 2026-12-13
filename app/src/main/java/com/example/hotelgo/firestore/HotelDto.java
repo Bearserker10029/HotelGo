@@ -25,6 +25,8 @@ public class HotelDto {
     private boolean taxiAdmiteNinos;
     private boolean taxiAptoDiscapacidad;
     private double taxiMontoMinimo;
+    private Boolean trasladoIda;
+    private Boolean trasladoVuelta;
     private String telefono;
     private String cadena;
     private String sede;
@@ -85,6 +87,13 @@ public class HotelDto {
     public void setTaxiAdmiteNinos(boolean v) { taxiAdmiteNinos = v; }
     public boolean isTaxiAptoDiscapacidad() { return taxiAptoDiscapacidad; }
     public void setTaxiAptoDiscapacidad(boolean v) { taxiAptoDiscapacidad = v; }
+    private double trasladoPrecio;
+    public double getTrasladoPrecio() { return trasladoPrecio; }
+    public void setTrasladoPrecio(double v) { trasladoPrecio = v; }
+    public Boolean getTrasladoIda() { return trasladoIda; }
+    public void setTrasladoIda(Boolean v) { trasladoIda = v; }
+    public Boolean getTrasladoVuelta() { return trasladoVuelta; }
+    public void setTrasladoVuelta(Boolean v) { trasladoVuelta = v; }
     public double getTaxiMontoMinimo() { return taxiMontoMinimo; }
     public void setTaxiMontoMinimo(double v) { taxiMontoMinimo = v; }
 }

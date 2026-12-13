@@ -41,7 +41,7 @@ public class TaxiTrackingFragment extends Fragment {
             "Pedido enviado al servicio de taxis",
             "Un taxista aceptó tu pedido",
             "El taxista va hacia tu hotel",
-            "En ruta al aeropuerto",
+            "En ruta a tu destino",
             "El taxista validó tu código QR"
     };
 
@@ -155,8 +155,8 @@ public class TaxiTrackingFragment extends Fragment {
                 .setText(service.hasTaxiLocation() ? "Ubicación en vivo" : "Ubicación simulada");
         syncMap();
         ((TextView) view.findViewById(R.id.tvServiceCode)).setText("Servicio " + service.getCode());
-        ((TextView) view.findViewById(R.id.tvRoute)).setText(service.getHotel().getName() + " → "
-                + service.getAirport().getName() + " (" + service.getAirport().getCode() + ")");
+        ((TextView) view.findViewById(R.id.tvRoute)).setText(service.originName() + " → "
+                + service.destinationName() + " (" + service.getAirport().getCode() + ")");
 
         stepAdapter.setProgress(service.getStep(), TaxiService.FINALIZADO.equals(service.getStatus()));
 
@@ -222,8 +222,8 @@ public class TaxiTrackingFragment extends Fragment {
                         : "Tu taxista va hacia tu hotel";
             case TaxiService.EN_TRASLADO:
                 return service.getEtaMinutes() > 0
-                        ? "Llegada al aeropuerto en " + service.getEtaMinutes() + " min"
-                        : "En ruta al aeropuerto";
+                        ? "Llegada a tu destino en " + service.getEtaMinutes() + " min"
+                        : "En ruta a tu destino";
             case TaxiService.FINALIZADO:
                 return "Servicio finalizado";
             default:

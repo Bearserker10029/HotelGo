@@ -86,7 +86,7 @@ public class DriverTripRepository {
                             : (dto.id != null ? "TX-" + dto.id : "TX-0000");
                     String hotel = dto.hotelNombre != null && !dto.hotelNombre.isEmpty() ? dto.hotelNombre : "Hotel";
                     String aero = dto.aeropuerto != null && !dto.aeropuerto.isEmpty() ? dto.aeropuerto : "Aeropuerto";
-                    String route = hotel + " → " + aero;
+                    String route = "AEROPUERTO_HOTEL".equals(dto.sentido) ? aero + " → " + hotel : hotel + " → " + aero;
                     long finishedAt = parseTimestamp(
                             dto.fechaFinalizacion != null ? dto.fechaFinalizacion
                                     : (dto.fechaAsignacion != null ? dto.fechaAsignacion : dto.fechaSolicitud));

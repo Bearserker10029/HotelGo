@@ -50,7 +50,7 @@ public class RateDriverFragment extends Fragment {
         if (service != null && service.hasDriver()) {
             // El nombre completo: tomar solo la primera palabra dejaba "¿Cómo fue tu viaje con El?" para "El carry cueva"
             String driverName = service.getDriverName();
-            ((TextView) view.findViewById(R.id.tvArrived)).setText("Llegaste a " + service.getAirport().getName());
+            ((TextView) view.findViewById(R.id.tvArrived)).setText("Llegaste a " + service.destinationName());
             ImageView photo = view.findViewById(R.id.imgRateDriver);
             if (service.getDriverPhotoRes() != 0) {
                 photo.setImageResource(service.getDriverPhotoRes());

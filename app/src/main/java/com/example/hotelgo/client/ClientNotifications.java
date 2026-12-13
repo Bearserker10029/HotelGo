@@ -58,7 +58,7 @@ public final class ClientNotifications {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT_PRI)
-                .setSmallIcon(R.drawable.ic_hotel)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Archivo guardado")
                 .setContentText(texto)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -82,7 +82,7 @@ public final class ClientNotifications {
 
         NotificationChannel taxi = new NotificationChannel(CHANNEL_TAXI,
                 "Servicio de taxi", NotificationManager.IMPORTANCE_HIGH);
-        taxi.setDescription("Estado de tu traslado al aeropuerto: taxista asignado, en camino y finalizado");
+        taxi.setDescription("Estado de tu traslado: taxista asignado, en camino y finalizado");
         manager.createNotificationChannel(taxi);
 
         NotificationChannel general = new NotificationChannel(CHANNEL_GENERAL,
@@ -117,7 +117,7 @@ public final class ClientNotifications {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelFor(type))
-                .setSmallIcon(R.drawable.ic_hotel)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setColor(ContextCompat.getColor(context, R.color.hg_gold_dark))
                 .setContentTitle(title)
                 .setContentText(message)

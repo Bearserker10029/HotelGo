@@ -61,6 +61,9 @@ public final class ReservaFirestore {
         dto.setHabitacionId(r.getRoomId());
         dto.setHabitacionIds(new ArrayList<>(r.getRoomIds()));
         dto.setHuespedes(r.getGuests());
+        dto.setNinos(r.getChildren());
+        dto.setMascotas(r.getPets());
+        dto.setNecesitaAccesible(r.isAccessibleNeeded());
         dto.setEstado(r.getStatus());
         dto.setCheckIn(r.getCheckInDate().toString());   // LocalDate.toString() → "2026-11-02"
         dto.setCheckOut(r.getCheckOutDate().toString());

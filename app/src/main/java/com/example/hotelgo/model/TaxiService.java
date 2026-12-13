@@ -45,6 +45,9 @@ public class TaxiService {
     private int childrenCount;
     private int petsCount;
     private double amount;
+    /** true = llegada (aeropuerto → hotel); false = salida (hotel → aeropuerto). */
+    private boolean pickup;
+    private boolean accessibleRequired;
 
     public TaxiService(String code, Hotel hotel, Airport airport) {
         this.code = code;
@@ -115,10 +118,20 @@ public class TaxiService {
     public void setPetsCount(int value) { petsCount = Math.max(0, value); }
     public double getAmount() { return amount; }
     public void setAmount(double value) { amount = Math.max(0, value); }
+    public boolean isPickup() { return pickup; }
+    public void setPickup(boolean value) { pickup = value; }
+    public boolean isAccessibleRequired() { return accessibleRequired; }
+    public void setAccessibleRequired(boolean value) { accessibleRequired = value; }
+    public String originName() { return pickup ? airport.getName() : hotel.getName(); }
+    public String destinationName() { return pickup ? hotel.getName() : airport.getName(); }
+    public String directionLabel() { return pickup ? "Llegada: aeropuerto → hotel" : "Salida: hotel → aeropuerto"; }
+    /** La API permite una calificación por referencia: la llegada y la salida de una reserva van aparte. */
+    public String ratingReference() { return pickup ? code + "-IDA" : code; }
     public String partyLabel() {
         String value = passengerCount + (passengerCount == 1 ? " pasajero" : " pasajeros");
         if (childrenCount > 0) value += " • " + childrenCount + (childrenCount == 1 ? " niño" : " niños");
         value += petsCount > 0 ? " • " + petsCount + (petsCount == 1 ? " mascota" : " mascotas") : " • Sin mascotas";
+        if (accessibleRequired) value += " • Requiere vehículo accesible";
         return value;
     }
 

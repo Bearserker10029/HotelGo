@@ -27,6 +27,7 @@
         <!-- Splash Screen con Tema oscuro dedicado y único LAUNCHER -->
         <activity
             android:name=".SplashActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:theme="@style/Theme.HotelGo.Splash">
             <intent-filter>
@@ -39,6 +40,7 @@
              verificación de correo no se pierde al rotar -->
         <activity
             android:name=".auth.LoginActivity"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:label="@string/app_name"
@@ -46,6 +48,7 @@
 
         <activity
             android:name=".client.ClientActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/app_name"
@@ -54,12 +57,14 @@
 
         <activity
             android:name=".client.SegundaActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:label="@string/app_name"
             android:theme="@style/Theme.HotelGo.Client" />
 
         <activity
             android:name=".superadmin.SuperadminActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/app_name"
@@ -68,6 +73,7 @@
 
         <activity
             android:name=".driver.DriverActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:label="@string/app_name"
             android:theme="@style/Theme.HotelGo.Client"
@@ -75,6 +81,7 @@
 
         <activity
             android:name=".admin.AdminActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/app_name"
@@ -96,6 +103,9 @@
             android:name=".driver.TaxiLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_hotelgo" />
     </application>
 
 </manifest>

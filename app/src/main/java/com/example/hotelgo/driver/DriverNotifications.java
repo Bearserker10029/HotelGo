@@ -108,7 +108,7 @@ public final class DriverNotifications {
                 .createPendingIntent();
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_TRIPS)
-                .setSmallIcon(R.drawable.ic_taxi)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setColor(ContextCompat.getColor(context, R.color.hg_gold_dark))
                 .setContentTitle(title)
                 .setContentText(message)

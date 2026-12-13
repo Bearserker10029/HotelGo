@@ -6,6 +6,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -30,6 +32,8 @@ import java.util.Locale;
 public class RequestTaxiFragment extends Fragment {
     /** Código HG de la reserva que hizo checkout: es el que recibe la API de taxis. */
     public static final String ARG_RESERVATION_CODE = "reservationCode";
+    /** true = llegada (aeropuerto → hotel). */
+    public static final String ARG_PICKUP = "pickup";
     private LocalDateTime scheduledAt;
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                                                  @Nullable Bundle state) {
@@ -44,6 +48,7 @@ public class RequestTaxiFragment extends Fragment {
             Navigation.findNavController(view).navigateUp(); return;
         }
         String reservationCode = args != null ? args.getString(ARG_RESERVATION_CODE) : null;
+        boolean pickup = args != null && args.getBoolean(ARG_PICKUP, false);
         // Ya hay un viaje activo para ESTA reserva (p. ej. se volvió a esta pantalla con "Atrás"): se va
         // directo al seguimiento en vez de dejar pedir otro.
         if (reservationCode != null && reservationCode.equals(
@@ -54,7 +59,40 @@ public class RequestTaxiFragment extends Fragment {
         }
         ((TextView) view.findViewById(R.id.tvOriginName)).setText(hotel.getName());
         ((TextView) view.findViewById(R.id.tvOriginAddress)).setText(hotel.getAddress());
-        ((TextView) view.findViewById(R.id.tvBenefitSubtitle)).setText("Servicio adicional sujeto a las condiciones del hotel");
+        ((TextView) view.findViewById(R.id.tvBenefitSubtitle)).setText("Lo paga " + hotel.getName() + ". Sujeto a sus condiciones.");
+        com.example.hotelgo.model.Reservation booked = reservationCode == null ? null
+                : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
+        double fee = booked == null ? 0
+                : com.example.hotelgo.data.Traslado.costo(hotel, booked.getTotal(), pickup);
+        if (fee > 0) {
+            String price = String.format(Locale.US, "S/ %.2f", fee);
+            ((TextView) view.findViewById(R.id.tvBenefitTitle)).setText("Traslado pagado");
+            ((TextView) view.findViewById(R.id.tvBenefitSubtitle)).setText("Se suma a la cuenta de tu reserva al pedirlo.");
+            ((TextView) view.findViewById(R.id.tvTaxiCost)).setText(price);
+        }
+        if (pickup) {
+            ((TextView) view.findViewById(R.id.tvRequestTitle)).setText("Traslado desde el aeropuerto");
+            ((TextView) view.findViewById(R.id.tvHotelLabel)).setText("DESTINO • HOTEL");
+            ((TextView) view.findViewById(R.id.tvAirportLabel)).setText("ORIGEN • AEROPUERTO");
+            ((TextView) view.findViewById(R.id.tvAirportQuestion)).setText("Elige a qué aeropuerto llegas");
+            ((TextView) view.findViewById(R.id.tvPickupTime)).setText("En el aeropuerto, a la hora que elijas");
+        }
+        EditText etPassengers = view.findViewById(R.id.etTaxiPassengers);
+        EditText etChildren = view.findViewById(R.id.etTaxiChildren);
+        EditText etPets = view.findViewById(R.id.etTaxiPets);
+        CheckBox cbAccessible = view.findViewById(R.id.cbTaxiAccessible);
+        etPassengers.setText(String.valueOf(ClientTaxiViewModel.guestsOf(reservationCode,
+                com.example.hotelgo.client.SearchCriteria.getTotalGuests())));
+        etChildren.setText(String.valueOf(com.example.hotelgo.client.SearchCriteria.getChildren()));
+        etPets.setText(String.valueOf(com.example.hotelgo.client.SearchCriteria.getPets()));
+        // Con reserva, manda lo que se declaró al reservar (no la última búsqueda)
+        com.example.hotelgo.model.Reservation reservation = reservationCode == null ? null
+                : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
+        if (reservation != null) {
+            etChildren.setText(String.valueOf(reservation.getChildren()));
+            etPets.setText(String.valueOf(reservation.getPets()));
+            cbAccessible.setChecked(reservation.isAccessibleNeeded());
+        }
         List<Airport> airports = TaxiRepository.getAirports(hotel.getId());
         TextView destination = view.findViewById(R.id.tvDestination);
         RecyclerView rvAirports = view.findViewById(R.id.rvAirports);
@@ -98,12 +136,31 @@ public class RequestTaxiFragment extends Fragment {
                         + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.US)) + ")",
                         Toast.LENGTH_LONG).show(); return;
             }
+            int passengers = number(etPassengers);
+            int children = number(etChildren);
+            int pets = number(etPets);
+            boolean accessible = cbAccessible.isChecked();
+            String problem = passengers < 1 ? "Indica cuántas personas viajan"
+                    : children >= passengers ? "Debe viajar al menos un adulto"
+                    : null;
+            if (problem != null) {
+                Toast.makeText(requireContext(), problem, Toast.LENGTH_LONG).show();
+                return;
+            }
             String notes = ((android.widget.EditText) view.findViewById(R.id.etDriverNotes)).getText().toString();
             // Deshabilitado de inmediato: un doble toque no debe pedir el taxi dos veces mientras se espera al servidor
             btnConfirm.setEnabled(false);
             btnConfirm.setText("Pidiendo taxi…");
-            viewModel.requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString(), reservationCode);
+            viewModel.requestTaxi(hotel, finalAdapter.getSelected(), notes, scheduledAt.toString(), reservationCode,
+                    pickup, passengers, children, pets, accessible);
         });
+    }
+    private static int number(EditText field) {
+        try {
+            return Integer.parseInt(field.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
     private void pickDateTime(TextView target) {
         // Los selectores proponen un horario FUTURO (ahora + 15 min): proponer la hora actual hacía que el
@@ -116,7 +173,8 @@ public class RequestTaxiFragment extends Fragment {
                     target.setText(texto);
                     View root = getView();
                     TextView pickup = root != null ? root.findViewById(R.id.tvPickupTime) : null;
-                    if (pickup != null) pickup.setText("En recepción, " + texto);
+                    if (pickup != null) pickup.setText((getArguments() != null && getArguments().getBoolean(ARG_PICKUP, false)
+                            ? "En el aeropuerto, " : "En recepción, ") + texto);
                 }, start.getHour(), start.getMinute(), true).show(),
                 start.getYear(), start.getMonthValue() - 1, start.getDayOfMonth());
         dateDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);

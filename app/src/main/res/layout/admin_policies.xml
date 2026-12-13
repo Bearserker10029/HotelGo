@@ -73,36 +73,6 @@
                 android:text="Apto para personas con discapacidad"
                 android:textColor="@color/hg_ink" />
 
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/hg_ink" android:textSize="18sp" android:textStyle="bold" android:layout_marginTop="20dp" android:text="Servicio de taxi" />
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchTaxiPets"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Permite trasladar mascotas"
-                android:textColor="@color/hg_ink" />
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchTaxiChildren"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Permite viajar con niños"
-                android:textColor="@color/hg_ink" />
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/switchTaxiAccessible"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Vehículo y atención accesibles"
-                android:textColor="@color/hg_ink" />
-            <EditText
-                android:id="@+id/etTaxiMinimum"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_input_box"
-                android:hint="Monto mínimo para taxi gratis (S/)"
-                android:inputType="numberDecimal"
-                android:padding="14dp"
-                android:textColor="@color/hg_ink"
-                android:textColorHint="@color/hg_gray" />
             <TextView
                 android:id="@+id/btnSavePolicies"
                 android:layout_width="match_parent"

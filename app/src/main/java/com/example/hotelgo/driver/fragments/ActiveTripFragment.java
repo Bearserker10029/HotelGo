@@ -205,6 +205,8 @@ public class ActiveTripFragment extends Fragment {
         String party = passengers + (passengers == 1 ? " pasajero" : " pasajeros");
         if (children > 0) party += " • " + children + (children == 1 ? " niño" : " niños");
         party += pets > 0 ? " • " + pets + (pets == 1 ? " mascota" : " mascotas") : " • Sin mascotas";
+        if (prefs.getBoolean(DriverPreferences.KEY_TRIP_ACCESSIBLE, false)) party += " • Vehículo accesible";
+        party += " • Lo paga el hotel";
         ((TextView) view.findViewById(R.id.tvTripParty)).setText(party);
         ((TextView) view.findViewById(R.id.tvTripSchedule)).setText(com.example.hotelgo.adapter.TripAdapter
                 .formatSchedule(DriverPreferences.getTripValue(context, DriverPreferences.KEY_TRIP_SCHEDULE)));

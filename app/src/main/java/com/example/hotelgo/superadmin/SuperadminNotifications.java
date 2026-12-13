@@ -71,7 +71,7 @@ public final class SuperadminNotifications {
         String text = "El hotel \"" + hotelName + "\" fue registrado exitosamente.";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_SUPERADMIN)
-                .setSmallIcon(R.drawable.ic_hotel)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Nuevo hotel registrado")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -107,7 +107,7 @@ public final class SuperadminNotifications {
         String text = "El usuario " + userName + " ahora se encuentra " + (isActive ? "activo." : "suspendido.");
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_SUPERADMIN)
-                .setSmallIcon(R.drawable.ic_person)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))

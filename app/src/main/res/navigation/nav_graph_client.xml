@@ -168,6 +168,9 @@
         android:label="Detalles de reserva"
         tools:layout="@layout/client_reservation_detail"
         xmlns:tools="http://schemas.android.com/tools">
+        <action
+            android:id="@+id/action_reservationDetailFragment_to_requestTaxiFragment"
+            app:destination="@id/requestTaxiFragment" />
 
         <action
             android:id="@+id/action_reservationDetailFragment_to_chatFragment"

@@ -114,7 +114,7 @@ public class TaxiLocationService extends android.app.Service {
         return new NotificationCompat.Builder(this, DriverNotifications.CHANNEL_TRACKING)
                 .setContentTitle("Viaje en curso")
                 .setContentText("Compartiendo tu ubicación con el hotel y el huésped")
-                .setSmallIcon(R.drawable.ic_taxi)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setOngoing(true)
                 .setContentIntent(pendingIntent)
                 .build();

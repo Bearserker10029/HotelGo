@@ -56,6 +56,8 @@ public class HotelServiceAdapter extends RecyclerView.Adapter<HotelServiceAdapte
             holder.price.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.hg_green));
         }
 
+        if (service.getBadge() != null) holder.price.setText(service.getBadge());
+
         holder.itemView.setOnClickListener(v -> listener.onServiceClick(service));
     }
 

@@ -40,6 +40,11 @@ public class HotelService {
         return paid ? price * timesUsed : 0;
     }
 
+    // Solo para entradas que la app arma sola (los traslados): texto de la etiqueta en vez del precio
+    private transient String badge;
+    public String getBadge() { return badge; }
+    public void setBadge(String value) { badge = value; }
+
     public int getId() { return id; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

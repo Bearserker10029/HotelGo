@@ -42,6 +42,9 @@ public class AdminServiceFormFragment extends Fragment {
         if (name.length() < NAME_MIN) return "Mínimo " + NAME_MIN + " caracteres";
         if (name.length() > NAME_MAX) return "Máximo " + NAME_MAX + " caracteres";
         if (!name.matches(".*\\p{L}.*")) return "El nombre debe tener letras";
+        if (com.example.hotelgo.data.HotelServiceRepository.isTransferName(name)) {
+            return "El traslado ya está en Servicios: tócalo para configurarlo";
+        }
         for (HotelService otro : AdminHotelRepository.getServices()) {
             boolean mismo = editing != null && otro.getId() == editing.getId();
             if (!mismo && otro.getName() != null && otro.getName().trim().equalsIgnoreCase(name)) {

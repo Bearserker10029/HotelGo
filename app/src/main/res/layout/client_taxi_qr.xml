@@ -159,7 +159,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Al llegar al aeropuerto, muestra este código al taxista. Él lo escaneará para finalizar el servicio."
+                    android:text="Al llegar a tu destino, muestra este código al taxista. Él lo escaneará para finalizar el servicio."
                     android:textColor="@color/hg_gray_nav"
                     android:textSize="13sp" />
             </LinearLayout>

@@ -82,6 +82,20 @@
                 android:layout_height="48dp"
                 android:max="5"
                 android:progressTint="@color/hg_gold" />
+            <TextView
+                android:id="@+id/tvDisabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <SeekBar
+                android:id="@+id/seekDisabled"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:max="5"
+                android:progressTint="@color/hg_gold" />
         </LinearLayout>
         <TextView
             android:id="@+id/btnApplyCriteria"

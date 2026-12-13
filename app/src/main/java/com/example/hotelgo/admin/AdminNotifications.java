@@ -73,7 +73,7 @@ public final class AdminNotifications {
                 + checkout.getRoomLabel() + ". Realiza el cobro.";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ALERTS)
-                .setSmallIcon(R.drawable.ic_bell)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Checkout realizado")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -112,7 +112,7 @@ public final class AdminNotifications {
                 + (motivo != null ? motivo : "consulta derivada") + ".";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ALERTS)
-                .setSmallIcon(R.drawable.ic_chat_bubble)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Consulta derivada por el asistente")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -142,7 +142,7 @@ public final class AdminNotifications {
 
         String text = clientName + " hizo la reserva " + reservationCode + ". Confírmala desde Reservas.";
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT)
-                .setSmallIcon(R.drawable.ic_chat_bubble)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Nueva reserva por confirmar")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
@@ -175,7 +175,7 @@ public final class AdminNotifications {
         String text = "Te escribió sobre la reserva " + reservationCode + ".";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT)
-                .setSmallIcon(R.drawable.ic_chat_bubble)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
                 .setContentTitle("Nuevo mensaje de " + clientName)
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))

@@ -98,7 +98,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
     }
 
     /** Huéspedes de la reserva con ese código (el texto es del tipo "2 huéspedes"); {@code fallback} si no se halla. */
-    private static int guestsOf(@Nullable String reservationCode, int fallback) {
+    public static int guestsOf(@Nullable String reservationCode, int fallback) {
         com.example.hotelgo.model.Reservation reservation = reservationCode != null
                 ? com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode) : null;
         if (reservation != null && reservation.getGuests() != null) {
@@ -116,15 +116,40 @@ public class ClientTaxiViewModel extends AndroidViewModel {
 
     public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt,
                             @Nullable String reservationCode) {
+        com.example.hotelgo.model.Reservation reservation = reservationCode == null ? null
+                : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
+        requestTaxi(hotel, airport, notes, scheduledAt, reservationCode, false,
+                guestsOf(reservationCode, com.example.hotelgo.client.SearchCriteria.getTotalGuests()),
+                reservation != null ? reservation.getChildren()
+                        : com.example.hotelgo.client.SearchCriteria.getChildren(),
+                reservation != null ? reservation.getPets()
+                        : com.example.hotelgo.client.SearchCriteria.getPets(),
+                reservation != null && reservation.isAccessibleNeeded());
+    }
+
+    public void requestTaxi(Hotel hotel, Airport airport, @Nullable String notes, @Nullable String scheduledAt,
+                            @Nullable String reservationCode, boolean pickup, int passengers, int children, int pets,
+                            boolean accessible) {
         TaxiService newService = TaxiRepository.newService(hotel, airport, reservationCode);
         newService.setScheduledAt(scheduledAt);
         // Los pasajeros son los de la RESERVA ("2 huéspedes"), no los de la última búsqueda del cliente
-        newService.setPassengerCount(guestsOf(reservationCode, com.example.hotelgo.client.SearchCriteria.getTotalGuests()));
-        newService.setChildrenCount(com.example.hotelgo.client.SearchCriteria.getChildren());
-        newService.setPetsCount(com.example.hotelgo.client.SearchCriteria.getPets());
+        newService.setPassengerCount(passengers);
+        newService.setChildrenCount(children);
+        newService.setPetsCount(pets);
+        newService.setPickup(pickup);
+        newService.setAccessibleRequired(accessible);
         com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if (user != null && user.getPhotoUrl() != null) newService.setGuestPhotoUrl(user.getPhotoUrl().toString());
         newService.setGuestName(ProfileRepository.fullName(getApplication(), ProfileRepository.ROLE_CLIENT));
+        com.example.hotelgo.model.Reservation reserva = reservationCode == null ? null
+                : com.example.hotelgo.data.ReservationRepository.findByCode(reservationCode);
+        double costo = reserva == null ? 0
+                : com.example.hotelgo.data.Traslado.costo(hotel, reserva.getTotal(), pickup);
+        if (costo < 0) {
+            message.setValue("Este hotel no ofrece ese traslado");
+            return;
+        }
+        newService.setAmount(costo);
         service.setValue(newService); // la pantalla de seguimiento muestra "Buscando taxista…" mientras responde el servidor
 
         SolicitarViajeRequest request = new SolicitarViajeRequest();
@@ -141,6 +166,8 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         request.cantidadPasajeros = newService.getPassengerCount();
         request.cantidadNinos = newService.getChildrenCount();
         request.cantidadMascotas = newService.getPetsCount();
+        request.sentido = pickup ? "AEROPUERTO_HOTEL" : "HOTEL_AEROPUERTO";
+        request.requiereAccesible = accessible;
         if (notes != null && !notes.trim().isEmpty()) request.notas = notes.trim();
         if (airport.hasLocation()) {
             request.destinoLatitud = airport.getLatitude();
@@ -154,12 +181,29 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                     fail(newService, messageFor(response.code(), "No se pudo pedir el taxi"));
                     return;
                 }
+                // Un servidor sin actualizar ignora el sentido y crearía el viaje al revés: se anula
+                if (pickup && response.body().sentido == null) {
+                    if (response.body().id != null) api.cancelarViaje(response.body().id).execute();
+                    fail(newService, "El servicio de taxis aún no permite traslados de llegada. Inténtalo más tarde.");
+                    return;
+                }
                 ViajeMapper.aplicar(newService, response.body());
                 if (newService.getServerId() != null) {
                     ClientTaxiPreferences.save(getApplication(), newService.getServerId(), newService.getCode());
                 }
                 service.postValue(newService);
-                LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Pidió un taxi al aeropuerto",
+                // Traslado pagado: se cobra solo cuando el servidor ya creó el viaje
+                if (costo > 0 && com.example.hotelgo.data.Traslado.cobrado(reserva.getAdditionalServices(), pickup) == null) {
+                    com.example.hotelgo.data.ReservationRepository.addService(reserva.getId(), 0,
+                            com.example.hotelgo.data.Traslado.linea(pickup, costo), costo,
+                            new com.example.hotelgo.data.ReservationRepository.OnServiceAdded() {
+                                @Override public void onListo() { }
+                                @Override public void onError(Exception e) {
+                                    message.postValue("No se pudo cargar el traslado a tu cuenta: cancélalo y vuelve a pedirlo");
+                                }
+                            });
+                }
+                LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, pickup ? "Pidió un traslado de llegada" : "Pidió un taxi al aeropuerto",
                         "Servicio de taxi de la reserva " + newService.getCode() + ".", "Taxi");
                 startPolling();
             } catch (IOException e) {
@@ -204,6 +248,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                 TaxiService restored = ViajeMapper.desdeDto(response.body());
                 service.postValue(restored);
                 if (TaxiService.CANCELADO.equals(restored.getStatus())) {
+                    devolverCobro(restored);
                     ClientTaxiPreferences.clear(getApplication());
                 } else if (!TaxiService.FINALIZADO.equals(restored.getStatus())) {
                     startPolling();
@@ -221,6 +266,10 @@ public class ClientTaxiViewModel extends AndroidViewModel {
     }
 
     // ───────────────────────── Seguimiento ─────────────────────────
+
+    private static void devolverCobro(TaxiService cancelled) {
+        com.example.hotelgo.data.ReservationRepository.quitarTraslado(cancelled.getCode(), cancelled.isPickup());
+    }
 
     private void startPolling() {
         stopPolling();
@@ -241,6 +290,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         try {
             Response<ViajeDto> response = api.obtenerViaje(current.getServerId()).execute();
             if (response.code() == 404) {
+                devolverCobro(current);
                 stopPolling();
                 ClientTaxiPreferences.clear(getApplication());
                 message.postValue("Este servicio de taxi ya no existe");
@@ -254,6 +304,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
             ViajeMapper.aplicar(current, response.body());
             service.postValue(current);
             notifyChanges(current, before, hadDriver);
+            if (TaxiService.CANCELADO.equals(current.getStatus())) devolverCobro(current);
             if (TaxiService.FINALIZADO.equals(current.getStatus()) || TaxiService.CANCELADO.equals(current.getStatus())) {
                 stopPolling();
             }
@@ -266,10 +317,10 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         if (!hadDriver && s.hasDriver()) {
             ClientNotifications.notify(getApplication(), AppNotification.TAXI,
                     "Taxista asignado: " + s.getDriverName(),
-                    "Placa " + s.getPlate() + ". Entrégale el código QR al llegar al aeropuerto.");
+                    "Placa " + s.getPlate() + ". Entrégale el código QR al llegar a tu destino.");
         } else if (!statusBefore.equals(s.getStatus()) && TaxiService.EN_CAMINO.equals(s.getStatus())) {
             ClientNotifications.notify(getApplication(), AppNotification.TAXI,
-                    "Tu taxista va en camino", s.getDriverName() + " se dirige a " + s.getHotel().getName() + ".");
+                    "Tu taxista va en camino", s.getDriverName() + " se dirige a " + s.originName() + ".");
         }
     }
 
@@ -294,6 +345,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
                 stopPolling();
                 ClientTaxiPreferences.clear(getApplication());
                 current.setStatus(TaxiService.CANCELADO);
+                devolverCobro(current);
                 service.postValue(current);
                 LogFirestore.evento(CuentaFirestore.ROL_CLIENTE, "Canceló el taxi",
                         "Servicio de taxi " + current.getCode() + " cancelado.", "Taxi");
@@ -312,7 +364,7 @@ public class ClientTaxiViewModel extends AndroidViewModel {
         executor.execute(() -> {
             try {
                 Response<Void> response = api.calificarTaxista(current.getDriverId(),
-                        new CalificacionRequest(stars, comment, current.getCode())).execute();
+                        new CalificacionRequest(stars, comment, current.ratingReference())).execute();
                 // Calificado (o ya se había calificado antes): no queda nada pendiente que restaurar
                 if (response.isSuccessful() || response.code() == 409) {
                     ClientTaxiPreferences.clear(getApplication());

@@ -31,6 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
+            android:id="@+id/tvRequestTitle"
             android:text="Taxi al aeropuerto"
             android:textColor="@color/hg_ink"
             android:textSize="18sp"
@@ -78,6 +79,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:id="@+id/tvBenefitTitle"
                         android:text="¡Taxi gratis en esta reserva!"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
@@ -142,6 +144,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
+                        android:id="@+id/tvHotelLabel"
                         android:text="ORIGEN • HOTEL"
                         android:textColor="@color/hg_orange"
                         android:textSize="10sp"
@@ -170,6 +173,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:letterSpacing="0.06"
+                        android:id="@+id/tvAirportLabel"
                         android:text="DESTINO • AEROPUERTO"
                         android:textColor="@color/hg_orange"
                         android:textSize="10sp"
@@ -215,6 +219,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        android:id="@+id/tvTaxiCost"
                         android:text="Gratis"
                         android:textColor="@color/hg_green"
                         android:textSize="15sp"
@@ -254,6 +259,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:id="@+id/tvAirportQuestion"
                 android:text="Elige tu aeropuerto de destino"
                 android:textColor="@color/hg_ink"
                 android:textSize="16sp"
@@ -278,6 +284,100 @@
                 android:textColor="@color/hg_ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <!-- Quién viaja: el taxista solo ve los pedidos que su vehículo puede cubrir -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="¿Quién viaja?"
+                android:textColor="@color/hg_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Personas en total"
+                        android:textColor="@color/hg_gray"
+                        android:textSize="11sp" />
+                    <EditText
+                        android:id="@+id/etTaxiPassengers"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_box"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textColor="@color/hg_ink" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="De ellas, niños"
+                        android:textColor="@color/hg_gray"
+                        android:textSize="11sp" />
+                    <EditText
+                        android:id="@+id/etTaxiChildren"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_box"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textColor="@color/hg_ink" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Mascotas"
+                        android:textColor="@color/hg_gray"
+                        android:textSize="11sp" />
+                    <EditText
+                        android:id="@+id/etTaxiPets"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input_box"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textColor="@color/hg_ink" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cbTaxiAccessible"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Necesito un vehículo accesible (discapacidad)"
+                android:textColor="@color/hg_ink" />
 
             <!-- Notas para el conductor -->
             <TextView

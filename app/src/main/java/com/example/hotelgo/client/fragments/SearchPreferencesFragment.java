@@ -43,6 +43,7 @@ public class SearchPreferencesFragment extends Fragment {
         setupSeek(view, R.id.seekAdults, R.id.tvAdults, SearchCriteria.getAdults() - 1, "Adultos");
         setupSeek(view, R.id.seekChildren, R.id.tvChildren, SearchCriteria.getChildren(), "Niños");
         setupSeek(view, R.id.seekPets, R.id.tvPets, SearchCriteria.getPets(), "Mascotas");
+        setupSeek(view, R.id.seekDisabled, R.id.tvDisabled, SearchCriteria.getDisabled(), "Personas con discapacidad");
         SearchCriteria.addListener(syncControls);
         view.findViewById(R.id.btnApplyCriteria).setOnClickListener(v -> {
             apply(view);
@@ -76,6 +77,7 @@ public class SearchPreferencesFragment extends Fragment {
         ((SeekBar) view.findViewById(R.id.seekAdults)).setProgress(SearchCriteria.getAdults() - 1);
         ((SeekBar) view.findViewById(R.id.seekChildren)).setProgress(SearchCriteria.getChildren());
         ((SeekBar) view.findViewById(R.id.seekPets)).setProgress(SearchCriteria.getPets());
+        ((SeekBar) view.findViewById(R.id.seekDisabled)).setProgress(SearchCriteria.getDisabled());
         ((TextView) view.findViewById(R.id.btnStayDates)).setText(SearchCriteria.datesLabel());
     }
 
@@ -88,6 +90,7 @@ public class SearchPreferencesFragment extends Fragment {
         SearchCriteria.setGuests(((SeekBar) root.findViewById(R.id.seekAdults)).getProgress() + 1,
                 ((SeekBar) root.findViewById(R.id.seekChildren)).getProgress(),
                 ((SeekBar) root.findViewById(R.id.seekPets)).getProgress());
+        SearchCriteria.setDisabled(((SeekBar) root.findViewById(R.id.seekDisabled)).getProgress());
     }
 
     private void showDatePicker(TextView label) {

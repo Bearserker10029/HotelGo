@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tu taxi al aeropuerto"
+                android:text="Tu traslado"
                 android:textColor="@color/hg_ink"
                 android:textSize="18sp"
                 android:textStyle="bold" />

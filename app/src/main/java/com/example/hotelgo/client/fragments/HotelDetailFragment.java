@@ -148,10 +148,7 @@ public class HotelDetailFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvHotelPolicies)).setText(
                 policy("Mascotas", hotel.isPetsAllowed()) + "\n"
                         + policy("Niños", hotel.isChildrenAllowed()) + "\n"
-                        + policy("Apto para personas con discapacidad", hotel.isAccessible()) + "\n"
-                        + policy("Taxi con mascotas", hotel.isTaxiPetsAllowed()) + "\n"
-                        + policy("Taxi con niños", hotel.isTaxiChildrenAllowed()) + "\n"
-                        + policy("Taxi accesible", hotel.isTaxiAccessible()));
+                        + policy("Apto para personas con discapacidad", hotel.isAccessible()));
 
         bindNearby(view, hotel, savedInstanceState);
 

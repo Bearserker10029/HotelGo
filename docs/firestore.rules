@@ -176,7 +176,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
                 ['descripcion', 'telefono', 'temporadas', 'imagenUrl',
                  'admiteMascotas', 'admiteNinos', 'aptoDiscapacidad',
-                 'taxiAdmiteMascotas', 'taxiAdmiteNinos', 'taxiAptoDiscapacidad', 'taxiMontoMinimo',
+                 'taxiAdmiteMascotas', 'taxiAdmiteNinos', 'taxiAptoDiscapacidad', 'taxiMontoMinimo', 'trasladoIda', 'trasladoVuelta', 'trasladoPrecio',
                  'direccion', 'latitud', 'longitud']));
       // TODO(2A): cuando exista la verificación por OTP del plan de proyecto, "direccion", "latitud" y
       // "longitud" dejan de estar en esta lista: solo el backend (Admin SDK) los podrá escribir.

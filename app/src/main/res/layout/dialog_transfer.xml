@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchTransferFree"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="Gratis para el huésped (lo paga el hotel)" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:labelFor="@+id/etTaxiMinimum"
+            android:text="Monto mínimo de la reserva para que sea gratis (S/). Vacío si no hay mínimo. Vale para los dos traslados." />
+
+        <EditText
+            android:id="@+id/etTaxiMinimum"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:inputType="numberDecimal" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:labelFor="@+id/etTaxiPrice"
+            android:text="Precio por trayecto cuando no es gratis (S/). Vacío si no ofreces traslado pagado. Vale para los dos traslados." />
+
+        <EditText
+            android:id="@+id/etTaxiPrice"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:inputType="numberDecimal" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

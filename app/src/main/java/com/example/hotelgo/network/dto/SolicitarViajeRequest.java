@@ -19,4 +19,6 @@ public class SolicitarViajeRequest {
     public Integer cantidadPasajeros;
     public Integer cantidadNinos;
     public Integer cantidadMascotas;
+    public String sentido;
+    public Boolean requiereAccesible;
 }

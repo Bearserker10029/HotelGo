@@ -42,7 +42,8 @@ public class AdminTaxiAdapter extends RecyclerView.Adapter<AdminTaxiAdapter.Taxi
         Context context = holder.itemView.getContext();
 
         holder.guest.setText(service.getGuestName());
-        holder.route.setText("→ " + service.getAirport().getName() + " (" + service.getAirport().getCode() + ")");
+        holder.route.setText(service.originName() + " → " + service.destinationName() + "\n" + service.directionLabel()
+                + " • " + service.partyLabel() + " • Lo paga el hotel");
 
         String label;
         int badge;

@@ -55,7 +55,6 @@ public class SuperadminLogsFragment extends Fragment {
 
         rvLogs = view.findViewById(R.id.rvLogs);
         rvLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvLogs.setHasFixedSize(true);
         adapter = null;
         etSearch = view.findViewById(R.id.etSearch);
 

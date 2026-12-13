@@ -18,6 +18,9 @@ public class Hotel {
     private boolean taxiChildrenAllowed;
     private boolean taxiAccessible;
     private double taxiMinAmount;
+    /** Traslados que ofrece gratis el hotel. null = valor por defecto (salida sí, llegada no). */
+    private Boolean taxiIda;
+    private Boolean taxiVuelta;
     private String phone;
     /** "Activo", "Pendiente" o "Suspendido" (hoteles/{id}.estado); null o "Activo" = visible para el cliente. */
     private String estado;
@@ -74,6 +77,16 @@ public class Hotel {
     public void setTaxiChildrenAllowed(boolean value) { taxiChildrenAllowed = value; }
     public boolean isTaxiAccessible() { return taxiAccessible; }
     public void setTaxiAccessible(boolean value) { taxiAccessible = value; }
+    /** Llegada: del aeropuerto al hotel. */
+    public boolean isTaxiIda() { return Boolean.TRUE.equals(taxiIda); }
+    public void setTaxiIda(Boolean value) { taxiIda = value; }
+    /** Salida: del hotel al aeropuerto. */
+    public boolean isTaxiVuelta() { return !Boolean.FALSE.equals(taxiVuelta); }
+    public void setTaxiVuelta(Boolean value) { taxiVuelta = value; }
+    /** Precio del traslado cuando no es gratis; 0 = el hotel no lo ofrece pagado. */
+    private double taxiPrice;
+    public double getTaxiPrice() { return taxiPrice; }
+    public void setTaxiPrice(double value) { taxiPrice = value; }
     public double getTaxiMinAmount() { return taxiMinAmount; }
     public void setTaxiMinAmount(double value) { taxiMinAmount = value; }
     public String getEstado() { return estado; }

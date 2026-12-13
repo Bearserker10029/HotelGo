@@ -76,6 +76,8 @@ public final class ViajeMapper {
         if (dto.cantidadNinos != null) servicio.setChildrenCount(dto.cantidadNinos);
         if (dto.cantidadMascotas != null) servicio.setPetsCount(dto.cantidadMascotas);
         if (dto.monto != null) servicio.setAmount(dto.monto);
+        if (dto.sentido != null) servicio.setPickup("AEROPUERTO_HOTEL".equals(dto.sentido));
+        if (dto.requiereAccesible != null) servicio.setAccessibleRequired(dto.requiereAccesible);
 
         TaxistaDto c = dto.conductor;
         if (c == null) {
@@ -119,15 +121,17 @@ public final class ViajeMapper {
         if (!s.hasTaxiLocation()) return 0;
         double destinoLat;
         double destinoLng;
-        if (TaxiService.EN_TRASLADO.equals(s.getStatus())) {
+        boolean traslado = TaxiService.EN_TRASLADO.equals(s.getStatus());
+        if (!traslado && !TaxiService.ASIGNADO.equals(s.getStatus()) && !TaxiService.EN_CAMINO.equals(s.getStatus())) {
+            return 0;
+        }
+        if (traslado != s.isPickup()) {
             if (!s.getAirport().hasLocation()) return 0;
             destinoLat = s.getAirport().getLatitude();
             destinoLng = s.getAirport().getLongitude();
-        } else if (TaxiService.ASIGNADO.equals(s.getStatus()) || TaxiService.EN_CAMINO.equals(s.getStatus())) {
+        } else {
             destinoLat = s.getHotel().getLatitude();
             destinoLng = s.getHotel().getLongitude();
-        } else {
-            return 0;
         }
         double km = distanciaKm(s.getTaxiLatitude(), s.getTaxiLongitude(), destinoLat, destinoLng);
         return (int) Math.max(1, Math.round(km / VELOCIDAD_KMH * 60));

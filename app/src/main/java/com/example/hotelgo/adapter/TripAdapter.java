@@ -45,7 +45,7 @@ public class TripAdapter extends RecyclerView.Adapter<TripAdapter.TripViewHolder
         holder.tvPasajero.setText(trip.getGuestName() != null ? trip.getGuestName() : "Huésped");
         holder.tvRef.setText("Ref: " + trip.getCode());
         holder.tvPrecio.setText(trip.getAmount() > 0 ? String.format(Locale.US, "S/ %.2f", trip.getAmount()) : "Según hotel");
-        holder.tvOrigen.setText(trip.getHotel().getName()); holder.tvDestino.setText(trip.getAirport().getName());
+        holder.tvOrigen.setText(trip.originName()); holder.tvDestino.setText(trip.destinationName());
         holder.tvDistancia.setText(trip.getAirport().getDistance());
         holder.schedule.setText(formatSchedule(trip.getScheduledAt()));
         holder.party.setText(trip.partyLabel());

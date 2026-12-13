@@ -164,6 +164,7 @@ public class ConfirmReservationFragment extends Fragment {
             serviceContainer.addView(box);
         }
         updatePrice.run();
+        ((CheckBox) view.findViewById(R.id.cbConfirmAccessible)).setChecked(SearchCriteria.isAccessible());
 
         RecyclerView rvPayment = view.findViewById(R.id.rvPayment);
         rvPayment.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -212,7 +213,9 @@ public class ConfirmReservationFragment extends Fragment {
             button.setEnabled(false);
             button.setText("Verificando disponibilidad…");
             ReservationRepository.create(hotel.getId(), roomIdList, SearchCriteria.guestsLabel(), checkIn,
-                    checkOut, total, names, new ReservationRepository.CreateCallback() {
+                    checkOut, total, names,
+                    ((CheckBox) view.findViewById(R.id.cbConfirmAccessible)).isChecked(),
+                    new ReservationRepository.CreateCallback() {
                 @Override public void onCreated(Reservation reservation) {
                     // La notificación se publica aunque el usuario ya haya salido de la pantalla
                     ClientNotifications.notify(v.getContext().getApplicationContext(), AppNotification.RESERVATION,

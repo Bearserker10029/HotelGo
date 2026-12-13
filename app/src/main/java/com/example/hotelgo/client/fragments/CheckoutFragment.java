@@ -268,11 +268,17 @@ public class CheckoutFragment extends Fragment {
         double minAmount = TaxiRepository.getMinAmount(hotel.getId());
         TextView subtitle = view.findViewById(R.id.tvTaxiBenefitSubtitle);
 
-        if (total >= minAmount) {
+        double fee = com.example.hotelgo.data.Traslado.costo(hotel, total, false);
+        if (fee > 0) {
+            ((TextView) view.findViewById(R.id.tvTaxiBenefitTitle)).setText("Traslado al aeropuerto • " + money(fee));
+        }
+        if (fee == 0) {
             subtitle.setText("Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional.");
             view.findViewById(R.id.cardTaxiBenefit).setOnClickListener(v -> switchTaxi.toggle());
         } else {
-            subtitle.setText("Disponible en reservas desde " + money(minAmount));
+            subtitle.setText(fee > 0 ? "Pídelo en los servicios de tu reserva, antes del checkout"
+                    : hotel.isTaxiVuelta() ? "Disponible en reservas desde " + money(minAmount)
+                    : "Este hotel no ofrece traslado al aeropuerto");
             switchTaxi.setEnabled(false);
             switchTaxi.setChecked(false);
             view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);

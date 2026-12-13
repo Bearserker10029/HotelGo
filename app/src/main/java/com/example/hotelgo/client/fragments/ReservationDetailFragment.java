@@ -1,5 +1,6 @@
 package com.example.hotelgo.client.fragments;
 
+import com.example.hotelgo.data.Traslado;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -47,6 +48,8 @@ public class ReservationDetailFragment extends Fragment {
 
     public static final String ARG_RESERVATION_ID = "reservationId";
 
+    private static final int TRANSFER_IN = -1;
+    private static final int TRANSFER_OUT = -2;
     private Hotel hotel;
 
     @Nullable
@@ -91,14 +94,26 @@ public class ReservationDetailFragment extends Fragment {
         rvInfo.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvInfo.setAdapter(new InfoRowAdapter(rows));
 
-        // El taxi gratuito al aeropuerto se solicita desde el checkout, no como servicio adicional
         List<ExtraService> services = new ArrayList<>();
+        for (boolean pickup : new boolean[]{true, false}) {
+            double fee = Traslado.costo(hotel, reservation.getTotal(), pickup);
+            if (fee == Traslado.NO_DISPONIBLE) continue;
+            services.add(new ExtraService(pickup ? TRANSFER_IN : TRANSFER_OUT,
+                    pickup ? "Traslado al hotel" : "Traslado al aeropuerto",
+                    fee == 0 ? "Gratis" : String.format(java.util.Locale.US, "S/ %.2f", fee), R.drawable.ic_taxi));
+        }
         for (ExtraService service : ExtraServiceRepository.getServices(reservation.getHotelId())) {
             if (service.getId() != ExtraService.ID_TAXI) services.add(service);
         }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
         rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        rvServices.setAdapter(new ExtraServiceAdapter(services, service -> orderService(reservation, service)));
+        rvServices.setAdapter(new ExtraServiceAdapter(services, service -> {
+            if (service.getId() == TRANSFER_IN || service.getId() == TRANSFER_OUT) {
+                requestTransfer(view, hotel, reservation, service.getId() == TRANSFER_IN);
+            } else {
+                orderService(reservation, service);
+            }
+        }));
 
         // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
         View btnCheckout = view.findViewById(R.id.btnCheckout);
@@ -281,6 +296,26 @@ public class ReservationDetailFragment extends Fragment {
         view.findViewById(R.id.bannerStatus).setBackgroundColor(ContextCompat.getColor(requireContext(), color));
         ((TextView) view.findViewById(R.id.tvConfirmationCode))
                 .setText("Código de confirmación: " + reservation.getCode());
+    }
+
+    /** Los dos traslados salen como servicios del hotel; tocarlos pide el taxi de verdad. */
+    private void requestTransfer(View view, Hotel hotel, Reservation reservation, boolean pickup) {
+        String problem = !Reservation.CONFIRMED.equals(reservation.getStatus())
+                ? "Podrás pedirlo cuando el hotel confirme tu reserva"
+                : pickup && reservation.isCheckedIn() ? "El traslado al hotel se pide antes del check-in"
+                : !pickup && !reservation.isCheckedIn() ? "El traslado al aeropuerto se pide cuando ya estés hospedado"
+                : Traslado.cobrado(reservation.getAdditionalServices(), pickup) != null ? "Ya pediste ese traslado"
+                : null;
+        if (problem != null) {
+            Toast.makeText(requireContext(), problem, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Bundle taxiArgs = new Bundle();
+        taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
+        taxiArgs.putString(RequestTaxiFragment.ARG_RESERVATION_CODE, reservation.getCode());
+        taxiArgs.putBoolean(RequestTaxiFragment.ARG_PICKUP, pickup);
+        Navigation.findNavController(view).navigate(R.id.action_reservationDetailFragment_to_requestTaxiFragment,
+                taxiArgs);
     }
 
     private void openInGoogleMaps() {

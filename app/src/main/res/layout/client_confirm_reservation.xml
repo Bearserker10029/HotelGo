@@ -217,6 +217,15 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <CheckBox
+                android:id="@+id/cbConfirmAccessible"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:minHeight="48dp"
+                android:text="Alguien de mi grupo tiene una discapacidad y necesita un vehículo adaptado"
+                android:textColor="@color/hg_ink" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

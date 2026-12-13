@@ -73,7 +73,6 @@ public class AdminActivity extends AppCompatActivity {
 
     private NavController navController;
     private ListenerRegistration chatsListener;
-    private final Set<String> chatsAvisados = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -351,9 +350,14 @@ public class AdminActivity extends AppCompatActivity {
 
     private void onChat(String codigo, ChatDto chat) {
         ChatRepository.setEstado(codigo, chat);
-        if (!chat.isRequiereAtencion()) {
-            chatsAvisados.remove(codigo);
-        } else if (chatsAvisados.add(codigo)) {
+        // Se guarda en el celular: si solo estuviera en memoria, se avisaría otra vez en cada arranque
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> chatsAvisados = new HashSet<>(prefs.getStringSet("chats_avisados", new HashSet<>()));
+        boolean requiere = chat.isRequiereAtencion();
+        boolean cambio = requiere ? chatsAvisados.add(codigo) : chatsAvisados.remove(codigo);
+        if (!cambio) return;
+        prefs.edit().putStringSet("chats_avisados", chatsAvisados).apply();
+        if (requiere) {
             AdminNotifications.notifyChatEscalated(this,
                     chat.getHuesped() != null ? chat.getHuesped() : "Un cliente", codigo, "consulta derivada");
         }

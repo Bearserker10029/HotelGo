@@ -303,7 +303,7 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_btn_outline_gold"
                 android:gravity="center"
-                android:text="Ver mi taxi al aeropuerto"
+                android:text="Ver mi traslado"
                 android:textColor="@color/hg_gold_dark"
                 android:textSize="15sp"
                 android:textStyle="bold"

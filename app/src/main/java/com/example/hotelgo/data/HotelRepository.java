@@ -108,6 +108,9 @@ public final class HotelRepository {
         hotel.setTaxiChildrenAllowed(dto.isTaxiAdmiteNinos());
         hotel.setTaxiAccessible(dto.isTaxiAptoDiscapacidad());
         hotel.setTaxiMinAmount(dto.getTaxiMontoMinimo());
+        hotel.setTaxiIda(dto.getTrasladoIda());
+        hotel.setTaxiPrice(dto.getTrasladoPrecio());
+        hotel.setTaxiVuelta(dto.getTrasladoVuelta());
         hotel.setPhone(dto.getTelefono());
         hotel.setSeasons(dto.getTemporadas());
         hotel.setEstado(dto.getEstado());
@@ -176,10 +179,13 @@ public final class HotelRepository {
                 .update("admiteMascotas", h.isPetsAllowed(),
                         "admiteNinos", h.isChildrenAllowed(),
                         "aptoDiscapacidad", h.isAccessible(),
-                        "taxiAdmiteMascotas", h.isTaxiPetsAllowed(),
-                        "taxiAdmiteNinos", h.isTaxiChildrenAllowed(),
-                        "taxiAptoDiscapacidad", h.isTaxiAccessible(),
                         "taxiMontoMinimo", h.getTaxiMinAmount());
+        // Aparte: si las reglas publicadas aún no permiten estos campos, el resto de políticas igual se guarda
+        FirebaseFirestore.getInstance().collection("hoteles").document(String.valueOf(h.getId()))
+                .update("trasladoIda", h.isTaxiIda(), "trasladoVuelta", h.isTaxiVuelta(),
+                        "trasladoPrecio", h.getTaxiPrice())
+                .addOnFailureListener(e -> android.util.Log.w("HotelRepository",
+                        "No se guardaron los traslados del hotel " + h.getId(), e));
         if (appContext != null) StorageHelper.guardarJsonInterno(appContext, FILE, getSearchResults());
     }
 }

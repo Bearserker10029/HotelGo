@@ -83,7 +83,8 @@ public class NewTripWorker extends Worker {
                         String guest = dto.pasajero != null ? dto.pasajero : "Huésped";
                         String hotel = dto.hotelNombre != null ? dto.hotelNombre : "Hotel";
                         String airport = dto.aeropuerto != null ? dto.aeropuerto : "Aeropuerto";
-                        DriverNotifications.notifyNewTrip(context, code, guest, hotel, airport);
+                        boolean ida = "AEROPUERTO_HOTEL".equals(dto.sentido);
+                        DriverNotifications.notifyNewTrip(context, code, guest, ida ? airport : hotel, ida ? hotel : airport);
                         if (DriverPreferences.isOnline(context)) {
                             schedule(context);
                         }

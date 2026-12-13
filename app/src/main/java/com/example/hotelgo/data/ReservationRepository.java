@@ -34,6 +34,8 @@ public final class ReservationRepository {
         long checkInDay, checkOutDay;
         double total;
         long checkinEn;
+        int children, pets;
+        boolean accessibleNeeded;
         List<String> additionalServices = new ArrayList<>();
     }
 
@@ -55,6 +57,7 @@ public final class ReservationRepository {
                 r.setTotal(s.total);
                 r.setAdditionalServices(s.additionalServices);
                 r.setCheckinEn(s.checkinEn);
+                r.setParty(s.children, s.pets, s.accessibleNeeded);
                 if (s.roomIds != null && !s.roomIds.isEmpty()) r.setRoomIds(s.roomIds);
                 reservations.add(r);
                 nextId = Math.max(nextId, s.id + 1);
@@ -124,7 +127,8 @@ public final class ReservationRepository {
      */
     public static void create(int hotelId, int roomId, String guests, LocalDate checkIn, LocalDate checkOut,
                               double total, List<String> services, CreateCallback callback) {
-        create(hotelId, java.util.Collections.singletonList(roomId), guests, checkIn, checkOut, total, services, callback);
+        create(hotelId, java.util.Collections.singletonList(roomId), guests, checkIn, checkOut, total, services, false,
+                callback);
     }
 
     /**
@@ -132,13 +136,14 @@ public final class ReservationRepository {
      * Si alguna está ocupada o en mantenimiento no se crea nada.
      */
     public static void create(int hotelId, List<Integer> roomIds, String guests, LocalDate checkIn,
-                              LocalDate checkOut, double total, List<String> services, CreateCallback callback) {
-        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, callback, 1);
+                              LocalDate checkOut, double total, List<String> services, boolean accessibleNeeded,
+                              CreateCallback callback) {
+        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, accessibleNeeded, callback, 1);
     }
 
     private static void create(int hotelId, List<Integer> roomIds, String guests, LocalDate checkIn,
-                               LocalDate checkOut, double total, List<String> services, CreateCallback callback,
-                               int attempt) {
+                               LocalDate checkOut, double total, List<String> services, boolean accessibleNeeded,
+                               CreateCallback callback, int attempt) {
         for (int roomId : roomIds) {
             if (RoomRepository.isInMaintenance(hotelId, roomId)) {
                 callback.onRoomInMaintenance();
@@ -149,6 +154,8 @@ public final class ReservationRepository {
         Reservation reservation = new Reservation(0, hotelId, roomIds.get(0), guests, Reservation.PENDING,
                 checkIn, checkOut, newCode());
         reservation.setRoomIds(roomIds);
+        reservation.setParty(com.example.hotelgo.client.SearchCriteria.getChildren(),
+                com.example.hotelgo.client.SearchCriteria.getPets(), accessibleNeeded);
         reservation.setTotal(total);
         reservation.setAdditionalServices(services);
         ReservaFirestore.crear(appContext, reservation, result -> {
@@ -161,7 +168,8 @@ public final class ReservationRepository {
                     break;
                 case CODIGO_REPETIDO:
                     if (attempt < MAX_CODE_ATTEMPTS) {
-                        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, callback, attempt + 1);
+                        create(hotelId, roomIds, guests, checkIn, checkOut, total, services, accessibleNeeded, callback,
+                                attempt + 1);
                     } else {
                         callback.onError(new IllegalStateException("No se pudo generar un código de reserva"));
                     }
@@ -180,6 +188,7 @@ public final class ReservationRepository {
         reservation.setTotal(created.getTotal());
         reservation.setAdditionalServices(created.getAdditionalServices());
         reservation.setRoomIds(created.getRoomIds());
+        reservation.setParty(created.getChildren(), created.getPets(), created.isAccessibleNeeded());
         reservations.add(reservation);
         persist();
         return reservation;
@@ -228,6 +237,20 @@ public final class ReservationRepository {
                         callback.onError(e);
                     }
                 });
+    }
+
+    /** Descuenta un traslado pagado que se canceló o que ningún taxista aceptó. No hace nada si no se cobró. */
+    public static synchronized void quitarTraslado(String code, boolean llegada) {
+        Reservation r = findByCode(code);
+        if (r == null || !r.isActive()) return;
+        List<String> services = r.getAdditionalServices();
+        String linea = Traslado.cobrado(services, llegada);
+        if (linea == null) return;
+        services.remove(linea);
+        r.setAdditionalServices(services);
+        r.setTotal(r.getTotal() - Traslado.precioDe(linea));
+        persist();
+        ReservaFirestore.actualizarServicios(r.getCode(), services, r.getTotal());
     }
 
     public static void complete(int id) {
@@ -298,6 +321,7 @@ public final class ReservationRepository {
                     r.setAdditionalServices(dto.getServicios());
                     r.setRoomIds(dto.idsDeHabitaciones());
                     r.setCheckinEn(dto.getCheckinEn());
+                    r.setParty(dto.getNinos(), dto.getMascotas(), dto.isNecesitaAccesible());
                     reservations.add(r);
                     changed = true;
                 } else if (local.getHotelId() != dto.getHotelId() || local.getRoomId() != dto.getHabitacionId()) {
@@ -311,6 +335,7 @@ public final class ReservationRepository {
                     r.setAdditionalServices(dto.getServicios());
                     r.setRoomIds(dto.idsDeHabitaciones());
                     r.setCheckinEn(dto.getCheckinEn());
+                    r.setParty(dto.getNinos(), dto.getMascotas(), dto.isNecesitaAccesible());
                     reservations.set(reservations.indexOf(local), r);
                     changed = true;
                 } else {
@@ -361,6 +386,9 @@ public final class ReservationRepository {
             s.checkInDay = r.getCheckInDate().toEpochDay(); s.checkOutDay = r.getCheckOutDate().toEpochDay();
             s.total = r.getTotal(); s.additionalServices = r.getAdditionalServices();
             s.checkinEn = r.getCheckinEn();
+            s.children = r.getChildren();
+            s.pets = r.getPets();
+            s.accessibleNeeded = r.isAccessibleNeeded();
             s.roomIds = r.getRoomIds();
             snapshot.creadas.add(s);
         }
