@@ -111,9 +111,9 @@
                 <EditText
                     android:id="@+id/etAuthCorreo"
                     style="@style/HgFieldInput"
-                    android:autofillHints="emailAddress"
-                    android:hint="Correo electrónico"
-                    android:inputType="textEmailAddress" />
+                    android:autofillHints="username"
+                    android:hint="Correo o nombre de usuario"
+                    android:inputType="text|textNoSuggestions" />
             </LinearLayout>
 
             <LinearLayout

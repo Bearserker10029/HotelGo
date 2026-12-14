@@ -181,6 +181,7 @@ public class LoginActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.btnAuthCambiarModo)).setText(modoRegistro
                 ? "¿Ya tienes cuenta? Inicia sesión" : "¿No tienes cuenta? Crear cuenta");
         findViewById(R.id.boxAuthNombre).setVisibility(modoRegistro ? View.VISIBLE : View.GONE);
+        ((android.widget.EditText) findViewById(R.id.etAuthCorreo)).setHint(modoRegistro ? "Correo electrónico" : "Correo o nombre de usuario");
         findViewById(R.id.btnAuthOlvide).setVisibility(modoRegistro ? View.GONE : View.VISIBLE);
         mostrarErrorAuth(null);
     }
@@ -193,6 +194,8 @@ public class LoginActivity extends AppCompatActivity {
 
     private void enviarFormulario() {
         String correo = ((android.widget.EditText) findViewById(R.id.etAuthCorreo)).getText().toString().trim();
+        // Al iniciar sesión se acepta el nombre de perfil de las cuentas de prueba («Juan Pérez») además del correo
+        if (!modoRegistro) correo = AliasCuentas.resolver(correo);
         String clave = ((android.widget.EditText) findViewById(R.id.etAuthClave)).getText().toString();
         String nombre = ((android.widget.EditText) findViewById(R.id.etAuthNombre)).getText().toString()
                 .trim().replaceAll("\\s+", " ");
@@ -200,7 +203,7 @@ public class LoginActivity extends AppCompatActivity {
         if (modoRegistro && nombre.split(" ").length < 2) {
             mostrarErrorAuth("Ingresa tu nombre y apellido.");
         } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
-            mostrarErrorAuth("Escribe un correo electrónico válido.");
+            mostrarErrorAuth(modoRegistro ? "Escribe un correo electrónico válido." : "Escribe tu correo o tu nombre de usuario.");
         } else if (clave.isEmpty()) {
             mostrarErrorAuth("Escribe tu contraseña.");
         } else if (modoRegistro && PasswordPolicy.validar(clave, correo) != null) {
@@ -310,7 +313,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void recuperarClave() {
-        String correo = ((android.widget.EditText) findViewById(R.id.etAuthCorreo)).getText().toString().trim();
+        String correo = AliasCuentas.resolver(((android.widget.EditText) findViewById(R.id.etAuthCorreo)).getText().toString().trim());
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(correo).matches()) {
             mostrarErrorAuth("Escribe tu correo arriba y vuelve a tocar \"¿Olvidaste tu contraseña?\".");
             return;
