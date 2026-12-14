@@ -1,0 +1,78 @@
+﻿- `7.1.2-superadmin-usuarios.png` — Superadmin: pestaña Usuarios (lista de administradores)
+- `7.1.2-superadmin-resumen.png` — Superadmin: Sistema → Resumen (hoteles activos, reservas y ventas del mes, alertas)
+- `7.1.2-superadmin-ficha-administrador.png` — Superadmin: Usuarios → toca al administrador → ficha con estado (activo/inactivo), hotel asignado, Editar y Eliminar
+- `7.1.2-superadmin-usuarios.png` ya listada arriba: Usuarios con filtros Todos/Clientes/Admins/Taxistas y buscador
+- `7.1.3-admin-dashboard-ocupacion.png` — Administrador: Dashboard → Ocupación (ocupación, ingresos, check-ins/outs del día y habitaciones por tipo)
+- `7.1.3-admin-dashboard-ingresos.png` — Administrador: Dashboard → Ingresos
+- `7.1.3-admin-dashboard-actividad.png` — Administrador: Dashboard → Actividad reciente
+- `7.1.3-admin-checkin.png` — Administrador: pestaña Check-in (escanear QR o escribir el código de la reserva)
+- `7.1.3-admin-reservas.png` — Administrador: Reservas (filtros por fecha, búsqueda, pestañas Todas/Pendientes/Confirmadas/Canceladas, Ver detalles)
+- `7.1.3-admin-cuartos.png` — Administrador: Cuartos (lista de habitaciones con filtros por estado y botón +)
+- `7.1.3-admin-mi-hotel.png` — Administrador: Mi hotel (datos, ubicación, fotos, políticas, taxis, estadísticas)
+- `7.1.1-login.png` — Todos los roles: pantalla de inicio de sesión (correo y contraseña, Continuar con Google, Crear cuenta, ¿Olvidaste tu contraseña?)
+- `7.1.2-superadmin-hoteles.png` — Superadmin: pestaña Hoteles (lista de hoteles, botón + para registrar uno nuevo)
+- `7.1.2-superadmin-logs.png` — Superadmin: Sistema → Logs (eventos de todos los roles, con búsqueda y filtros por categoría)
+- `7.1.2-superadmin-perfil.png` — Superadmin: Perfil (datos de la cuenta y cierre de sesión)
+- `7.1.5-cliente-inicio.png` — Cliente: pantalla Inicio (búsqueda, hoteles mejor calificados, botón IA, menú Inicio/Chat/Reservas/Perfil)
+- `7.1.5-cliente-buscar-hoteles.png` — Cliente: Inicio → Buscar y reservar → pestaña Hoteles (buscador, filtros de fechas, estrellas, ciudad y orden; lista de alojamientos)
+- `7.1.5-cliente-fechas-huespedes.png` — Cliente: Buscar alojamiento → pestaña Fechas y huéspedes (fechas, adultos, niños, mascotas, personas con discapacidad, Ver resultados)
+- `7.1.5-cliente-calendario.png` — Cliente: selector de fechas de la estadía (rango de entrada y salida)
+- `7.1.5-cliente-resultados-disponibilidad.png` — Cliente: resultados con disponibilidad real para las noches elegidas (20–22 dic 2026, 2 huéspedes)
+- `7.1.5-cliente-calendario.png` — Cliente: selector de fechas (rango de entrada y salida)
+- `7.1.5-cliente-detalle-hotel.png` — Cliente: detalle del hotel (fotos, valoración, rango de precios, políticas de mascotas/niños/accesibilidad, habitaciones y precios)
+- `7.1.5-cliente-detalle-hotel-habitaciones.png` — Cliente: detalle del hotel, más abajo: habitaciones y precios, botón «Ver habitaciones disponibles», servicios, descripción y reseñas
+- `7.1.5-cliente-seleccionar-habitacion.png` — Cliente: Seleccionar habitación para las fechas elegidas (tipo, capacidad y precio; botón Cambiar fechas)
+- `7.1.5-cliente-habitacion-seleccionada.png` — Cliente: habitación marcada como «Seleccionada», capacidad cubierta (2 de 2 huéspedes) y botón Continuar
+- `7.1.5-cliente-confirmar-reserva.png` — Cliente: Confirmar reserva (hotel, habitación, fechas, huéspedes, desglose con IGV 18 %, total a pagar, servicios adicionales y método de pago con «Agregar tarjeta»)
+- `7.1.5-cliente-confirmar-reserva-con-tarjeta.png` — Cliente: Confirmar reserva con la tarjeta simulada guardada (Visa ···· 4242) seleccionada
+- `7.1.5-cliente-mis-reservas-pendiente.png` — Cliente: Reservas → Próximas: la reserva nueva queda Pendiente hasta que el hotel la confirme (pestañas Próximas/Completadas/Canceladas, campana de notificaciones)
+- `7.1.5-cliente-detalle-reserva-pendiente.png` — Cliente: Detalle de la reserva pendiente (código HG-26XHU2, check-in/check-out, habitación, huéspedes, mapa del hotel y Cancelar mi reserva)
+- `7.1.3-admin-precios-temporada.png` — Administrador: Mi hotel → Precios por temporada (atajos Fiestas Patrias, Inti Raymi, Año Nuevo y Semana Santa, y «Agregar otra temporada»)
+- `7.1.3-admin-alerta-nueva-reserva.png` — Administrador: Dashboard → Actividad: aparece «Nueva reserva por confirmar» con huésped, habitación, fechas y código
+- `7.1.3-admin-reservas-pendientes.png` — Administrador: Reservas → filtro Pendientes: la reserva nueva del cliente (Llamar huésped / Ver detalles)
+- `7.1.3-admin-detalle-reserva-pendiente.png` — Administrador: detalle de la reserva pendiente (pestañas Datos/Cargos/Timeline, huésped, fechas, total, Llamar, Mensaje, Confirmar reserva y Cancelar reserva)
+- `7.1.3-admin-reserva-confirmada.png` — Administrador: la reserva pasa a «Reserva confirmada» y el botón cambia a «Confirmar llegada»
+- `7.1.5-cliente-reserva-confirmada.png` — Cliente: Reservas → Próximas: la reserva pasa a «Confirmada» y la campana muestra los avisos nuevos
+- `7.1.5-cliente-detalle-reserva-confirmada.png` — Cliente: detalle con la estadía confirmada («¡Tu estadía está confirmada!»), botones Mostrar mi QR de check-in y Contactar con el hotel
+- `7.1.5-cliente-qr-checkin.png` — Cliente: QR de check-in para mostrar en recepción, con el código de la reserva debajo (HG-26XHU2)
+- `7.1.5-cliente-chat-vacio.png` — Cliente: chat privado con el hotel, abierto con la reserva confirmada (cabecera con hotel y código, llamar, campo de mensaje)
+- `7.1.5-cliente-chat-asistente-virtual.png` — Cliente: chat con el hotel; el asistente virtual responde primero (horario de check-in) y deriva a una persona lo que no puede resolver
+- `7.1.3-admin-recepcion-checkin-activa.png` — Administrador: Recepción → Check-in (Escanear QR del huésped, Ingresar el código a mano y Llegadas de hoy)
+- `7.1.3-admin-checkin-fecha-no-corresponde.png` — Administrador: Check-in con código a mano; si la reserva no es de hoy, la app rechaza: «hoy no corresponde check-in» (validación de fechas)
+- `7.1.5-cliente-dos-reservas.png` — Cliente: Mis reservas con dos reservas (una Pendiente marcada NUEVA y otra Confirmada)
+- `7.1.3-admin-timeline-reserva.png` — Administrador: detalle de reserva → Timeline (reserva creada, confirmada, check-in y check-out programados, cobro tras el checkout)
+- `7.1.3-admin-registrar-checkin.png` — Administrador: Check-in con el código de la reserva: diálogo «Registrar check-in» con huésped, habitación, código y fechas, y Llegadas de hoy
+- `7.1.3-admin-checkin-registrado.png` — Administrador: check-in registrado; el huésped aparece «✓ Registrado» en Llegadas de hoy
+- `7.1.5-cliente-hospedado-checkout.png` — Cliente: tras el check-in el detalle dice «Estás hospedado aquí» y aparece el botón Realizar checkout
+- `7.1.5-cliente-checkout-formulario.png` — Cliente: Checkout (resumen de consumo con IGV, tarjeta que cobrará el hotel, calificación de 1 a 5 estrellas, observaciones obligatorias de mínimo 10 caracteres y foto opcional)
+- `7.1.5-cliente-reserva-completada.png` — Cliente: tras el checkout la reserva pasa a Completadas y llegan nuevas notificaciones
+- `7.1.3-admin-recepcion-checkout.png` — Administrador: Recepción → Check-out: Salidas de hoy con el checkout hecho por el huésped en la app (alerta con insignia roja)
+- `7.1.3-admin-cobro-checkout.png` — Administrador: Cobro de checkout (valoración y observaciones del huésped, estadía, cobros adicionales, tarjeta registrada y botón Cobrar; «+ Agregar» para cargos con monto, motivo y observación)
+- `7.1.3-admin-confirmar-cobro.png` — Administrador: diálogo «Confirmar cobro» (monto y tarjeta simulada que se cargará)
+- `7.1.3-admin-cobro-registrado.png` — Administrador: cobro realizado; la salida pasa a «✓ Registrado» y el cliente recibe la notificación del cobro
+- `7.1.3-admin-mi-hotel-datos.png` — Administrador: Mi hotel → Datos (descripción y teléfono, servicios, políticas y accesibilidad, mensajes, taxis al aeropuerto, calendario, estadísticas y precios por temporada)
+- `7.1.3-admin-politicas-taxi.png` — Administrador: Mi hotel → Políticas y accesibilidad: interruptores de mascotas, niños y discapacidad, y Monto mínimo para traslado gratis (S/)
+- `7.1.3-admin-politicas-taxi.png` — Administrador: Políticas y accesibilidad con el monto mínimo para traslado gratis (taxi)
+- `7.1.2-superadmin-mi-perfil.png` — Superadmin: Mi perfil (nombre, correo, rol Superadministrador, Editar perfil, ayuda, términos y Cerrar sesión)
+- `7.1.4-taxista-viajes-disponibles.png` — Taxista: Viajes, interruptor «Estás en línea» y lista de pedidos disponibles
+- `7.1.4-taxista-en-curso.png` — Taxista: En curso (servicio activo del taxista)
+- `7.1.4-taxista-historial.png` — Taxista: Historial (ganancias y calificaciones)
+- `7.1.4-taxista-perfil.png` — Taxista: Perfil (perfil, vehículo y ajustes)
+- `7.1.5-cliente-inicio-proxima-estadia.png` — Cliente: Inicio con la tarjeta «Tu próxima estadía» (hotel, fechas, estado y código) y acceso a Ver detalles
+- `7.1.5-cliente-resena-estadia-verificada.png` — Cliente: detalle del hotel con la reseña del huésped marcada «Estadía verificada» (valoración, noches, tipo de habitación y comentario)
+- `a-servicio-taxi-formulario.png` — Servicio de traslado (Taxi al aeropuerto) creado por el administrador del hotel
+- a-servicios-lista-taxi.png: Servicios del hotel con el traslado 'Taxi al aeropuerto' (S/ 40, gratis si la reserva supera el monto minimo)
+- 7.1.5-cliente-taxi-gratis-disponible.png: Estadia activa; en Servicios adicionales aparece 'Taxi al aeropuerto - Gratis' porque la reserva supera el monto minimo del hotel
+- 7.1.5-cliente-pedir-taxi-aeropuerto.png: Pantalla 'Taxi al aeropuerto': origen hotel, aeropuertos cercanos calculados por distancia (Talara 57 km), costo Gratis
+- 7.1.5-cliente-solicitar-taxi-formulario.png: Formulario del taxi con aeropuerto, fecha y hora, pasajeros y notas
+- 7.1.5-cliente-taxi-solicitado.png: Seguimiento 'Tu traslado' en estado SOLICITADO, buscando taxista
+- 7.1.4-taxista-solicitud-recibida.png: El taxista recibe la notificacion 'Nueva solicitud de traslado' y ve la solicitud en Viajes disponibles (pasajero, hora, origen hotel, destino aeropuerto, distancia)
+- 7.1.4-taxista-viaje-asignado.png: Viaje en curso en estado asignado: punto de recojo, destino, hora, 'Lo paga el hotel' y boton Salir hacia el hotel
+- 7.1.4-taxista-en-camino-al-hotel.png: El taxista pulso 'Salir hacia el hotel' y el viaje pasa a 'En camino al hotel'
+- 7.1.4-taxista-en-traslado.png: Pasajero a bordo: el viaje pasa a 'En traslado al destino' y aparece Escanear QR para finalizar
+- 7.1.4-taxista-escanear-qr.png: Dialogo para finalizar el viaje escaneando el QR del huesped con la camara o ingresando el codigo TX- manualmente
+- 7.1.5-cliente-taxi-en-traslado.png: El cliente sigue el traslado en tiempo real: datos del taxista y vehiculo, estado EN TRASLADO y boton Ver mi codigo QR
+- 7.1.5-cliente-taxi-codigo-qr.png: Codigo QR del servicio (TX-...) que el huesped muestra al taxista al llegar al destino
+- `7.1.4-taxista-historial-viaje-finalizado.png` — - 7.1.4-taxista-historial-viaje-finalizado.png: Historial del taxista con el viaje finalizado tras validar el codigo QR del huesped
+- 7.1.5-cliente-taxi-finalizado-calificar.png: Traslado finalizado ('Llegaste a ...'): el cliente califica al taxista con estrellas y comentario opcional
+- `7.1.5-cliente-taxi-calificacion-lista.png` — - 7.1.5-cliente-taxi-calificacion-lista.png: Calificacion de 5 estrellas con comentario lista para enviar
