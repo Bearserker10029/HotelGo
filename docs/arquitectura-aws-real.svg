@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1180" viewBox="0 0 1900 1180" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#37474f"/></marker>
+    <marker id="g" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9e9e9e"/></marker>
+    <style>
+      .t{font-size:17px;fill:#1b1b1b}.s{font-size:14px;fill:#455a64}.h{font-size:15px;font-weight:700;fill:#1b1b1b}
+      .box{fill:#fff;stroke:#37474f;stroke-width:2;rx:10}
+      .cmp{fill:#fff3e0;stroke:#e65100;stroke-width:2.5;rx:10}
+      .dat{fill:#e3f2fd;stroke:#1565c0;stroke-width:2.5;rx:10}
+      .sto{fill:#e8f5e9;stroke:#2e7d32;stroke-width:2.5;rx:10}
+      .net{fill:#f3e5f5;stroke:#6a1b9a;stroke-width:2.5;rx:10}
+      .ops{fill:#fce4ec;stroke:#ad1457;stroke-width:2.5;rx:10}
+      .ext{fill:#eceff1;stroke:#546e7a;stroke-width:2;rx:10;stroke-dasharray:7 4}
+      .ln{stroke:#37474f;stroke-width:2.5;fill:none;marker-end:url(#a)}
+      .lg{stroke:#9e9e9e;stroke-width:2.2;fill:none;stroke-dasharray:8 6;marker-end:url(#g)}
+      .lb{font-size:13px;fill:#263238;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1900" height="1180" fill="#fafafa"/>
+  <text x="40" y="45" font-size="28" font-weight="700" fill="#1b1b1b">HotelGo · Arquitectura desplegada en AWS (estado real, 14/12/2026)</text>
+  <text x="40" y="72" class="s" font-size="15">Cuenta 671984136888 · región us-east-1 · plan FREE de AWS · el backend de taxis es un monolito modular (1 contenedor) con funciones serverless de apoyo</text>
+
+  <!-- Clientes -->
+  <text x="40" y="118" class="h">Clientes</text>
+  <rect class="box" x="40" y="130" width="250" height="120"/>
+  <text x="60" y="160" class="t" font-weight="700">App móvil HotelGo</text>
+  <text x="60" y="184" class="s">Android · Java · Retrofit · Room</text>
+  <text x="60" y="206" class="s">Cliente · Admin hotel</text>
+  <text x="60" y="228" class="s">Superadmin · Taxista</text>
+  <rect class="box" x="40" y="290" width="250" height="110"/>
+  <text x="60" y="320" class="t" font-weight="700">Navegador web</text>
+  <text x="60" y="344" class="s">Portal Thymeleaf (Taxista,</text>
+  <text x="60" y="366" class="s">Superadmin, Admin hotel)</text>
+
+  <text x="40" y="470" class="h">Servicios externos</text>
+  <rect class="ext" x="40" y="482" width="250" height="150"/>
+  <text x="60" y="512" class="t" font-weight="700">Firebase (Google)</text>
+  <text x="60" y="536" class="s">Authentication · Firestore</text>
+  <text x="60" y="558" class="s">Cloud Messaging (FCM)</text>
+  <text x="60" y="580" class="s">Reservas, hoteles, chat y</text>
+  <text x="60" y="602" class="s">cuentas viven aquí</text>
+  <rect class="ext" x="40" y="660" width="250" height="90"/>
+  <text x="60" y="690" class="t" font-weight="700">SMTP (Gmail)</text>
+  <text x="60" y="714" class="s">Correos de aprobación</text>
+
+  <!-- Nube AWS -->
+  <rect x="340" y="95" width="1520" height="1050" rx="14" fill="none" stroke="#e65100" stroke-width="3"/>
+  <text x="356" y="122" font-size="18" font-weight="700" fill="#e65100">AWS Cloud · us-east-1</text>
+
+  <!-- API Gateway -->
+  <rect class="net" x="380" y="230" width="250" height="190"/>
+  <text x="400" y="262" class="t" font-weight="700">API Gateway (HTTP API)</text>
+  <text x="400" y="286" class="s">hotelgo-taxi-api · stage $default</text>
+  <text x="400" y="312" class="s">ANY /  y  ANY /{proxy+}</text>
+  <text x="400" y="334" class="s">→ proxy HTTPS a la EC2</text>
+  <text x="400" y="360" class="s">POST /fotos/firmar</text>
+  <text x="400" y="382" class="s">GET /fotos/ver/{key+} → Lambda</text>
+  <text x="400" y="406" class="s">Límite: 50 req/s, ráfaga 100</text>
+
+  <!-- VPC -->
+  <rect x="690" y="140" width="690" height="800" rx="12" fill="#f1f8e9" stroke="#558b2f" stroke-width="2.5"/>
+  <text x="706" y="166" class="h" fill="#33691e">VPC hotelgo-vpc · 10.0.0.0/16 · Internet Gateway · sin NAT</text>
+
+  <rect x="710" y="185" width="650" height="360" rx="10" fill="#ffffff" stroke="#7cb342" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="726" y="210" class="s" font-weight="700">Subred pública-a 10.0.1.0/24 (AZ us-east-1a) · pública-b 10.0.2.0/24 (1b)</text>
+  <rect class="cmp" x="735" y="225" width="600" height="300"/>
+  <text x="755" y="256" class="t" font-weight="700">EC2 hotelgo-web · t3.small · EBS gp3 8 GB</text>
+  <text x="755" y="278" class="s">Elastic IP 100.57.134.91 · SG web-hotelgo (80, 443) · rol hotelgo-ec2-role</text>
+  <rect class="box" x="760" y="296" width="230" height="86"/>
+  <text x="776" y="324" class="t" font-weight="700">Caddy</text>
+  <text x="776" y="346" class="s">TLS (100-57-134-91.sslip.io)</text>
+  <text x="776" y="366" class="s">reverse proxy → :8080</text>
+  <rect class="box" x="1040" y="296" width="270" height="212"/>
+  <text x="1056" y="324" class="t" font-weight="700">Docker · contenedor «taxi»</text>
+  <text x="1056" y="348" class="s">Spring Boot 4.1.1 · Java 17</text>
+  <text x="1056" y="372" class="s">Monolito modular en capas:</text>
+  <text x="1056" y="394" class="s">· Web Thymeleaf (panel)</text>
+  <text x="1056" y="414" class="s">· API REST /api/* (JWT)</text>
+  <text x="1056" y="434" class="s">· Auth · Taxistas · Viajes</text>
+  <text x="1056" y="454" class="s">· Hoteles · Fotos · Push</text>
+  <text x="1056" y="474" class="s">· Tareas programadas · SMTP</text>
+  <text x="1056" y="496" class="s">Imagen ECR hotelgo-taxi:2.4</text>
+  <rect class="box" x="760" y="400" width="230" height="108"/>
+  <text x="776" y="428" class="t" font-weight="700">Script de arranque</text>
+  <text x="776" y="450" class="s">/opt/arrancar.sh (SSM)</text>
+  <text x="776" y="470" class="s">lee Secrets Manager,</text>
+  <text x="776" y="490" class="s">docker run --restart</text>
+
+  <rect x="710" y="580" width="650" height="190" rx="10" fill="#ffffff" stroke="#7cb342" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="726" y="604" class="s" font-weight="700">Subredes privadas: privada-a 10.0.11.0/24 (1a) · privada-b 10.0.12.0/24 (1b)</text>
+  <rect class="dat" x="735" y="620" width="600" height="130"/>
+  <text x="755" y="650" class="t" font-weight="700">Amazon RDS MySQL 8.4 · hotelgo-db</text>
+  <text x="755" y="674" class="s">db.t4g.micro · 20 GB gp2 cifrado · una AZ · sin acceso público</text>
+  <text x="755" y="696" class="s">SG db-hotelgo: 3306 solo desde el SG de la web</text>
+  <text x="755" y="718" class="s">Backups automáticos (1 día) · protección contra borrado</text>
+  <text x="755" y="740" class="s">Tablas: taxistas, viajes, usuarios, hoteles, calificaciones, sesiones…</text>
+
+  <!-- Servicios regionales a la derecha -->
+  <text x="1410" y="166" class="h">Fotos (serverless, evento S3 → SQS → Lambda)</text>
+  <rect class="cmp" x="1410" y="180" width="420" height="78"/>
+  <text x="1430" y="208" class="t" font-weight="700">Lambda hotelgo-fotos</text>
+  <text x="1430" y="232" class="s">Python 3.12 · 128 MB · 10 s · URL prefirmada / lectura</text>
+  <rect class="sto" x="1410" y="285" width="420" height="70"/>
+  <text x="1430" y="313" class="t" font-weight="700">S3 hotelgo-fotos</text>
+  <text x="1430" y="337" class="s">Cifrado AES-256 · acceso público bloqueado · 10 objetos</text>
+  <rect class="net" x="1410" y="382" width="420" height="66"/>
+  <text x="1430" y="410" class="t" font-weight="700">SQS hotelgo-fotos-validar (+ DLQ)</text>
+  <text x="1430" y="432" class="s">Evento s3:ObjectCreated:* (*.jpg)</text>
+  <rect class="cmp" x="1410" y="475" width="420" height="78"/>
+  <text x="1430" y="503" class="t" font-weight="700">Lambda hotelgo-fotos-validar</text>
+  <text x="1430" y="527" class="s">Python 3.12 · 128 MB · 30 s · valida cada foto subida</text>
+
+  <text x="1410" y="595" class="h">Despliegue y secretos</text>
+  <rect class="sto" x="1410" y="608" width="200" height="86"/>
+  <text x="1426" y="636" class="t" font-weight="700">Amazon ECR</text>
+  <text x="1426" y="658" class="s">hotelgo-taxi (2.1, 2.4)</text>
+  <rect class="sto" x="1630" y="608" width="200" height="86"/>
+  <text x="1646" y="636" class="t" font-weight="700">S3 hotelgo-deploy</text>
+  <text x="1646" y="658" class="s">JAR de respaldo (124 MB)</text>
+  <rect class="ops" x="1410" y="715" width="420" height="82"/>
+  <text x="1430" y="743" class="t" font-weight="700">Secrets Manager</text>
+  <text x="1430" y="767" class="s">hotelgo/app (JWT, SMTP, claves) · secreto de RDS</text>
+
+  <!-- Operación -->
+  <text x="356" y="975" class="h">Operación, observabilidad y costo</text>
+  <rect class="ops" x="356" y="990" width="250" height="128"/>
+  <text x="372" y="1018" class="t" font-weight="700">CloudWatch</text>
+  <text x="372" y="1040" class="s">Logs /hotelgo/taxi (14 días)</text>
+  <text x="372" y="1060" class="s">Alarmas: EC2 StatusCheck,</text>
+  <text x="372" y="1080" class="s">RDS CPU &gt; 80 %</text>
+  <rect class="ops" x="626" y="990" width="200" height="128"/>
+  <text x="642" y="1018" class="t" font-weight="700">SNS hotelgo-alertas</text>
+  <text x="642" y="1040" class="s">Aviso por correo</text>
+  <text x="642" y="1060" class="s">de las alarmas</text>
+  <rect class="ops" x="846" y="990" width="260" height="128"/>
+  <text x="862" y="1018" class="t" font-weight="700">EventBridge Scheduler</text>
+  <text x="862" y="1040" class="s">America/Lima: apagar EC2 01:00,</text>
+  <text x="862" y="1060" class="s">RDS 01:05; encender RDS 05:45,</text>
+  <text x="862" y="1080" class="s">EC2 06:00 (ahorro de costo)</text>
+  <rect class="ops" x="1126" y="990" width="250" height="128"/>
+  <text x="1142" y="1018" class="t" font-weight="700">Systems Manager (SSM)</text>
+  <text x="1142" y="1040" class="s">Acceso sin SSH, Run Command</text>
+  <text x="1142" y="1060" class="s">y despliegues de la imagen</text>
+  <rect class="ops" x="1396" y="990" width="220" height="128"/>
+  <text x="1412" y="1018" class="t" font-weight="700">CloudTrail</text>
+  <text x="1412" y="1040" class="s">hotelgo-auditoria → S3</text>
+  <text x="1412" y="1060" class="s">(1 330 objetos)</text>
+  <rect class="ops" x="1636" y="990" width="194" height="128"/>
+  <text x="1652" y="1018" class="t" font-weight="700">AWS Budgets</text>
+  <text x="1652" y="1040" class="s">hotelgo-mensual</text>
+  <text x="1652" y="1060" class="s">límite US$ 25</text>
+
+  <!-- Conexiones -->
+  <path class="ln" d="M290,190 L380,290"/><text class="lb" x="300" y="228">HTTPS · JWT</text>
+  <path class="ln" d="M290,345 L380,345"/><text class="lb" x="296" y="338">HTTPS</text>
+  <path class="ln" d="M630,325 C660,325 700,330 760,340"/><text class="lb" x="640" y="316">HTTPS 443</text>
+  <path class="ln" d="M990,340 L1040,340"/><text class="lb" x="992" y="330">:8080</text>
+  <path class="ln" d="M1180,508 L1180,620"/><text class="lb" x="1190" y="580">JDBC 3306</text>
+  <path class="ln" d="M505,230 L505,128 L1610,128 L1610,180"/><text class="lb" x="760" y="121">POST /fotos/firmar · GET /fotos/ver → Lambda hotelgo-fotos</text>
+  <path class="ln" d="M1620,258 L1620,285"/>
+  <path class="ln" d="M1620,355 L1620,382"/>
+  <path class="ln" d="M1620,448 L1620,475"/>
+  <path class="lg" d="M1310,330 L1380,330 L1380,240 L1410,240"/><text class="lb" x="1318" y="352" fill="#757575">relay de fotos</text><text class="lb" x="1318" y="368" fill="#757575">(sin configurar)</text>
+  <path class="lg" d="M1410,650 L1395,650 L1395,556 L1265,556 L1265,525"/><text class="lb" x="1272" y="550" fill="#616161">pull de la imagen</text>
+  <path class="lg" d="M1410,770 L1385,770 L1385,570 L880,570 L880,525"/><text class="lb" x="896" y="566" fill="#616161">lectura de secretos al arrancar</text>
+  <path class="ln" d="M40,175 L20,175 L20,540 L40,540"/><path class="ln" d="M40,540 L20,540" style="display:none"/>
+  <text class="lb" x="46" y="268" style="display:none">x</text>
+  <path class="lg" d="M606,1054 L626,1054" style="marker-end:url(#g)"/>
+</svg>
