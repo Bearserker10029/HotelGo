@@ -53,14 +53,18 @@ public class ReservationDetailFragment extends Fragment {
     private Hotel hotel;
     private Runnable servicesListener;
     private Runnable stateListener;
+    private com.google.firebase.firestore.ListenerRegistration myServicesListener;
+    /** Diálogo del QR de check-in mientras está abierto: se cierra solo cuando recepción lo registra. */
+    private AlertDialog checkinQrDialog;
 
     /** Botones que dependen del estado de la reserva (checkout, chat, QR de check-in y cancelar). */
     private void bindStateButtons(View view, Reservation reservation) {
         view.findViewById(R.id.btnCheckout).setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.btnContactHotel).setVisibility(
                 Reservation.CONFIRMED.equals(reservation.getStatus()) ? View.VISIBLE : View.GONE);
-        // QR de check-in: con la reserva confirmada, hasta que termine la estadía
+        // QR de check-in: con la reserva confirmada, hasta que el hotel registre la llegada
         view.findViewById(R.id.btnCheckinQr).setVisibility(Reservation.CONFIRMED.equals(reservation.getStatus())
+                && !reservation.isCheckedIn()
                 && LocalDate.now().isBefore(reservation.getCheckOutDate()) ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.btnCancelReservation).setVisibility(
                 reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
@@ -75,6 +79,14 @@ public class ReservationDetailFragment extends Fragment {
         if (servicesListener != null) {
             com.example.hotelgo.data.HotelServiceRepository.removeListener(servicesListener);
             servicesListener = null;
+        }
+        if (checkinQrDialog != null) {
+            checkinQrDialog.dismiss();
+            checkinQrDialog = null;
+        }
+        if (myServicesListener != null) {
+            myServicesListener.remove();
+            myServicesListener = null;
         }
         super.onDestroyView();
     }
@@ -122,6 +134,7 @@ public class ReservationDetailFragment extends Fragment {
         rvInfo.setAdapter(new InfoRowAdapter(rows));
 
         bindServices(view, hotel, reservation);
+        listenMyServices(view, reservation);
         // Los servicios y los traslados llegan de Firestore: se vuelven a dibujar cuando cambian
         servicesListener = () -> {
             if (isAdded() && getView() != null) bindServices(getView(), hotel, reservation);
@@ -143,15 +156,12 @@ public class ReservationDetailFragment extends Fragment {
                 if (isAdded() && getView() != null) {
                     bindHeader(getView(), current);
                     bindStateButtons(getView(), current);
+                    confirmCheckinIfWaiting(current);
                 }
             });
         };
         ReservationRepository.addListener(stateListener);
-        btnCheckout.setOnClickListener(v -> {
-            Bundle checkoutArgs = new Bundle();
-            checkoutArgs.putInt(ARG_RESERVATION_ID, reservation.getId());
-            Navigation.findNavController(v).navigate(R.id.action_reservationDetailFragment_to_checkoutFragment, checkoutArgs);
-        });
+        btnCheckout.setOnClickListener(v -> openCheckout(view, reservation.getId()));
 
         View btnTrackTaxi = view.findViewById(R.id.btnTrackTaxi);
         // El ViewModel es de Activity y guarda UN solo viaje activo: sin este filtro, el taxi pedido
@@ -208,6 +218,20 @@ public class ReservationDetailFragment extends Fragment {
                         .show());
     }
 
+    /** Si el huésped está mostrando su QR y recepción registra la llegada, se le confirma en ese momento. */
+    private void confirmCheckinIfWaiting(Reservation current) {
+        if (!current.isCheckedIn() || checkinQrDialog == null) return;
+        boolean showing = checkinQrDialog.isShowing();
+        checkinQrDialog.dismiss();
+        checkinQrDialog = null;
+        if (!showing) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Check-in confirmado")
+                .setMessage("El hotel registró tu llegada. ¡Disfruta tu estadía!")
+                .setPositiveButton("Entendido", null)
+                .show();
+    }
+
     /** QR de la reserva para el check-in: recepción lo escanea (mismo mecanismo que el QR del taxi). */
     private void showCheckinQr(Reservation reservation) {
         android.graphics.Bitmap qr = com.example.hotelgo.util.CheckinQr.bitmap(
@@ -235,7 +259,7 @@ public class ReservationDetailFragment extends Fragment {
         code.setGravity(android.view.Gravity.CENTER);
         code.setPadding(0, pad / 2, 0, 0);
         box.addView(code);
-        new AlertDialog.Builder(requireContext())
+        checkinQrDialog = new AlertDialog.Builder(requireContext())
                 .setTitle("QR de check-in")
                 .setMessage("Muéstralo en recepción de " + hotel.getName() + " para registrar tu llegada.")
                 .setView(box)
@@ -259,7 +283,7 @@ public class ReservationDetailFragment extends Fragment {
                     fee == 0 ? "Gratis" : String.format(java.util.Locale.US, "S/ %.2f", fee), R.drawable.ic_taxi));
         }
         for (ExtraService service : ExtraServiceRepository.getServices(reservation.getHotelId())) {
-            if (service.getId() != ExtraService.ID_TAXI) services.add(service);
+            services.add(service);
         }
         RecyclerView rvServices = view.findViewById(R.id.rvServices);
         rvServices.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
@@ -270,6 +294,24 @@ public class ReservationDetailFragment extends Fragment {
                 orderService(reservation, service);
             }
         }));
+    }
+
+    /** Lo que el huésped ya pidió y en qué estado lo tiene el hotel; se actualiza en vivo. */
+    private void listenMyServices(View view, Reservation reservation) {
+        com.google.firebase.auth.FirebaseUser user =
+                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+        TextView box = view.findViewById(R.id.tvMyServices);
+        myServicesListener = com.example.hotelgo.firestore.ConsumoServicioFirestore.escucharDeReserva(
+                reservation.getCode(), user.getUid(), pedidos -> {
+                    StringBuilder text = new StringBuilder("Tus pedidos");
+                    for (com.example.hotelgo.firestore.ConsumoServicioDto pedido : pedidos) {
+                        text.append("\n• ").append(pedido.getNombreServicio()).append(": ")
+                                .append(com.example.hotelgo.util.ServiceStatus.label(pedido.getEstado()));
+                    }
+                    box.setText(text);
+                    box.setVisibility(pedidos.isEmpty() ? View.GONE : View.VISIBLE);
+                });
     }
 
     /**
@@ -287,16 +329,13 @@ public class ReservationDetailFragment extends Fragment {
                 : com.example.hotelgo.data.HotelServiceRepository.getForHotel(reservation.getHotelId())) {
             if (s.getId() == service.getId() && s.isPaid()) price = s.getPrice();
         }
-        if (price <= 0) {
-            Toast.makeText(requireContext(), service.getName() + " es gratuito: pídelo en recepción",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
         double finalPrice = price;
         new AlertDialog.Builder(requireContext())
                 .setTitle(service.getName())
-                .setMessage("Se agregará a tu reserva " + reservation.getCode() + " por "
-                        + CancellationPolicy.money(finalPrice) + ". El hotel lo cobrará a tu tarjeta en el checkout.")
+                .setMessage(finalPrice > 0
+                        ? "Se agregará a tu reserva " + reservation.getCode() + " por "
+                                + CancellationPolicy.money(finalPrice) + ". El hotel lo cobrará a tu tarjeta en el checkout."
+                        : "Se enviará el pedido al hotel. No tiene costo.")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Pedir", (d, w) -> ReservationRepository.addService(reservation.getId(),
                         service.getId(), service.getName(), finalPrice, new ReservationRepository.OnServiceAdded() {
@@ -345,6 +384,13 @@ public class ReservationDetailFragment extends Fragment {
         view.findViewById(R.id.bannerStatus).setBackgroundColor(ContextCompat.getColor(requireContext(), color));
         ((TextView) view.findViewById(R.id.tvConfirmationCode))
                 .setText("Código de confirmación: " + reservation.getCode());
+    }
+
+    private void openCheckout(View view, int reservationId) {
+        Bundle checkoutArgs = new Bundle();
+        checkoutArgs.putInt(ARG_RESERVATION_ID, reservationId);
+        Navigation.findNavController(view).navigate(R.id.action_reservationDetailFragment_to_checkoutFragment,
+                checkoutArgs);
     }
 
     /** Los dos traslados salen como servicios del hotel; tocarlos pide el taxi de verdad. */

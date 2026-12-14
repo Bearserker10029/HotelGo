@@ -69,8 +69,15 @@ public class HotelService {
     }
     /** {@link #TIPO_LLEGADA}/{@link #TIPO_SALIDA}, o null si es un servicio normal. */
     public String getTipo() {
-        return tipoDeIcono(iconKey != null && !iconKey.isEmpty() ? iconKey : ServiceIcon.suggestKey(name));
+        return tipoDe(iconKey != null && !iconKey.isEmpty() ? iconKey : ServiceIcon.suggestKey(name), name);
     }
+    /** Como {@link #tipoDeIcono}, pero el estacionamiento no es un traslado aunque use el ícono del auto. */
+    public static String tipoDe(String iconKey, String name) {
+        String value = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        if (value.contains("estacionamiento") || value.contains("cochera") || value.contains("parking")) return null;
+        return tipoDeIcono(iconKey);
+    }
+
     public boolean isTransfer() { return getTipo() != null; }
     /** Un servicio sin el campo nuevo cuenta como disponible. */
     public boolean isAvailable() { return !Boolean.FALSE.equals(disponible); }

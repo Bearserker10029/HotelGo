@@ -192,7 +192,7 @@ public class AdminServiceFormFragment extends Fragment {
                 etDescription.setError(problema);
                 return;
             }
-            problema = validarTipo(HotelService.tipoDeIcono(iconKey), editing);
+            problema = validarTipo(HotelService.tipoDe(iconKey, name), editing);
             if (problema != null) {
                 Toast.makeText(requireContext(), problema, Toast.LENGTH_LONG).show();
                 return;

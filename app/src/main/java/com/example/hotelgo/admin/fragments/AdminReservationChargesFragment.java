@@ -28,6 +28,7 @@ public class AdminReservationChargesFragment extends Fragment {
 
     private AdminReservationDetailViewModel viewModel;
     private ExtraChargeAdapter adapter;
+    private Runnable requestsListener;
 
     @Nullable
     @Override
@@ -50,6 +51,10 @@ public class AdminReservationChargesFragment extends Fragment {
         adapter = new ExtraChargeAdapter(new java.util.ArrayList<>(), null);
         rv.setAdapter(adapter);
 
+        requestsListener = this::bindRequests;
+        com.example.hotelgo.data.ServiceConsumptionRepository.addListener(requestsListener);
+        viewModel.getBooking().observe(getViewLifecycleOwner(), booking -> bindRequests());
+
         viewModel.getCargos().observe(getViewLifecycleOwner(), cargos -> {
             if (cargos == null) return;
             adapter = new ExtraChargeAdapter(cargos, null);
@@ -68,5 +73,66 @@ public class AdminReservationChargesFragment extends Fragment {
                         .getColor(requireContext(), R.color.hg_ink));
             }
         });
+    }
+
+    @Override
+    public void onDestroyView() {
+        com.example.hotelgo.data.ServiceConsumptionRepository.removeListener(requestsListener);
+        super.onDestroyView();
+    }
+
+    /** Los pedidos de esta reserva, cada uno con el siguiente paso del hotel: confirmar y luego entregar. */
+    private void bindRequests() {
+        View view = getView();
+        com.example.hotelgo.model.Booking booking = viewModel.getBooking().getValue();
+        if (view == null || booking == null) return;
+        android.widget.LinearLayout box = view.findViewById(R.id.llServiceRequests);
+        box.removeAllViews();
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+        for (com.example.hotelgo.firestore.ConsumoServicioDto pedido
+                : com.example.hotelgo.data.ServiceConsumptionRepository.getRequests(
+                        com.example.hotelgo.data.AdminHotelRepository.getHotelId())) {
+            if (!booking.getCodigo().equals(pedido.getReservationCode())) continue;
+            TextView row = requestRow(box, pad);
+            row.setText(pedido.getNombreServicio() + " • "
+                    + (pedido.getPrecio() > 0 ? AdminUi.money(pedido.getPrecio()) : "Gratis")
+                    + "\n" + com.example.hotelgo.util.ServiceStatus.label(pedido.getEstado()));
+            if (com.example.hotelgo.firestore.ConsumoServicioDto.ENTREGADO.equals(pedido.getEstado())) continue;
+            boolean pendiente = com.example.hotelgo.firestore.ConsumoServicioDto.PEDIDO.equals(pedido.getEstado());
+            com.google.android.material.button.MaterialButton next =
+                    new com.google.android.material.button.MaterialButton(requireContext());
+            next.setText(pendiente ? "Confirmar" : "Marcar entregado");
+            next.setOnClickListener(v -> {
+                v.setEnabled(false);
+                com.example.hotelgo.firestore.ConsumoServicioFirestore.actualizarEstado(pedido.getId(),
+                        pendiente ? com.example.hotelgo.firestore.ConsumoServicioDto.CONFIRMADO
+                                : com.example.hotelgo.firestore.ConsumoServicioDto.ENTREGADO,
+                        new com.example.hotelgo.firestore.ConsumoServicioFirestore.OnResultado() {
+                            @Override public void onListo() { }
+                            @Override public void onError(Exception e) {
+                                if (!isAdded()) return;
+                                v.setEnabled(true);
+                                android.widget.Toast.makeText(requireContext(), "No se pudo actualizar el pedido",
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        });
+            });
+            box.addView(next);
+        }
+        if (box.getChildCount() == 0) requestRow(box, pad).setText("El huésped no ha pedido servicios");
+    }
+
+    private TextView requestRow(android.widget.LinearLayout box, int pad) {
+        TextView row = new TextView(requireContext());
+        row.setBackgroundResource(R.drawable.bg_card);
+        row.setPadding(pad, pad, pad, pad);
+        row.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.hg_ink));
+        row.setTextSize(14);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = pad / 2;
+        box.addView(row, lp);
+        return row;
     }
 }

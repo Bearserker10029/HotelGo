@@ -20,8 +20,23 @@ public class ConsumoServicioDto {
     public static final String PENDIENTE = "pendiente";
     public static final String COBRADO = "cobrado";
 
+    /** Seguimiento del pedido por el hotel. Los documentos antiguos no lo traen: cuentan como PEDIDO. */
+    public static final String PEDIDO = "pedido";
+    public static final String CONFIRMADO = "confirmado";
+    public static final String ENTREGADO = "entregado";
+    private String estado;
+    private String id; // id del documento; no se guarda dentro
+
     public ConsumoServicioDto() {
     }
+
+    public String getEstado() { return estado == null ? PEDIDO : estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+
+    @com.google.firebase.firestore.Exclude
+    public String getId() { return id; }
+    @com.google.firebase.firestore.Exclude
+    public void setId(String id) { this.id = id; }
 
     public String getReservationCode() { return reservationCode; }
     public void setReservationCode(String reservationCode) { this.reservationCode = reservationCode; }

@@ -67,7 +67,7 @@ public class CheckinAdapter extends RecyclerView.Adapter<CheckinAdapter.CheckinV
         holder.tvDetalle.setText(guest.getDetalle());
 
         boolean esCheckin = CheckinGuest.TIPO_CHECKIN.equals(guest.getTipo());
-        holder.btnAccion.setText(esCheckin ? "Check-in" : "Check-out");
+        holder.btnAccion.setText(esCheckin ? "Check-in" : "Cobrar");
         holder.btnAccion.setBackgroundResource(
                 esCheckin ? R.drawable.bg_btn_green : R.drawable.bg_btn_orange);
 

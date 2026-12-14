@@ -42,6 +42,7 @@ public final class ConsumoServicioFirestore {
         dto.setCantidad(cantidad);
         dto.setFecha(LocalDate.now().toString());
         dto.setEstadoCobro(ConsumoServicioDto.PENDIENTE);
+        dto.setEstado(ConsumoServicioDto.PEDIDO);
         dto.setClienteUid(clienteUid);
         dto.setCreadoEn(System.currentTimeMillis());
 
@@ -84,8 +85,45 @@ public final class ConsumoServicioFirestore {
                         if (error != null) Log.e(TAG, "No se pudieron leer los consumos del hotel " + hotelId, error);
                         return;
                     }
-                    List<ConsumoServicioDto> lista = new ArrayList<>(snapshot.toObjects(ConsumoServicioDto.class));
-                    callback.onResultado(lista);
+                    callback.onResultado(leer(snapshot));
                 });
+    }
+
+    /** Cliente: los pedidos de SU reserva, para ver si el hotel ya los confirmó o entregó. */
+    public static ListenerRegistration escucharDeReserva(String reservationCode, String clienteUid,
+                                                         OnConsumos callback) {
+        return FirebaseFirestore.getInstance().collection(COLECCION)
+                .whereEqualTo("clienteUid", clienteUid) // las reglas solo dejan leer los pedidos propios
+                .whereEqualTo("reservationCode", reservationCode)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null || snapshot == null) {
+                        if (error != null) Log.e(TAG, "No se pudieron leer los pedidos de " + reservationCode, error);
+                        return;
+                    }
+                    callback.onResultado(leer(snapshot));
+                });
+    }
+
+    /** Admin: confirma o marca como entregado un pedido (las reglas solo se lo permiten al personal del hotel). */
+    public static void actualizarEstado(String id, String estado, OnResultado callback) {
+        FirebaseFirestore.getInstance().collection(COLECCION).document(id)
+                .update("estado", estado)
+                .addOnSuccessListener(unused -> callback.onListo())
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "No se pudo actualizar el pedido " + id, e);
+                    callback.onError(e);
+                });
+    }
+
+    private static List<ConsumoServicioDto> leer(com.google.firebase.firestore.QuerySnapshot snapshot) {
+        List<ConsumoServicioDto> lista = new ArrayList<>();
+        for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+            ConsumoServicioDto dto = doc.toObject(ConsumoServicioDto.class);
+            if (dto == null) continue;
+            dto.setId(doc.getId());
+            lista.add(dto);
+        }
+        lista.sort(java.util.Comparator.comparingLong(ConsumoServicioDto::getCreadoEn));
+        return lista;
     }
 }

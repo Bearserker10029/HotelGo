@@ -49,6 +49,12 @@ public final class ServiceConsumptionRepository {
     public static void addListener(Runnable listener) { listeners.add(listener); }
     public static void removeListener(Runnable listener) { listeners.remove(listener); }
 
+    /** Todos los pedidos del hotel que se está escuchando. */
+    public static synchronized List<ConsumoServicioDto> getRequests(int hotelId) {
+        List<ConsumoServicioDto> lista = porHotel.get(hotelId);
+        return lista == null ? new ArrayList<>() : new ArrayList<>(lista);
+    }
+
     /** Ingresos por servicio adicional de ese hotel, de menor a mayor ingreso total (Sección 6). */
     public static synchronized List<HotelService> getRevenueReport(int hotelId) {
         List<ConsumoServicioDto> consumos = porHotel.get(hotelId);
@@ -56,6 +62,7 @@ public final class ServiceConsumptionRepository {
         Map<Integer, String> nombres = new HashMap<>();
         if (consumos != null) {
             for (ConsumoServicioDto c : consumos) {
+                if (c.getPrecio() <= 0) continue; // los gratuitos se piden y entregan, pero no son ingreso
                 double[] acumulado = totales.computeIfAbsent(c.getServiceId(), k -> new double[2]);
                 acumulado[0] += c.getPrecio() * c.getCantidad();
                 acumulado[1] += c.getCantidad();

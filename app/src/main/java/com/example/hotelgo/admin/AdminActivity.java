@@ -275,6 +275,7 @@ public class AdminActivity extends AppCompatActivity {
             usuarioIdPorMigrar = 0;
         }
         BookingRepository.addListener(alCambiarReservas);
+        com.example.hotelgo.data.ServiceConsumptionRepository.addListener(alCambiarPedidos);
         RoomRepository.listenOccupancy(hotel.getId());
         BookingRepository.listen(hotel.getId());
         com.example.hotelgo.data.ServiceConsumptionRepository.listen(hotel.getId());
@@ -299,6 +300,24 @@ public class AdminActivity extends AppCompatActivity {
     }
 
     private final Runnable alCambiarReservas = this::avisarReservasPorConfirmar;
+    private final Runnable alCambiarPedidos = this::avisarPedidosDeServicio;
+
+    /** Avisa una sola vez por cada servicio que un huésped pide desde su celular. */
+    private void avisarPedidosDeServicio() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_SYNC, MODE_PRIVATE);
+        Set<String> avisados = new HashSet<>(prefs.getStringSet("servicios_avisados", new HashSet<>()));
+        boolean cambio = false;
+        for (com.example.hotelgo.firestore.ConsumoServicioDto pedido
+                : com.example.hotelgo.data.ServiceConsumptionRepository.getRequests(AdminHotelRepository.getHotelId())) {
+            if (com.example.hotelgo.firestore.ConsumoServicioDto.PEDIDO.equals(pedido.getEstado())
+                    && com.example.hotelgo.firestore.ConsumoServicioDto.PENDIENTE.equals(pedido.getEstadoCobro())
+                    && avisados.add(pedido.getId())) {
+                AdminNotifications.notifyServiceRequest(this, pedido.getNombreServicio(), pedido.getReservationCode());
+                cambio = true;
+            }
+        }
+        if (cambio) prefs.edit().putStringSet("servicios_avisados", avisados).apply();
+    }
     private final Set<String> nochesRepasadas = new HashSet<>();
 
     /** Avisa una sola vez por cada reserva pendiente que llega al hotel. */
@@ -337,6 +356,7 @@ public class AdminActivity extends AppCompatActivity {
         super.onDestroy();
         HotelRepository.removeListener(onHotelsChanged);
         BookingRepository.removeListener(alCambiarReservas);
+        com.example.hotelgo.data.ServiceConsumptionRepository.removeListener(alCambiarPedidos);
         if (isFinishing()) BookingRepository.stop();
     }
 

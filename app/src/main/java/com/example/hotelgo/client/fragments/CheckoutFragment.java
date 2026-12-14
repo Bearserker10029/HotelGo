@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.hotelgo.R;
+import com.example.hotelgo.data.Traslado;
 import com.example.hotelgo.util.ImageLoader;
 import com.example.hotelgo.firestore.CheckoutFirestore;
 import com.example.hotelgo.firestore.ResenaDto;
@@ -38,10 +39,10 @@ import com.example.hotelgo.model.PriceLine;
 import com.example.hotelgo.model.Reservation;
 import com.example.hotelgo.model.Room;
 import com.example.hotelgo.util.SeasonPricing;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Locale;
 
 public class CheckoutFragment extends Fragment {
@@ -175,8 +176,8 @@ public class CheckoutFragment extends Fragment {
                     rating > 0 ? R.color.hg_gold_dark : R.color.hg_gray));
         });
 
-        SwitchMaterial switchTaxi = view.findViewById(R.id.switchTaxi);
-        bindTaxiBenefit(view, switchTaxi, hotel, total);
+        // El traslado ya no se elige con un interruptor: se pregunta al confirmar el checkout
+        view.findViewById(R.id.cardTaxiBenefit).setVisibility(View.GONE);
 
         view.findViewById(R.id.btnBack).setOnClickListener(v ->
                 Navigation.findNavController(v).navigateUp());
@@ -198,8 +199,52 @@ public class CheckoutFragment extends Fragment {
                 return;
             }
 
-            // Se deshabilita de inmediato: un doble toque no debe crear el checkout dos veces
-            btnFinish.setEnabled(false);
+            HotelService transfer = HotelServiceRepository.transferForHotel(hotel.getId(), false);
+            boolean alreadyRequested = Traslado.cobrado(reservation.getAdditionalServices(), false) != null
+                    || reservation.getCode().equals(
+                            com.example.hotelgo.data.ClientTaxiPreferences.getReservationCode(requireContext()));
+            double fee = Traslado.costo(transfer, reservation.getTotal(), hotel.getTaxiMinAmount());
+            Consumer<Boolean> submit = wantsTaxi -> {
+                // Se deshabilita de inmediato: un doble toque no debe crear el checkout dos veces
+                btnFinish.setEnabled(false);
+                Runnable send = () -> sendCheckout(v, reservation, hotel, roomLabel, card, nights, calificacion,
+                        observaciones, btnFinish, wantsTaxi);
+                if (!wantsTaxi || fee <= 0) {
+                    send.run();
+                    return;
+                }
+                // Traslado pagado: entra en la cuenta ANTES de cerrar la estadía; después ya no se puede cobrar
+                ReservationRepository.addService(reservation.getId(), 0, Traslado.linea(false, fee), fee,
+                        new ReservationRepository.OnServiceAdded() {
+                            @Override public void onListo() { if (isAdded()) send.run(); }
+
+                            @Override public void onError(Exception e) {
+                                if (!isAdded()) return;
+                                btnFinish.setEnabled(true);
+                                Toast.makeText(requireContext(), "No se pudo sumar el traslado. Revisa tu conexión "
+                                        + "e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
+                            }
+                        });
+            };
+            if (fee == Traslado.NO_DISPONIBLE || alreadyRequested) {
+                submit.accept(false);
+                return;
+            }
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("¿Necesitas transporte al aeropuerto?")
+                    .setMessage(fee > 0
+                            ? "Cuesta " + money(fee) + " y se suma a tu checkout. Después podrás pedir el taxi."
+                            : "Es gratis con tu reserva. Después del checkout podrás pedir el taxi.")
+                    .setPositiveButton("Sí, pedir taxi", (d, w) -> submit.accept(true))
+                    .setNegativeButton("No", (d, w) -> submit.accept(false))
+                    .show();
+        });
+    }
+
+    private void sendCheckout(View v, Reservation reservation, Hotel hotel, String roomLabel, PaymentMethod card,
+                              int nights, int calificacion, String observaciones, View btnFinish, boolean wantsTaxi) {
+        // El total se lee ahora: puede incluir el traslado que se acaba de sumar
+        double total = reservation.getTotal();
             PendingCheckout checkout = new PendingCheckout(0, ProfileRepository.fullName(requireContext(),
                     ProfileRepository.ROLE_CLIENT), roomLabel, reservation.getCode(), total,
                     card.getName() + " " + card.getLastDigits(), true, calificacion, observaciones);
@@ -241,7 +286,7 @@ public class CheckoutFragment extends Fragment {
                             ReservationRepository.complete(reservation.getId());
                             Toast.makeText(requireContext(), "Checkout realizado. ¡Gracias por tu valoración!",
                                     Toast.LENGTH_SHORT).show();
-                            if (switchTaxi.isChecked()) {
+                            if (wantsTaxi) {
                                 Bundle taxiArgs = new Bundle();
                                 taxiArgs.putInt(HotelDetailFragment.ARG_HOTEL_ID, hotel.getId());
                                 // El taxi se pide para ESTA reserva: la API recibe el mismo código HG que ven hotel y cliente
@@ -262,40 +307,6 @@ public class CheckoutFragment extends Fragment {
                                     + "e inténtalo de nuevo.", Toast.LENGTH_LONG).show();
                         }
                     });
-        });
-    }
-
-    private void bindTaxiBenefit(View view, SwitchMaterial switchTaxi, Hotel hotel, double total) {
-        View card = view.findViewById(R.id.cardTaxiBenefit);
-        HotelService transfer = HotelServiceRepository.transferForHotel(hotel.getId(), false);
-        // Si el hotel no creó el traslado (o lo deshabilitó), no se muestra la tarjeta
-        if (transfer == null) {
-            card.setVisibility(View.GONE);
-            switchTaxi.setChecked(false);
-            switchTaxi.setEnabled(false);
-            return;
-        }
-        card.setVisibility(View.VISIBLE);
-        double minAmount = hotel.getTaxiMinAmount();
-        TextView subtitle = view.findViewById(R.id.tvTaxiBenefitSubtitle);
-        double fee = com.example.hotelgo.data.Traslado.costo(transfer, total, minAmount);
-
-        if (fee > 0) {
-            ((TextView) view.findViewById(R.id.tvTaxiBenefitTitle)).setText("Traslado al aeropuerto • " + money(fee));
-        }
-        if (fee == 0) {
-            subtitle.setText(minAmount > 0
-                    ? "Tu reserva superó el monto mínimo de " + money(minAmount) + ". Es opcional."
-                    : "Tu reserva ya tiene el traslado gratis. Es opcional.");
-            view.findViewById(R.id.cardTaxiBenefit).setOnClickListener(v -> switchTaxi.toggle());
-        } else {
-            subtitle.setText("Pídelo en los servicios de tu reserva, antes del checkout");
-            switchTaxi.setEnabled(false);
-            switchTaxi.setChecked(false);
-            view.findViewById(R.id.cardTaxiBenefit).setBackgroundResource(R.drawable.bg_input_box);
-            ((ImageView) view.findViewById(R.id.imgTaxiBenefit))
-                    .setColorFilter(ContextCompat.getColor(requireContext(), R.color.hg_gray));
-        }
     }
 
     private static String money(double amount) {

@@ -285,6 +285,18 @@
                 android:nestedScrollingEnabled="false" />
 
             <TextView
+                android:id="@+id/tvMyServices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:lineSpacingExtra="4dp"
+                android:padding="16dp"
+                android:textColor="@color/hg_ink"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/btnCheckout"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"

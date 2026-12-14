@@ -157,6 +157,28 @@ public final class AdminNotifications {
     }
 
     /** Aviso general: mensaje nuevo de un cliente con reserva activa (chat). */
+    public static void notifyServiceRequest(Context context, String serviceName, String reservationCode) {
+        if (!hasPermission(context)) return;
+        String text = serviceName + " • reserva " + reservationCode
+                + ". Confírmalo en Reservas → detalle → Cargos.";
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, reservationCode.hashCode(),
+                new android.content.Intent(context, AdminActivity.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DEFAULT)
+                .setSmallIcon(R.drawable.ic_stat_hotelgo)
+                .setContentTitle("Nuevo pedido de servicio")
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true);
+        try {
+            NotificationManagerCompat.from(context).notify((serviceName + reservationCode).hashCode(),
+                    builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "Permiso revocado al publicar la notificación", e);
+        }
+    }
+
     public static void notifyNewChatMessage(Context context, String clientName, String reservationCode) {
         if (!hasPermission(context)) {
             Log.e(TAG, "Sin permiso POST_NOTIFICATIONS: no se muestra el aviso de mensaje");
