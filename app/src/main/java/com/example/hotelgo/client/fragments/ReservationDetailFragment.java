@@ -52,9 +52,26 @@ public class ReservationDetailFragment extends Fragment {
     private static final int TRANSFER_OUT = -2;
     private Hotel hotel;
     private Runnable servicesListener;
+    private Runnable stateListener;
+
+    /** Botones que dependen del estado de la reserva (checkout, chat, QR de check-in y cancelar). */
+    private void bindStateButtons(View view, Reservation reservation) {
+        view.findViewById(R.id.btnCheckout).setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnContactHotel).setVisibility(
+                Reservation.CONFIRMED.equals(reservation.getStatus()) ? View.VISIBLE : View.GONE);
+        // QR de check-in: con la reserva confirmada, hasta que termine la estadía
+        view.findViewById(R.id.btnCheckinQr).setVisibility(Reservation.CONFIRMED.equals(reservation.getStatus())
+                && LocalDate.now().isBefore(reservation.getCheckOutDate()) ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnCancelReservation).setVisibility(
+                reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
+    }
 
     @Override
     public void onDestroyView() {
+        if (stateListener != null) {
+            ReservationRepository.removeListener(stateListener);
+            stateListener = null;
+        }
         if (servicesListener != null) {
             com.example.hotelgo.data.HotelServiceRepository.removeListener(servicesListener);
             servicesListener = null;
@@ -111,18 +128,25 @@ public class ReservationDetailFragment extends Fragment {
         };
         com.example.hotelgo.data.HotelServiceRepository.addListener(servicesListener);
 
-        // Checkout: solo con la estadía iniciada. Chat y cancelación: solo con la reserva activa.
+        // Checkout, chat, QR y cancelación dependen del estado: se dibujan ahora y otra vez cuando el hotel
+        // confirma o registra el check-in (antes había que salir y volver a abrir la app para ver "Realizar checkout")
         View btnCheckout = view.findViewById(R.id.btnCheckout);
-        btnCheckout.setVisibility(reservation.canCheckout() ? View.VISIBLE : View.GONE);
-        view.findViewById(R.id.btnContactHotel).setVisibility(
-                Reservation.CONFIRMED.equals(reservation.getStatus()) ? View.VISIBLE : View.GONE);
-        // QR de check-in: con la reserva confirmada, hasta que termine la estadía
         View btnCheckinQr = view.findViewById(R.id.btnCheckinQr);
-        btnCheckinQr.setVisibility(Reservation.CONFIRMED.equals(reservation.getStatus())
-                && LocalDate.now().isBefore(reservation.getCheckOutDate()) ? View.VISIBLE : View.GONE);
         btnCheckinQr.setOnClickListener(v -> showCheckinQr(reservation));
-        view.findViewById(R.id.btnCancelReservation).setVisibility(
-                reservation.isActive() && !reservation.canCheckout() ? View.VISIBLE : View.GONE);
+        bindStateButtons(view, reservation);
+        final int reservationId = reservation.getId();
+        stateListener = () -> {
+            if (!isAdded() || getView() == null) return;
+            Reservation current = ReservationRepository.findById(reservationId);
+            if (current == null) return;
+            getView().post(() -> {
+                if (isAdded() && getView() != null) {
+                    bindHeader(getView(), current);
+                    bindStateButtons(getView(), current);
+                }
+            });
+        };
+        ReservationRepository.addListener(stateListener);
         btnCheckout.setOnClickListener(v -> {
             Bundle checkoutArgs = new Bundle();
             checkoutArgs.putInt(ARG_RESERVATION_ID, reservation.getId());

@@ -211,10 +211,27 @@ public class ConfirmReservationFragment extends Fragment {
             double stay = 0;
             for (Room each : rooms) stay += SeasonPricing.stayCost(hotel, each, checkIn, checkOut);
             double total = (stay + extras) * (1 + IGV_RATE);
+            // Reservar es una transacción en Firestore y necesita internet: sin red se avisa al instante en lugar de
+            // dejar el botón en "Verificando…" hasta que Firestore se rinde (~1 min)
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    requireContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkCapabilities caps = cm != null && cm.getActiveNetwork() != null
+                    ? cm.getNetworkCapabilities(cm.getActiveNetwork()) : null;
+            if (caps == null || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                Toast.makeText(requireContext(), "Sin conexión a internet. Conéctate para reservar.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
             TextView button = (TextView) v;
             CharSequence buttonText = button.getText();
             button.setEnabled(false);
             button.setText("Verificando disponibilidad…");
+            // Si la conexión va lenta se le dice al usuario (no se cancela: la reserva puede estar creándose)
+            button.postDelayed(() -> {
+                if (isAdded() && !button.isEnabled()) {
+                    button.setText("Conexión lenta, sigue intentando…");
+                }
+            }, 15000);
             ReservationRepository.create(hotel.getId(), roomIdList, SearchCriteria.guestsLabel(), checkIn,
                     checkOut, total, names,
                     SearchCriteria.isAccessible(),

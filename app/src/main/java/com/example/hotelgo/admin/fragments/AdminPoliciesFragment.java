@@ -57,7 +57,13 @@ public class AdminPoliciesFragment extends Fragment {
             // Vacío o 0 = el traslado siempre se cobra; con monto, es gratis al alcanzarlo
             hotel.setTaxiMinAmount(minimo);
             HotelRepository.savePolicies(hotel);
-            Toast.makeText(requireContext(), "Políticas guardadas", Toast.LENGTH_SHORT).show();
+            // El cliente solo ve la opción de taxi si el hotel tiene un servicio de traslado (ícono Aeropuerto o
+            // Traslado, disponible): sin él, esta política no hace nada y nadie lo notaba
+            boolean hayTraslado = com.example.hotelgo.data.HotelServiceRepository
+                    .transferForHotel(hotel.getId(), false) != null;
+            Toast.makeText(requireContext(), hayTraslado ? "Políticas guardadas"
+                    : "Políticas guardadas. Para ofrecer taxi crea un servicio con ícono «Aeropuerto» en Mi hotel › Servicios",
+                    hayTraslado ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
             Navigation.findNavController(v).navigateUp();
         });
     }
