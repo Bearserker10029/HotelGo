@@ -67,6 +67,7 @@ dependencies {
     implementation libs.androidx.navigation.ui
     implementation libs.androidx.viewpager2
     implementation libs.zxing.core
+    implementation libs.play.services.code.scanner
     implementation libs.androidx.room.runtime
     annotationProcessor libs.androidx.room.compiler
     implementation libs.androidx.work.runtime

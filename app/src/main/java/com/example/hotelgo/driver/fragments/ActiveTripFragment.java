@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -41,11 +40,6 @@ import com.example.hotelgo.network.dto.CambiarEstadoViajeRequest;
 import com.example.hotelgo.network.dto.FinalizarRequest;
 import com.example.hotelgo.network.dto.ViajeDto;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.zxing.BinaryBitmap;
-import com.google.zxing.MultiFormatReader;
-import com.google.zxing.RGBLuminanceSource;
-import com.google.zxing.Result;
-import com.google.zxing.common.HybridBinarizer;
 
 import java.io.IOException;
 import java.util.concurrent.Executors;
@@ -96,9 +90,6 @@ public class ActiveTripFragment extends Fragment {
                     startTrackingService();
                 }
             });
-
-    private final ActivityResultLauncher<Void> qrCameraLauncher =
-            registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), this::onQrPhotoCaptured);
 
     public ActiveTripFragment() {
         // Required empty public constructor
@@ -448,38 +439,15 @@ public class ActiveTripFragment extends Fragment {
                     }
                     finalizarConCodigoQr(codigo);
                 })
-                .setNeutralButton("Usar cámara", (dialog, which) -> qrCameraLauncher.launch(null))
+                .setNeutralButton("Usar cámara", (dialog, which) ->
+                        com.example.hotelgo.util.QrScanner.scan(requireContext(), this::onQrScanned))
                 .setNegativeButton("Cancelar", null)
                 .show();
     }
 
-    private void onQrPhotoCaptured(@Nullable Bitmap bitmap) {
-        if (bitmap == null || !isAdded()) return;
-        String decoded = decodeQrFromBitmap(bitmap);
-        if (decoded == null || decoded.trim().isEmpty()) {
-            Toast.makeText(requireContext(),
-                    "No se detectó un código QR en la imagen. Intenta de nuevo o ingrésalo manualmente.",
-                    Toast.LENGTH_LONG).show();
-            mostrarDialogoQr();
-            return;
-        }
-        finalizarConCodigoQr(decoded.trim());
-    }
-
-    @Nullable
-    private static String decodeQrFromBitmap(Bitmap bitmap) {
-        try {
-            int width = bitmap.getWidth();
-            int height = bitmap.getHeight();
-            int[] pixels = new int[width * height];
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-            RGBLuminanceSource source = new RGBLuminanceSource(width, height, pixels);
-            BinaryBitmap binaryBitmap = new BinaryBitmap(new HybridBinarizer(source));
-            Result result = new MultiFormatReader().decode(binaryBitmap);
-            return result != null ? result.getText() : null;
-        } catch (Exception e) {
-            return null;
-        }
+    private void onQrScanned(String codigo) {
+        if (!isAdded() || codigo.isEmpty()) return;
+        finalizarConCodigoQr(codigo);
     }
 
     private void finalizarConCodigoQr(String codigoQr) {

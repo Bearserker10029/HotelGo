@@ -38,7 +38,6 @@ public class SuperadminProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        view.findViewById(R.id.btnBack).setOnClickListener(v -> Navigation.findNavController(v).navigateUp());
 
         View.OnClickListener edit = v ->
                 Navigation.findNavController(v).navigate(R.id.profileEditFragment);

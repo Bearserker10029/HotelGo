@@ -33,10 +33,6 @@ public class CheckinFragment extends Fragment {
     private CheckinAdapter arrivalsAdapter;
     private TextView tvArrivalsCount;
 
-    /** Cámara del sistema: la foto del QR que muestra el huésped (igual que el taxista con el QR del taxi). */
-    private final androidx.activity.result.ActivityResultLauncher<Void> qrCamera = registerForActivityResult(
-            new androidx.activity.result.contract.ActivityResultContracts.TakePicturePreview(), this::onQrPhoto);
-
     private final Runnable bookingsChanged = () -> {
         if (viewModel != null) viewModel.cargarDatos();
     };
@@ -58,11 +54,11 @@ public class CheckinFragment extends Fragment {
         super.onStop();
     }
 
-    private void onQrPhoto(@Nullable android.graphics.Bitmap bitmap) {
-        if (bitmap == null || !isAdded()) return;
-        String code = com.example.hotelgo.util.CheckinQr.parse(com.example.hotelgo.util.CheckinQr.decode(bitmap));
+    private void onQrScanned(String text) {
+        if (!isAdded()) return;
+        String code = com.example.hotelgo.util.CheckinQr.parse(text);
         if (code == null) {
-            Toast.makeText(requireContext(), "No se detectó un QR de reserva. Acércate e inténtalo de nuevo, o ingresa el código a mano.",
+            Toast.makeText(requireContext(), "Ese QR no es de una reserva. Inténtalo de nuevo o ingresa el código a mano.",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -147,7 +143,7 @@ public class CheckinFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(AdminCheckinViewModel.class);
 
         tvArrivalsCount = view.findViewById(R.id.tvArrivalsCount);
-        view.findViewById(R.id.btnScanCheckinQr).setOnClickListener(v -> qrCamera.launch(null));
+        view.findViewById(R.id.btnScanCheckinQr).setOnClickListener(v -> com.example.hotelgo.util.QrScanner.scan(requireContext(), this::onQrScanned));
         view.findViewById(R.id.btnTypeCheckinCode).setOnClickListener(v -> showTypeCodeDialog());
 
         arrivalsAdapter = new CheckinAdapter(this::confirmGuest);
