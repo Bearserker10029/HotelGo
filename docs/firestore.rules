@@ -3,7 +3,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ───────── Ayudas ─────────
-    function sesion() { return request.auth != null; }
+    // Solo el equipo: registrarse ya no basta para leer o escribir. El correo debe estar verificado.
+    function sesion() {
+      return request.auth != null
+             && request.auth.token.get('email_verified', false) == true
+             && request.auth.token.get('email', '') in [
+                  'usuario10@example.com',
+                  'usuario5@example.com',
+                  'usuario9@example.com',
+                  'usuario1@example.com',
+                  'usuario15@example.com',
+                  'usuario11@example.com'
+                ];
+    }
     function rol() {
       return get(/databases/$(database)/documents/cuentas/$(request.auth.uid)).data.rol;
     }

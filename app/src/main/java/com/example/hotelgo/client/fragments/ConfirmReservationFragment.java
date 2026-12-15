@@ -271,7 +271,12 @@ public class ConfirmReservationFragment extends Fragment {
                 @Override public void onError(Exception e) {
                     if (!isAdded()) return;
                     restore();
-                    Toast.makeText(requireContext(), "No se pudo confirmar la reserva. Revisa tu conexión e inténtalo de nuevo.",
+                    boolean quota = e instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                            && ((com.google.firebase.firestore.FirebaseFirestoreException) e).getCode()
+                            == com.google.firebase.firestore.FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED;
+                    Toast.makeText(requireContext(), quota
+                                    ? "El servicio llegó a su límite de hoy. Inténtalo más tarde."
+                                    : "No se pudo confirmar la reserva. Revisa tu conexión e inténtalo de nuevo.",
                             Toast.LENGTH_LONG).show();
                 }
 
