@@ -15,3 +15,6 @@
 .cxx
 local.properties
 docs/usuarios-y-roles-demo.xlsx
+
+# Cada quien usa su propio proyecto de Firebase
+app/google-services.json
